@@ -1,7 +1,7 @@
 name: Defect
 description: Report a defect found while testing a release branch (CT-26)
-title: "[Defect] <short summary>"
-labels: ["defect"]
+title: '[Defect] <short summary>'
+labels: ['defect']
 body:
   - type: dropdown
     id: feature
