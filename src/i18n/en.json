@@ -299,6 +299,23 @@
       "datum_mismatch": "The depth datum must match the active navigation channels.",
       "loa_exceeds_length": "Max vessel LOA can't be more than the berth length.",
       "terminal_in_use": "A terminal you removed is still used by a safety constraint or a recommendation."
+    },
+    "port_settings": {
+      "invalid_int": "Enter a whole number.",
+      "invalid_decimal": "Enter a number with at most 6 decimals.",
+      "invalid_bool": "Choose on or off.",
+      "invalid_string": "Enter a value.",
+      "invalid_json": "Enter valid JSON (an object or a list).",
+      "too_long": "This value is too long.",
+      "below_min": "Must be at least {min}.",
+      "above_max": "Must be at most {max}.",
+      "app_version_format": "Use the x.y.z format, e.g. 1.4.0.",
+      "window_not_multiple_of_step": "The minimum window must be a multiple of the time step.",
+      "ttl_not_greater_than_timeout": "The result lifetime must be longer than the validation timeout."
+    },
+    "port_shifts": {
+      "overlap": "This shift overlaps another active shift.",
+      "in_use": "Schedules for today or later use this shift, so its times and status can't change."
     }
   },
   "validation": {
@@ -1062,6 +1079,101 @@
       "tooLarge": "This value is too large.",
       "decimals": "Use at most 2 decimals.",
       "terminals": "Select at least one terminal."
+    }
+  },
+  "settings": {
+    "title": "Operational Settings",
+    "tabsLabel": "Settings sections",
+    "tabs": {
+      "settings": "Settings",
+      "shifts": "Port shifts"
+    },
+    "intro": "Port-wide values the system works with. They apply to this port only.",
+    "subject": "setting",
+    "loadError": "Couldn't load the settings",
+    "empty": {
+      "title": "No settings yet",
+      "body": "The port settings come from the system setup. Ask the system administrator to seed them."
+    },
+    "section": "Port settings",
+    "sectionHint": "Keys, types and limits are fixed; only the values change.",
+    "on": "On",
+    "off": "Off",
+    "limits": {
+      "between": "Between {min} and {max}",
+      "min": "At least {min}",
+      "max": "At most {max}"
+    },
+    "invalidBody": "Correct the highlighted values before saving. Nothing more has been saved.",
+    "changed": "{count} unsaved change | {count} unsaved changes",
+    "saved": {
+      "title": "Settings saved",
+      "body": "{count} setting was updated. | {count} settings were updated."
+    },
+    "discard": "Discard Changes",
+    "save": "Save Changes",
+    "keys": {
+      "reminder_lead_minutes": {
+        "label": "Reminder lead time (minutes)",
+        "description": "How long before an operation starts the pre-execution reminder is sent."
+      },
+      "min_app_version": {
+        "label": "Minimum mobile app version",
+        "description": "The oldest mobile app version allowed. Older apps are asked to update (x.y.z, e.g. 1.4.0)."
+      },
+      "berthing_same_call_window_hours": {
+        "label": "Same-call window (hours)",
+        "description": "An open berthing request of a vessel with an ETA this close blocks a new request for it."
+      },
+      "berthing_eta_past_tolerance_hours": {
+        "label": "Past ETA tolerance (hours)",
+        "description": "How many hours in the past the ETA of a new berthing request may be."
+      }
+    },
+    "shifts": {
+      "title": "Port shifts",
+      "intro": "Working shifts of this port, in port time.",
+      "subject": "shift",
+      "loadError": "Couldn't load the shifts",
+      "empty": {
+        "title": "No shifts yet",
+        "body": "Add the port's working shifts, e.g. Morning, Afternoon and Night."
+      },
+      "add": "Add Shift",
+      "edit": "Edit",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "editRow": "Edit {name}",
+      "activateRow": "Activate {name}",
+      "deactivateRow": "Deactivate {name}",
+      "nextDay": "next day",
+      "rules": "Active shifts can't overlap. Times and status can't change while today's or later schedules use the shift.",
+      "saved": "Shift {name} saved.",
+      "activated": "Shift {name} is active.",
+      "deactivated": "Shift {name} is inactive.",
+      "newTitle": "New shift",
+      "editTitle": "Edit shift",
+      "table": {
+        "code": "Code",
+        "name": "Shift",
+        "start": "Start",
+        "end": "End",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "form": {
+        "code": "Shift code",
+        "name": "Shift name",
+        "start": "Start time",
+        "end": "End time",
+        "nextDayHint": "Ends the next day.",
+        "cancel": "Cancel",
+        "save": "Save Shift"
+      },
+      "errors": {
+        "time": "Use the HH:MM format.",
+        "sameTime": "End time must differ from the start time."
+      }
     }
   }
 }

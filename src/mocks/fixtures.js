@@ -236,3 +236,45 @@ export function seedBerths() {
     berth(4, 'C-03', [3], [180, 10, 170], { status: 'INACTIVE' }),
   ]
 }
+
+// P-62 settings (FE-051): the seeded keys of reference-seed.json, plus a DECIMAL and a BOOL
+// so every input type is covered.
+export function seedPortSettings() {
+  const setting = (setting_key, value_type, value, min, max, description) => ({
+    setting_key,
+    value_type,
+    value,
+    min,
+    max,
+    description,
+    updated_by: null,
+    version: `${setting_key}-1`,
+  })
+  return [
+    setting('berthing_eta_past_tolerance_hours', 'INT', 6, 0, 72, 'Past ETA tolerance'),
+    setting('berthing_same_call_window_hours', 'INT', 48, 1, 168, 'Same-call window'),
+    setting('min_app_version', 'STRING', '1.0.0', null, null, 'Oldest mobile app version'),
+    setting('reminder_lead_minutes', 'INT', 120, null, null, 'Reminder lead time'),
+    setting('tide_safety_margin_m', 'DECIMAL', 0.5, 0, 5, 'Extra under-keel margin'),
+    setting('weather_alerts_enabled', 'BOOL', true, null, null, 'Send weather alerts'),
+  ]
+}
+
+// P-62 port shifts (FE-051): three back-to-back shifts; Night ends the next day.
+export function seedPortShifts() {
+  const shift = (id, code, name, start_time, end_time) => ({
+    id,
+    code,
+    name,
+    start_time,
+    end_time,
+    ends_next_day: end_time < start_time,
+    is_active: true,
+    version: `s${id}-1`,
+  })
+  return [
+    shift(1, 'MOR', 'Morning', '06:00', '14:00'),
+    shift(2, 'AFT', 'Afternoon', '14:00', '22:00'),
+    shift(3, 'NGT', 'Night', '22:00', '06:00'),
+  ]
+}
