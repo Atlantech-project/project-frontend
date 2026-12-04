@@ -71,8 +71,12 @@ export const updateBody = (form, version) => ({
   version,
 })
 
-// The port boundary, drawn behind the terminal's own on the map for context.
-export async function portBoundary() {
+// The port boundary and position, for the terminal map: the boundary is drawn behind the
+// terminal's own, and the map opens on the port while the terminal has no boundary yet.
+export async function portArea() {
   const { data } = await http.get('/port-profile')
-  return data?.boundary_coordinates ?? null
+  return {
+    boundary: data?.boundary_coordinates ?? null,
+    center: data ? { latitude: data.latitude, longitude: data.longitude } : null,
+  }
 }

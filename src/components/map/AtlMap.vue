@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import 'leaflet/dist/leaflet.css'
-import { ATTRIBUTION, SEAMARK_URL, TILE_URL, boundsOf, drawable, validPoints } from './map'
+import { ATTRIBUTION, SEAMARK_URL, TILE_URL, boundsOf, drawable, latLng, validPoints } from './map'
 
 const props = defineProps({
   /**
@@ -11,6 +11,8 @@ const props = defineProps({
    *   name, points: [{ latitude, longitude, label? }], numbered? }
    */
   shapes: { type: Array, default: () => [] },
+  /** where to look when there is nothing to draw yet, e.g. the port position */
+  center: { type: Object, default: null },
   /** accessible name of the map region */
   label: { type: String, required: true },
 })
@@ -85,7 +87,12 @@ function draw() {
 // doesn't jump while the user types a point.
 function fit() {
   const bounds = boundsOf(props.shapes.filter(drawable))
-  if (!map.value || !bounds) return
+  if (!map.value) return
+  if (!bounds) {
+    const at = latLng(props.center)
+    if (at) map.value.setView(at, 13)
+    return
+  }
   fitted = true
   const [[s, w], [n, e]] = bounds
   if (s === n && w === e) map.value.setView([s, w], 13)
@@ -108,6 +115,10 @@ onMounted(async () => {
 })
 
 watch(() => props.shapes, draw, { deep: true })
+watch(
+  () => props.center,
+  () => !fitted && fit(),
+)
 
 onBeforeUnmount(() => {
   map.value?.remove()

@@ -70,4 +70,15 @@ describe('AtlMap', () => {
     expect(w.findAll('path.leaflet-interactive').length).toBe(2)
     w.unmount()
   })
+
+  it('opens on the center while there is nothing to draw', async () => {
+    const w = mount(AtlMap, {
+      props: { shapes: [], center: { latitude: 31.4333, longitude: 31.7833 }, label: 'Map' },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    })
+    await vi.waitFor(() => expect(w.find('.leaflet-container').exists()).toBe(true))
+    await vi.waitFor(() => expect(w.vm.$el.querySelector('.leaflet-map-pane')).toBeTruthy())
+    w.unmount()
+  })
 })

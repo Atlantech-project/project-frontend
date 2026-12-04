@@ -21,7 +21,7 @@ import { errorMessage, fieldMessages, toApiError } from '@/api/errors'
 import { resourceKeys, useResourceItem } from '@/composables/useResource'
 import {
   TERMINAL_TYPES,
-  portBoundary,
+  portArea,
   createBody,
   terminalErrors,
   terminalForm,
@@ -149,17 +149,14 @@ async function reload() {
 }
 
 // The map: the port boundary for context, and this terminal's boundary as it is being edited.
-const { data: portArea } = useQuery({
-  queryKey: ['/port-profile', 'boundary'],
-  queryFn: portBoundary,
-})
+const { data: port } = useQuery({ queryKey: ['/port-profile', 'area'], queryFn: portArea })
 const mapShapes = computed(() => [
   {
     id: 'port',
     kind: 'area',
     tone: 'muted',
     name: t('terminals.form.mapPort'),
-    points: boundaryPoints(portArea.value),
+    points: boundaryPoints(port.value?.boundary),
   },
   {
     id: 'terminal',
@@ -304,7 +301,7 @@ const selectClass = computed(() => [
           :list-error="errors.boundary || errors.boundary_coordinates"
           :disabled="readOnly"
         />
-        <AtlMap :shapes="mapShapes" :label="t('terminals.form.mapTitle')" />
+        <AtlMap :shapes="mapShapes" :center="port?.center" :label="t('terminals.form.mapTitle')" />
       </section>
 
       <section
