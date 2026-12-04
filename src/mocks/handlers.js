@@ -14,6 +14,8 @@ import {
   seedBerths,
   seedPortSettings,
   seedPortShifts,
+  seedPilots,
+  seedRankLimits,
   seedUsers,
 } from './fixtures'
 
@@ -30,6 +32,9 @@ export const db = {
   berths: [],
   portSettings: [],
   portShifts: [],
+  pilots: [],
+  pilotSchedules: [],
+  rankLimits: [],
   currentUserId: null,
 }
 export function resetMockDb() {
@@ -42,6 +47,9 @@ export function resetMockDb() {
   db.berths = seedBerths()
   db.portSettings = seedPortSettings()
   db.portShifts = seedPortShifts()
+  db.pilots = seedPilots()
+  db.pilotSchedules = []
+  db.rankLimits = seedRankLimits()
   db.currentUserId = null
 }
 resetMockDb()
@@ -150,6 +158,7 @@ export const handlers = [
   ...terminalsHandlers(),
   ...berthsHandlers(),
   ...settingsHandlers(),
+  ...pilotsHandlers(),
 ]
 
 // Signs a fixture user in without a login request, for tests that start signed in.
@@ -876,6 +885,210 @@ function settingsHandlers() {
       Object.assign(shift, next, { ends_next_day: next.end_time < next.start_time })
       bump(shift, `s${shift.id}`)
       return HttpResponse.json(shift)
+    }),
+  ]
+}
+
+// /pilots, /pilot-schedules and /pilot-rank-limits (FE-066). The Pilotage Manager changes them;
+// any signed-in user reads them. Schedule dates are compared as YYYY-MM-DD strings.
+function pilotsHandlers() {
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const manager = () =>
+    signedIn() ?? (currentUser().role === 'PILOTAGE_MANAGER' ? null : problem(403, 'FORBIDDEN'))
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const bump = (record, prefix) => {
+    record.version = `${prefix}-${Number(record.version.split('-').at(-1)) + 1}`
+  }
+  const stale = (record, id) =>
+    problem(409, 'VERSION_CONFLICT', { current: { id, version: record.version } })
+  const find = (params) => db.pilots.find((p) => p.id === Number(params.pilot))
+  const pad = (n) => String(n).padStart(2, '0')
+  const today = () => {
+    const d = new Date()
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  }
+  const RANKS = ['FIRST', 'SECOND', 'THIRD']
+  const page = (rows) =>
+    HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+
+  return [
+    http.get(`${API}/pilots`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      let rows = [...db.pilots].sort((a, b) => a.name.localeCompare(b.name))
+      if (query.get('pilot_rank'))
+        rows = rows.filter((p) => p.pilot_rank === query.get('pilot_rank'))
+      if (query.has('is_active'))
+        rows = rows.filter((p) => p.is_active === ['1', 'true'].includes(query.get('is_active')))
+      if (query.get('q')) {
+        const text = query.get('q').toLowerCase()
+        rows = rows.filter((p) => [p.name, p.username].some((v) => v.toLowerCase().includes(text)))
+      }
+      return page(rows)
+    }),
+
+    http.post(`${API}/pilots`, async ({ request }) => {
+      const refused = manager()
+      if (refused) return refused
+      const body = await request.json()
+      const errors = {}
+      if (!body.name) errors.name = ['validation.required']
+      if (!body.username) errors.username = ['validation.required']
+      if (!RANKS.includes(body.pilot_rank)) errors.pilot_rank = ['validation.required']
+      const taken = [...db.users, ...db.pilots].some((u) => u.username === body.username)
+      if (body.username && taken) errors.username = ['validation.unique']
+      if (Object.keys(errors).length) return invalid(errors)
+      const pilot = {
+        id: Math.max(100, ...db.pilots.map((p) => p.id)) + 1,
+        name: body.name,
+        username: body.username,
+        phone: body.phone ?? null,
+        is_active: true,
+        pilot_rank: body.pilot_rank,
+      }
+      pilot.version = `p${pilot.id}-1`
+      db.pilots.push(pilot)
+      return HttpResponse.json(
+        { ...pilot, one_time_password: 'Xy7-one-time-pass-20' },
+        { status: 201 },
+      )
+    }),
+
+    http.patch(`${API}/pilots/:pilot`, async ({ request, params }) => {
+      const refused = manager()
+      if (refused) return refused
+      const pilot = find(params)
+      if (!pilot) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== pilot.version) return stale(pilot, pilot.id)
+      for (const f of ['name', 'phone', 'pilot_rank']) if (f in body) pilot[f] = body[f]
+      bump(pilot, `p${pilot.id}`)
+      return HttpResponse.json(pilot)
+    }),
+
+    ...['activate', 'deactivate'].map((action) =>
+      http.post(`${API}/pilots/:pilot/${action}`, async ({ request, params }) => {
+        const refused = manager()
+        if (refused) return refused
+        const pilot = find(params)
+        if (!pilot) return problem(404, 'NOT_FOUND')
+        const body = await request.json()
+        if (body.version !== pilot.version) return stale(pilot, pilot.id)
+        const active = action === 'activate'
+        if (pilot.is_active !== active) {
+          pilot.is_active = active
+          bump(pilot, `p${pilot.id}`)
+        }
+        return HttpResponse.json(pilot)
+      }),
+    ),
+
+    http.get(`${API}/pilot-schedules`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      const [from, to] = [query.get('from'), query.get('to')]
+      if (!from || !to || to < from) return invalid({ to: ['validation.after_or_equal'] })
+      let rows = db.pilotSchedules.filter((e) => e.shift_date >= from && e.shift_date <= to)
+      if (query.get('user_id'))
+        rows = rows.filter((e) => e.user_id === Number(query.get('user_id')))
+      if (query.get('port_shift_id'))
+        rows = rows.filter((e) => e.port_shift.id === Number(query.get('port_shift_id')))
+      rows = rows
+        .map((e) => ({
+          ...e,
+          is_active: db.pilots.find((p) => p.id === e.user_id)?.is_active ?? false,
+        }))
+        .sort(
+          (a, b) =>
+            a.shift_date.localeCompare(b.shift_date) ||
+            a.port_shift.start_time.localeCompare(b.port_shift.start_time) ||
+            a.id - b.id,
+        )
+      return page(rows)
+    }),
+
+    http.post(`${API}/pilot-schedules`, async ({ request }) => {
+      const refused = manager()
+      if (refused) return refused
+      const { entries = [] } = await request.json()
+      const errors = {}
+      const seen = new Set()
+      entries.forEach((entry, i) => {
+        const pilot = db.pilots.find((p) => p.id === entry.user_id)
+        const shift = db.portShifts.find((s) => s.id === entry.port_shift_id)
+        const key = `${entry.user_id}|${entry.shift_date}|${entry.port_shift_id}`
+        const exists = db.pilotSchedules.some(
+          (e) =>
+            e.user_id === entry.user_id &&
+            e.shift_date === entry.shift_date &&
+            e.port_shift.id === entry.port_shift_id,
+        )
+        if (entry.shift_date < today())
+          errors[`entries.${i}.shift_date`] = ['errors.schedules.past_date']
+        else if (!pilot?.is_active)
+          errors[`entries.${i}.user_id`] = ['errors.schedules.person_unavailable']
+        else if (!shift?.is_active)
+          errors[`entries.${i}.port_shift_id`] = ['errors.schedules.shift_inactive']
+        else if (exists || seen.has(key))
+          errors[`entries.${i}.shift_date`] = ['errors.schedules.duplicate']
+        seen.add(key)
+      })
+      if (Object.keys(errors).length) return invalid(errors)
+      const added = entries.map((entry) => {
+        const pilot = db.pilots.find((p) => p.id === entry.user_id)
+        const shift = db.portShifts.find((s) => s.id === entry.port_shift_id)
+        const row = {
+          id: Math.max(0, ...db.pilotSchedules.map((e) => e.id)) + 1,
+          user_id: pilot.id,
+          name: pilot.name,
+          is_active: pilot.is_active,
+          shift_date: entry.shift_date,
+          port_shift: {
+            id: shift.id,
+            code: shift.code,
+            name: shift.name,
+            start_time: shift.start_time,
+            end_time: shift.end_time,
+          },
+        }
+        db.pilotSchedules.push(row)
+        return row
+      })
+      return HttpResponse.json({ data: added }, { status: 201 })
+    }),
+
+    http.delete(`${API}/pilot-schedules/:id`, ({ params }) => {
+      const refused = manager()
+      if (refused) return refused
+      const entry = db.pilotSchedules.find((e) => e.id === Number(params.id))
+      if (!entry) return problem(404, 'NOT_FOUND')
+      if (entry.shift_date < today()) return invalid({ shift_date: ['errors.schedules.past_date'] })
+      db.pilotSchedules = db.pilotSchedules.filter((e) => e !== entry)
+      return new HttpResponse(null, { status: 204 })
+    }),
+
+    http.get(`${API}/pilot-rank-limits`, () => {
+      const refused = signedIn()
+      if (refused) return refused
+      return page(db.rankLimits)
+    }),
+
+    http.patch(`${API}/pilot-rank-limits/:rank`, async ({ request, params }) => {
+      const refused = manager()
+      if (refused) return refused
+      const limit = db.rankLimits.find((l) => l.pilot_rank === params.rank)
+      if (!limit) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== limit.version) return stale(limit, limit.pilot_rank)
+      const size = (v) => (v == null ? Infinity : v)
+      const next = db.rankLimits.map((l) => (l === limit ? body.max_vessel_loa : l.max_vessel_loa))
+      if (next.some((v, i) => i > 0 && size(next[i - 1]) < size(v)))
+        return invalid({ max_vessel_loa: ['errors.pilot_rank_limits.order'] })
+      limit.max_vessel_loa = body.max_vessel_loa
+      bump(limit, `r${RANKS.indexOf(limit.pilot_rank) + 1}`)
+      return HttpResponse.json(limit)
     }),
   ]
 }

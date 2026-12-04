@@ -278,3 +278,31 @@ export function seedPortShifts() {
     shift(3, 'NGT', 'Night', '22:00', '06:00'),
   ]
 }
+
+// P-43 pilots (FE-066): four Marine Pilots, one inactive.
+export function seedPilots() {
+  const pilot = (id, username, name, pilot_rank, extra = {}) => ({
+    id,
+    name,
+    username,
+    phone: null,
+    is_active: true,
+    pilot_rank,
+    version: `p${id}-1`,
+    ...extra,
+  })
+  return [
+    pilot(21, 'm.farid', 'Mahmoud Farid', 'FIRST', { phone: '+20 100 000 0021' }),
+    pilot(22, 's.amin', 'Sara Amin', 'SECOND'),
+    pilot(23, 'l.mansour', 'Laila Mansour', 'THIRD'),
+    pilot(24, 'n.salem', 'Nabil Salem', 'SECOND', { is_active: false }),
+  ]
+}
+
+export function seedRankLimits() {
+  return [
+    { pilot_rank: 'FIRST', max_vessel_loa: null, version: 'r1-1' },
+    { pilot_rank: 'SECOND', max_vessel_loa: 300, version: 'r2-1' },
+    { pilot_rank: 'THIRD', max_vessel_loa: 180, version: 'r3-1' },
+  ]
+}

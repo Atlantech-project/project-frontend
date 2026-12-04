@@ -160,6 +160,17 @@ export const routes = [
     component: () => import('@/features/settings/SettingsPage.vue'),
   },
   {
+    path: '/pilotage/roster',
+    name: 'pilot-roster',
+    meta: {
+      layout: 'app',
+      pageId: 'P-43',
+      titleKey: 'pilots.title',
+      roles: [ROLES.PILOTAGE_MANAGER, ROLES.PILOTAGE_OFFICER],
+    },
+    component: () => import('@/features/pilots/PilotRosterPage.vue'),
+  },
+  {
     path: '/change-password',
     name: 'change-password',
     meta: { ownHeader: true, pageId: 'P-16' },
