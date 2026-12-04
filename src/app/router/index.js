@@ -171,6 +171,17 @@ export const routes = [
     component: () => import('@/features/pilots/PilotRosterPage.vue'),
   },
   {
+    path: '/safety/constraints',
+    name: 'safety-constraints',
+    meta: {
+      layout: 'app',
+      pageId: 'P-59',
+      titleKey: 'safety.title',
+      roles: [ROLES.MARINE_SAFETY_OFFICER],
+    },
+    component: () => import('@/features/safety/SafetyConstraintsPage.vue'),
+  },
+  {
     path: '/change-password',
     name: 'change-password',
     meta: { ownHeader: true, pageId: 'P-16' },
