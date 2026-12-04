@@ -11,6 +11,7 @@ import {
   seedDevices,
   seedPortProfile,
   seedTerminals,
+  seedBerths,
   seedUsers,
 } from './fixtures'
 
@@ -24,6 +25,7 @@ export const db = {
   portProfile: null,
   channels: [],
   terminals: [],
+  berths: [],
   currentUserId: null,
 }
 export function resetMockDb() {
@@ -33,6 +35,7 @@ export function resetMockDb() {
   db.portProfile = seedPortProfile()
   db.channels = seedChannels()
   db.terminals = seedTerminals()
+  db.berths = seedBerths()
   db.currentUserId = null
 }
 resetMockDb()
@@ -139,6 +142,7 @@ export const handlers = [
   ...devicesHandlers(),
   ...portProfileHandlers(),
   ...terminalsHandlers(),
+  ...berthsHandlers(),
 ]
 
 // Signs a fixture user in without a login request, for tests that start signed in.
@@ -570,6 +574,169 @@ function terminalsHandlers() {
           bumpVersion(terminal)
         }
         return HttpResponse.json(terminal)
+      }),
+    ),
+  ]
+}
+
+// /berths (FE-049): list (filters status, terminal_id, q), detail, create, update and the
+// activate / maintenance / deactivate actions. Code is unique and fixed; status only changes
+// through the actions; new links must be to active terminals; the datum must be the channels'.
+function berthsHandlers() {
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const admin = () =>
+    signedIn() ?? (currentUser().role === 'PORT_GM' ? null : problem(403, 'FORBIDDEN'))
+  const find = (params) => db.berths.find((b) => b.id === Number(params.berth))
+  const bumpVersion = (b) => {
+    const [, n] = b.version.split('-')
+    b.version = `b${b.id}-${Number(n) + 1}`
+  }
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const link = (t) => ({
+    id: t.id,
+    code: t.code,
+    name: t.name,
+    terminal_type: t.terminal_type,
+    is_active: t.is_active,
+  })
+
+  // Rules both create and update check; `berth` is the stored one on update.
+  function rules(body, berth) {
+    const errors = {}
+    const length = body.length ?? berth?.length
+    const loa = body.max_vessel_loa ?? berth?.max_vessel_loa
+    if (loa != null && length != null && loa > length)
+      errors.max_vessel_loa = ['errors.berths.loa_exceeds_length']
+    if ('depth_datum' in body) {
+      const datums = db.channels.filter((c) => c.is_active).map((c) => c.depth_datum)
+      if (datums.some((d) => d !== body.depth_datum))
+        errors.depth_datum = ['errors.berths.datum_mismatch']
+    }
+    if ('terminal_ids' in body) {
+      const ids = body.terminal_ids ?? []
+      const old = new Set((berth?.terminals ?? []).map((t) => t.id))
+      if (!ids.length) errors.terminal_ids = ['validation.required']
+      for (const id of ids) {
+        const terminal = db.terminals.find((t) => t.id === id)
+        if (!terminal) errors.terminal_ids = ['validation.exists']
+        else if (!terminal.is_active && !old.has(id))
+          errors.terminal_ids = ['errors.berths.terminal_inactive']
+      }
+    }
+    return errors
+  }
+  const terminalsOf = (ids) => ids.map((id) => link(db.terminals.find((t) => t.id === id)))
+
+  async function write(request, params) {
+    const refused = admin()
+    if (refused) return { refused }
+    const berth = find(params)
+    if (!berth) return { refused: problem(404, 'NOT_FOUND') }
+    const body = await request.json()
+    if (body.version !== berth.version)
+      return {
+        refused: problem(409, 'VERSION_CONFLICT', {
+          current: { id: berth.id, version: berth.version },
+        }),
+      }
+    return { berth, body }
+  }
+
+  return [
+    http.get(`${API}/berths`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      let rows = [...db.berths].sort((a, b) => a.code.localeCompare(b.code))
+      if (query.get('status')) rows = rows.filter((b) => b.status === query.get('status'))
+      if (query.get('terminal_id'))
+        rows = rows.filter((b) =>
+          b.terminals.some((t) => t.id === Number(query.get('terminal_id'))),
+        )
+      if (query.get('q')) {
+        const text = query.get('q').toLowerCase()
+        rows = rows.filter((b) =>
+          [b.code, b.name ?? ''].some((v) => v.toLowerCase().includes(text)),
+        )
+      }
+      return HttpResponse.json({
+        data: rows,
+        meta: { page: 1, per_page: 100, total: rows.length },
+      })
+    }),
+
+    http.get(`${API}/berths/:berth`, ({ params }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const berth = find(params)
+      return berth ? HttpResponse.json(berth) : problem(404, 'NOT_FOUND')
+    }),
+
+    http.post(`${API}/berths`, async ({ request }) => {
+      const refused = admin()
+      if (refused) return refused
+      const body = await request.json()
+      const errors = {}
+      for (const f of ['code', 'length', 'water_depth', 'depth_datum', 'max_vessel_loa'])
+        if (body[f] == null || body[f] === '') errors[f] = ['validation.required']
+      if (!('terminal_ids' in body)) errors.terminal_ids = ['validation.required']
+      if (body.code && db.berths.some((b) => b.code.toLowerCase() === body.code.toLowerCase()))
+        errors.code = ['validation.unique']
+      Object.assign(errors, rules(body, null))
+      if (Object.keys(errors).length) return invalid(errors)
+      const berth = {
+        id: Math.max(0, ...db.berths.map((b) => b.id)) + 1,
+        code: body.code,
+        name: body.name ?? null,
+        length: body.length,
+        water_depth: body.water_depth,
+        depth_datum: body.depth_datum,
+        max_vessel_loa: body.max_vessel_loa,
+        status: 'ACTIVE',
+        latitude: body.latitude ?? null,
+        longitude: body.longitude ?? null,
+        terminals: terminalsOf(body.terminal_ids),
+      }
+      berth.version = `b${berth.id}-1`
+      db.berths.push(berth)
+      return HttpResponse.json(berth, { status: 201 })
+    }),
+
+    http.put(`${API}/berths/:berth`, async ({ request, params }) => {
+      const { refused, berth, body } = await write(request, params)
+      if (refused) return refused
+      for (const f of ['code', 'status'])
+        if (f in body) return invalid({ [f]: ['validation.prohibited'] })
+      const errors = rules(body, berth)
+      if (Object.keys(errors).length) return invalid(errors)
+      for (const f of [
+        'name',
+        'length',
+        'water_depth',
+        'depth_datum',
+        'max_vessel_loa',
+        'latitude',
+        'longitude',
+      ])
+        if (f in body) berth[f] = body[f]
+      if ('terminal_ids' in body) berth.terminals = terminalsOf(body.terminal_ids)
+      bumpVersion(berth)
+      return HttpResponse.json(berth)
+    }),
+
+    ...[
+      ['activate', 'ACTIVE'],
+      ['maintenance', 'MAINTENANCE'],
+      ['deactivate', 'INACTIVE'],
+    ].map(([action, status]) =>
+      http.post(`${API}/berths/:berth/${action}`, async ({ request, params }) => {
+        const { refused, berth } = await write(request, params)
+        if (refused) return refused
+        if (berth.status !== status) {
+          berth.status = status
+          bumpVersion(berth)
+        }
+        return HttpResponse.json(berth)
       }),
     ),
   ]
