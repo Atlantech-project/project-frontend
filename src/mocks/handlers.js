@@ -2,16 +2,34 @@
 // (RFC 9457, `code` + `message_key`) as the backend, from in-memory data. Test use only:
 // never imported by the app.
 import { http, HttpResponse } from 'msw'
-import { PORT, apiUserOf, profileOf, seedAuditLogs, seedDevices, seedUsers } from './fixtures'
+import {
+  PORT,
+  apiUserOf,
+  profileOf,
+  seedAuditLogs,
+  seedChannels,
+  seedDevices,
+  seedPortProfile,
+  seedUsers,
+} from './fixtures'
 
 const API = '*/api/v1'
 
 // In-memory server state; resetMockDb() runs after every test.
-export const db = { users: [], auditLogs: [], devices: [], currentUserId: null }
+export const db = {
+  users: [],
+  auditLogs: [],
+  devices: [],
+  portProfile: null,
+  channels: [],
+  currentUserId: null,
+}
 export function resetMockDb() {
   db.users = seedUsers()
   db.auditLogs = seedAuditLogs()
   db.devices = seedDevices()
+  db.portProfile = seedPortProfile()
+  db.channels = seedChannels()
   db.currentUserId = null
 }
 resetMockDb()
@@ -116,6 +134,7 @@ export const handlers = [
 
   ...usersHandlers(),
   ...devicesHandlers(),
+  ...portProfileHandlers(),
 ]
 
 // Signs a fixture user in without a login request, for tests that start signed in.
@@ -330,6 +349,114 @@ function devicesHandlers() {
       if (refused) return refused
       device.revoked_at = null
       return HttpResponse.json(shape(device))
+    }),
+  ]
+}
+
+// /port-profile and /navigation-channels (FE-047): read with port-state.read, written by the
+// Port Admin with the version token. Versions move on every change.
+function portProfileHandlers() {
+  let tick = 0
+  const nextVersion = () => `2026-12-04T10:00:${String(++tick).padStart(2, '0')}.000000Z`
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const admin = () =>
+    signedIn() ?? (currentUser().role === 'PORT_GM' ? null : problem(403, 'FORBIDDEN'))
+  const stale = (record, body) =>
+    body.version !== record.version
+      ? problem(409, 'VERSION_CONFLICT', { current: { id: record.id, version: record.version } })
+      : null
+  const channel = (params) => db.channels.find((c) => c.id === Number(params.channel))
+  const positive = (body, errors, fields) =>
+    fields.forEach((f) => {
+      if (f in body && !(Number(body[f]) > 0)) errors[f] = ['validation.min']
+    })
+
+  return [
+    http.get(`${API}/port-profile`, () => signedIn() ?? HttpResponse.json(db.portProfile)),
+
+    http.put(`${API}/port-profile/:id`, async ({ request, params }) => {
+      const refused = admin()
+      if (refused) return refused
+      if (Number(params.id) !== db.portProfile.id) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      const conflict = stale(db.portProfile, body)
+      if (conflict) return conflict
+      if ('name' in body && !body.name)
+        return problem(422, 'VALIDATION_FAILED', { errors: { name: ['validation.required'] } })
+      const { version, ...fields } = body // eslint-disable-line no-unused-vars
+      Object.assign(db.portProfile, fields, { version: nextVersion() })
+      return HttpResponse.json(db.portProfile)
+    }),
+
+    http.get(`${API}/navigation-channels`, () => {
+      const refused = signedIn()
+      if (refused) return refused
+      const rows = [...db.channels].sort((a, b) => a.name.localeCompare(b.name))
+      return HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+    }),
+
+    http.post(`${API}/navigation-channels`, async ({ request }) => {
+      const refused = admin()
+      if (refused) return refused
+      const body = await request.json()
+      const errors = {}
+      for (const f of ['name', 'depth', 'depth_datum', 'width', 'speed_limit_knots'])
+        if (body[f] == null || body[f] === '') errors[f] = ['validation.required']
+      positive(body, errors, ['depth', 'width', 'speed_limit_knots'])
+      if (Object.keys(errors).length) return problem(422, 'VALIDATION_FAILED', { errors })
+      const record = {
+        id: Math.max(0, ...db.channels.map((c) => c.id)) + 1,
+        ...body,
+        is_active: true,
+        waypoints: [],
+        version: nextVersion(),
+      }
+      db.channels.push(record)
+      return HttpResponse.json(record, { status: 201 })
+    }),
+
+    http.put(`${API}/navigation-channels/:channel`, async ({ request, params }) => {
+      const refused = admin()
+      if (refused) return refused
+      const record = channel(params)
+      if (!record) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      const conflict = stale(record, body)
+      if (conflict) return conflict
+      const errors = {}
+      positive(body, errors, ['depth', 'width', 'speed_limit_knots'])
+      if (Object.keys(errors).length) return problem(422, 'VALIDATION_FAILED', { errors })
+      const { version, ...fields } = body // eslint-disable-line no-unused-vars
+      Object.assign(record, fields, { version: nextVersion() })
+      return HttpResponse.json(record)
+    }),
+
+    ...['activate', 'deactivate'].map((action) =>
+      http.post(`${API}/navigation-channels/:channel/${action}`, async ({ request, params }) => {
+        const refused = admin()
+        if (refused) return refused
+        const record = channel(params)
+        if (!record) return problem(404, 'NOT_FOUND')
+        const conflict = stale(record, await request.json())
+        if (conflict) return conflict
+        const active = action === 'activate'
+        if (record.is_active !== active)
+          Object.assign(record, { is_active: active, version: nextVersion() })
+        return HttpResponse.json(record)
+      }),
+    ),
+
+    http.put(`${API}/navigation-channels/:channel/waypoints`, async ({ request, params }) => {
+      const refused = admin()
+      if (refused) return refused
+      const record = channel(params)
+      if (!record) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      const conflict = stale(record, body)
+      if (conflict) return conflict
+      record.waypoints = body.waypoints.map((w, i) => ({ sequence_order: i + 1, ...w }))
+      record.version = nextVersion()
+      return HttpResponse.json(record)
     }),
   ]
 }

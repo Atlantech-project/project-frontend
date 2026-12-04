@@ -298,7 +298,8 @@
     "current_password": "The current password is incorrect.",
     "password": "Use at least 8 characters with letters and numbers.",
     "regex": "This value isn't in the right format.",
-    "date": "This isn't a valid date and time."
+    "date": "This isn't a valid date and time.",
+    "numeric": "Enter a number."
   },
   "login": {
     "title": "Port Login",
@@ -812,6 +813,83 @@
       "unsavedTitle": "Available after the user is created",
       "unsavedBody": "Save the user before viewing their devices.",
       "view": "View Registered Devices"
+    }
+  },
+  "portProfile": {
+    "title": "Port Profile & Navigation Channel",
+    "intro": "Maintain the port boundary, the navigation channels and their ordered waypoints.",
+    "introZone": "Port time zone: {zone}",
+    "introDatum": "Chart datum: {datum}",
+    "loadError": "Couldn't load the port profile",
+    "subject": "port profile",
+    "save": "Save Changes",
+    "discard": "Discard Changes",
+    "readOnly": {
+      "title": "READ_ONLY mode",
+      "body": "The port licence is expired or suspended. Viewing is allowed; editing is disabled until the licence is restored."
+    },
+    "invalid": {
+      "title": "{count} field needs attention | {count} fields need attention",
+      "body": "Correct the highlighted fields before saving. Nothing has been saved."
+    },
+    "saved": {
+      "title": "Port profile and channel saved",
+      "body": "Changes were recorded in the audit history."
+    },
+    "profile": {
+      "title": "Port profile",
+      "codes": "Port code {port} · Governorate {governorate}",
+      "name": "Port name",
+      "timezone": "Time zone",
+      "latitude": "Latitude",
+      "longitude": "Longitude"
+    },
+    "boundary": {
+      "title": "Boundary points ({count}) | Boundary points ({count})",
+      "add": "Add Point",
+      "empty": "No boundary yet. Add at least 3 points to draw the port boundary."
+    },
+    "channel": {
+      "title": "Navigation channel",
+      "add": "Add Channel",
+      "pick": "Channels",
+      "newTab": "New channel",
+      "emptyTitle": "No navigation channel yet",
+      "emptyBody": "Add the port's navigation channel with its depth, width and waypoints.",
+      "name": "Channel name",
+      "depth": "Depth (m)",
+      "width": "Width (m)",
+      "datum": "Depth datum",
+      "datumHint": "For example LAT or CD. Berths use the same datum.",
+      "speed": "Speed limit (knots)",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "saveFirst": "Save or discard your changes first."
+    },
+    "waypoints": {
+      "title": "Waypoints (ordered)",
+      "add": "Add Waypoint",
+      "empty": "No waypoints yet. Add them in travel order."
+    },
+    "points": {
+      "order": "Order",
+      "label": "Label",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "actions": "Actions",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "remove": "Remove",
+      "moveUpRow": "Move point {n} up",
+      "moveDownRow": "Move point {n} down",
+      "removeRow": "Remove point {n}"
+    },
+    "errors": {
+      "latitudeRange": "Must be -90 to 90",
+      "longitudeRange": "Must be -180 to 180",
+      "positive": "Must be a positive number",
+      "boundaryPoints": "A boundary needs at least 3 points.",
+      "labelTaken": "Each waypoint needs its own label."
     }
   }
 }
