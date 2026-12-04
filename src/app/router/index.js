@@ -83,6 +83,39 @@ export const routes = [
     component: () => import('@/features/port-profile/PortProfilePage.vue'),
   },
   {
+    path: '/admin/terminals',
+    name: 'terminals',
+    meta: {
+      layout: 'app',
+      pageId: 'P-27',
+      titleKey: 'terminals.title',
+      roles: [ROLES.PORT_GM],
+    },
+    component: () => import('@/features/terminals/TerminalsPage.vue'),
+  },
+  {
+    path: '/admin/terminals/new',
+    name: 'terminal-new',
+    meta: {
+      layout: 'app',
+      pageId: 'P-27',
+      titleKey: 'terminals.title',
+      roles: [ROLES.PORT_GM],
+    },
+    component: () => import('@/features/terminals/TerminalFormPage.vue'),
+  },
+  {
+    path: '/admin/terminals/:id(\\d+)',
+    name: 'terminal-edit',
+    meta: {
+      layout: 'app',
+      pageId: 'P-27',
+      titleKey: 'terminals.title',
+      roles: [ROLES.PORT_GM],
+    },
+    component: () => import('@/features/terminals/TerminalFormPage.vue'),
+  },
+  {
     path: '/change-password',
     name: 'change-password',
     meta: { ownHeader: true, pageId: 'P-16' },

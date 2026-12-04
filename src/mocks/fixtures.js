@@ -159,3 +159,45 @@ export function seedChannels() {
     },
   ]
 }
+
+// GET /terminals (P-27, FE-048). Berths are what GET /terminals/{id} lists.
+export function seedTerminals() {
+  const square = (lon, lat) => ({
+    type: 'Polygon',
+    coordinates: [
+      [
+        [lon, lat],
+        [Number((lon + 0.01).toFixed(4)), lat],
+        [Number((lon + 0.01).toFixed(4)), Number((lat - 0.01).toFixed(4))],
+        [lon, Number((lat - 0.01).toFixed(4))],
+        [lon, lat],
+      ],
+    ],
+  })
+  const terminal = (id, code, name, terminal_type, berths, extra = {}) => ({
+    id,
+    code,
+    name,
+    terminal_type,
+    boundary_coordinates: null,
+    is_active: true,
+    version: `t${id}-1`,
+    berths,
+    ...extra,
+  })
+  const berth = (id, code, status = 'ACTIVE') => ({ id, code, name: `Berth ${code}`, status })
+  return [
+    terminal(
+      1,
+      'CT-A',
+      'Terminal A',
+      'CONTAINER',
+      [berth(1, 'A1'), berth(2, 'A2', 'MAINTENANCE')],
+      {
+        boundary_coordinates: square(29.86, 31.2),
+      },
+    ),
+    terminal(2, 'CT-B', 'Terminal B', 'CONTAINER', [berth(3, 'B1')]),
+    terminal(3, 'GC-C', 'Terminal C', 'NON_CONTAINER', []),
+  ]
+}
