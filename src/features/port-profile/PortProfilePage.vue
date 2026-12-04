@@ -15,7 +15,7 @@ import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
 import { describedBy, inputClasses } from '@/components/ui/inputClasses'
 import { errorMessage, fieldMessages, toApiError } from '@/api/errors'
-import PointsTable from './PointsTable.vue'
+import AtlPointsTable from '@/components/points/AtlPointsTable.vue'
 import {
   CHANNELS_PATH,
   PROFILE_PATH,
@@ -262,16 +262,16 @@ const tabClass = (active) => [
     />
 
     <form v-else class="flex flex-col gap-3" novalidate @submit.prevent="save">
-      <AtlAlert v-if="readOnly" tone="danger" :title="t('portProfile.readOnly.title')">
-        {{ t('portProfile.readOnly.body') }}
+      <AtlAlert v-if="readOnly" tone="danger" :title="t('form.readOnly.title')">
+        {{ t('form.readOnly.body') }}
       </AtlAlert>
       <AtlAlert
         v-else-if="errorCount"
         tone="info"
         live="assertive"
-        :title="t('portProfile.invalid.title', errorCount)"
+        :title="t('form.invalid.title', errorCount)"
       >
-        {{ t('portProfile.invalid.body') }}
+        {{ t('form.invalid.body') }}
       </AtlAlert>
       <AtlAlert v-else-if="formError" tone="danger" live="assertive">{{ formError }}</AtlAlert>
       <AtlAlert v-else-if="saved" tone="success" :title="t('portProfile.saved.title')">
@@ -344,11 +344,11 @@ const tabClass = (active) => [
             autocomplete="off"
           />
         </div>
-        <PointsTable
+        <AtlPointsTable
           v-model="pForm.boundary"
           name="boundary"
-          :title="t('portProfile.boundary.title', pForm.boundary.length)"
-          :add-label="t('portProfile.boundary.add')"
+          :title="t('points.boundaryTitle', pForm.boundary.length)"
+          :add-label="t('points.addPoint')"
           :empty-text="t('portProfile.boundary.empty')"
           :errors="pErrors"
           :list-error="pErrors.boundary || pErrors.boundary_coordinates"
@@ -482,7 +482,7 @@ const tabClass = (active) => [
               autocomplete="off"
             />
           </div>
-          <PointsTable
+          <AtlPointsTable
             v-model="cForm.waypoints"
             name="waypoints"
             with-label

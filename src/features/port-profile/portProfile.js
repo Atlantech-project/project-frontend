@@ -3,6 +3,14 @@
 // POST /{channel}/activate|deactivate and PUT /{channel}/waypoints (the whole list, in order).
 // Every write sends the `version` it read; a stale one answers 409 VERSION_CONFLICT.
 import { http } from '@/api/http'
+import {
+  boundaryErrors,
+  boundaryPoints,
+  boundaryPolygon,
+  coordinateErrors,
+  isNumber,
+  text,
+} from '@/components/points/points'
 
 export const PROFILE_PATH = '/port-profile'
 export const CHANNELS_PATH = '/navigation-channels'
@@ -39,28 +47,6 @@ export const channelsApi = Object.freeze({
 
 // ---- Form state. Inputs hold text; numbers are parsed when the form is checked or sent. ----
 
-const text = (value) => (value == null ? '' : String(value))
-
-// GeoJSON Polygon [[ [lon, lat], ..., first again ]] -> editable points, without the closing one.
-export function boundaryPoints(polygon) {
-  const ring = polygon?.coordinates?.[0] ?? []
-  const open =
-    ring.length > 1 && ring[0][0] === ring.at(-1)[0] && ring[0][1] === ring.at(-1)[1]
-      ? ring.slice(0, -1)
-      : ring
-  return open.map(([longitude, latitude]) => ({
-    latitude: text(latitude),
-    longitude: text(longitude),
-  }))
-}
-
-// Points -> GeoJSON Polygon with a closed ring; no points clears the boundary (null).
-export function boundaryPolygon(points) {
-  if (!points.length) return null
-  const ring = points.map((p) => [Number(p.longitude), Number(p.latitude)])
-  return { type: 'Polygon', coordinates: [[...ring, ring[0]]] }
-}
-
 export function profileForm(profile) {
   return {
     name: text(profile?.name),
@@ -88,33 +74,7 @@ export function channelForm(channel) {
   }
 }
 
-// Move one row of a list up (-1) or down (+1). Returns a new list.
-export function moveRow(rows, index, step) {
-  const to = index + step
-  if (to < 0 || to >= rows.length) return rows
-  const next = [...rows]
-  ;[next[index], next[to]] = [next[to], next[index]]
-  return next
-}
-
 // ---- Checks before sending (the server checks again). Values are i18n keys. ----
-
-const NUMBER = /^-?\d+(\.\d+)?$/
-const isNumber = (value) => NUMBER.test(String(value).trim())
-
-// Error keys are the API's field paths: latitude, boundary.0.latitude, waypoints.2.longitude.
-function coordinateErrors(point, prefix, errors) {
-  for (const [field, limit] of [
-    ['latitude', 90],
-    ['longitude', 180],
-  ]) {
-    const key = prefix ? `${prefix}.${field}` : field
-    const value = String(point[field]).trim()
-    if (!value) errors[key] = 'validation.required'
-    else if (!isNumber(value)) errors[key] = 'validation.numeric'
-    else if (Math.abs(Number(value)) > limit) errors[key] = `portProfile.errors.${field}Range`
-  }
-}
 
 export function profileErrors(form) {
   const errors = {}
@@ -122,9 +82,7 @@ export function profileErrors(form) {
   else if (form.name.trim().length > 150) errors.name = 'validation.max'
   if (!form.timezone.trim()) errors.timezone = 'validation.required'
   coordinateErrors(form, '', errors)
-  if (form.boundary.length && form.boundary.length < 3)
-    errors.boundary = 'portProfile.errors.boundaryPoints'
-  form.boundary.forEach((point, i) => coordinateErrors(point, `boundary.${i}`, errors))
+  boundaryErrors(form.boundary, errors)
   return errors
 }
 

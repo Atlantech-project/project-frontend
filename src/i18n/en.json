@@ -263,7 +263,15 @@
   },
   "form": {
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "readOnly": {
+      "title": "READ_ONLY mode",
+      "body": "The port licence is expired or suspended. Viewing is allowed; editing is disabled until the licence is restored."
+    },
+    "invalid": {
+      "title": "{count} field needs attention | {count} fields need attention",
+      "body": "Correct the highlighted fields before saving. Nothing has been saved."
+    }
   },
   "errors": {
     "network_error": "Can't reach the server. Check your connection and try again.",
@@ -299,7 +307,8 @@
     "password": "Use at least 8 characters with letters and numbers.",
     "regex": "This value isn't in the right format.",
     "date": "This isn't a valid date and time.",
-    "numeric": "Enter a number."
+    "numeric": "Enter a number.",
+    "unique": "This value is already in use."
   },
   "login": {
     "title": "Port Login",
@@ -824,14 +833,6 @@
     "subject": "port profile",
     "save": "Save Changes",
     "discard": "Discard Changes",
-    "readOnly": {
-      "title": "READ_ONLY mode",
-      "body": "The port licence is expired or suspended. Viewing is allowed; editing is disabled until the licence is restored."
-    },
-    "invalid": {
-      "title": "{count} field needs attention | {count} fields need attention",
-      "body": "Correct the highlighted fields before saving. Nothing has been saved."
-    },
     "saved": {
       "title": "Port profile and channel saved",
       "body": "Changes were recorded in the audit history."
@@ -845,8 +846,6 @@
       "longitude": "Longitude"
     },
     "boundary": {
-      "title": "Boundary points ({count}) | Boundary points ({count})",
-      "add": "Add Point",
       "empty": "No boundary yet. Add at least 3 points to draw the port boundary."
     },
     "channel": {
@@ -871,25 +870,99 @@
       "add": "Add Waypoint",
       "empty": "No waypoints yet. Add them in travel order."
     },
-    "points": {
-      "order": "Order",
-      "label": "Label",
-      "latitude": "Latitude",
-      "longitude": "Longitude",
-      "actions": "Actions",
-      "moveUp": "Move up",
-      "moveDown": "Move down",
-      "remove": "Remove",
-      "moveUpRow": "Move point {n} up",
-      "moveDownRow": "Move point {n} down",
-      "removeRow": "Remove point {n}"
-    },
+    "errors": {
+      "positive": "Must be a positive number",
+      "labelTaken": "Each waypoint needs its own label."
+    }
+  },
+  "points": {
+    "order": "Order",
+    "label": "Label",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "actions": "Actions",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove",
+    "moveUpRow": "Move point {n} up",
+    "moveDownRow": "Move point {n} down",
+    "removeRow": "Remove point {n}",
     "errors": {
       "latitudeRange": "Must be -90 to 90",
       "longitudeRange": "Must be -180 to 180",
-      "positive": "Must be a positive number",
-      "boundaryPoints": "A boundary needs at least 3 points.",
-      "labelTaken": "Each waypoint needs its own label."
+      "boundaryPoints": "A boundary needs at least 3 points."
+    },
+    "boundaryTitle": "Boundary points ({count}) | Boundary points ({count})",
+    "addPoint": "Add Point"
+  },
+  "terminals": {
+    "title": "Terminal Management",
+    "intro": "Define the port terminals and their type.",
+    "create": "Create Terminal",
+    "subject": "terminal",
+    "error": "Couldn't load the terminals",
+    "saved": "Terminal {code} saved.",
+    "types": {
+      "CONTAINER": "Container",
+      "NON_CONTAINER": "Non-Container"
+    },
+    "filters": {
+      "search": "Search code or name",
+      "searchPlaceholder": "Search code or name",
+      "type": "Terminal type",
+      "allTypes": "All types",
+      "status": "Status",
+      "statuses": {
+        "all": "All statuses",
+        "active": "Active",
+        "inactive": "Inactive"
+      }
+    },
+    "table": {
+      "title": "Port terminals",
+      "count": "{count} terminal | {count} terminals",
+      "code": "Code",
+      "name": "Terminal",
+      "type": "Type",
+      "berths": "Berths",
+      "status": "Status",
+      "actions": "Actions",
+      "edit": "Edit",
+      "editRow": "Edit {name}"
+    },
+    "empty": {
+      "title": "No terminals yet",
+      "body": "Create the port's first terminal to start adding berths.",
+      "filteredTitle": "No terminals match",
+      "filteredBody": "Try another search or clear the filters.",
+      "clear": "Clear filters"
+    },
+    "form": {
+      "breadcrumb": "Breadcrumb",
+      "back": "Back to terminals",
+      "loadError": "Couldn't load the terminal",
+      "newTitle": "New terminal",
+      "editTitle": "Terminal details",
+      "code": "Terminal code",
+      "codeHint": "Up to 20 characters. It can't change later.",
+      "fixed": "Set when the terminal was created.",
+      "name": "Terminal name",
+      "type": "Terminal type",
+      "typePlaceholder": "Choose a type",
+      "nonContainerNote": "Non-Container terminals can be recorded; their operations pages are future work.",
+      "boundaryEmpty": "No boundary yet. Add at least 3 points, or leave it empty.",
+      "berths": "Berths",
+      "berthsHint": "Managed in Berth Management",
+      "noBerths": "No berths are linked to this terminal yet.",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "cancel": "Cancel",
+      "save": "Save Terminal"
+    },
+    "berthsTable": {
+      "code": "Code",
+      "name": "Name",
+      "status": "Status"
     }
   }
 }

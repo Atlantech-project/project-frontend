@@ -10,6 +10,7 @@ import {
   seedChannels,
   seedDevices,
   seedPortProfile,
+  seedTerminals,
   seedUsers,
 } from './fixtures'
 
@@ -22,6 +23,7 @@ export const db = {
   devices: [],
   portProfile: null,
   channels: [],
+  terminals: [],
   currentUserId: null,
 }
 export function resetMockDb() {
@@ -30,6 +32,7 @@ export function resetMockDb() {
   db.devices = seedDevices()
   db.portProfile = seedPortProfile()
   db.channels = seedChannels()
+  db.terminals = seedTerminals()
   db.currentUserId = null
 }
 resetMockDb()
@@ -135,6 +138,7 @@ export const handlers = [
   ...usersHandlers(),
   ...devicesHandlers(),
   ...portProfileHandlers(),
+  ...terminalsHandlers(),
 ]
 
 // Signs a fixture user in without a login request, for tests that start signed in.
@@ -458,5 +462,115 @@ function portProfileHandlers() {
       record.version = nextVersion()
       return HttpResponse.json(record)
     }),
+  ]
+}
+
+// /terminals (FE-048): list (with berths_count, no berths), detail, create, update, activate,
+// deactivate. Code and name are unique; code and type can't change.
+function terminalsHandlers() {
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const admin = () =>
+    signedIn() ?? (currentUser().role === 'PORT_GM' ? null : problem(403, 'FORBIDDEN'))
+  const find = (params) => db.terminals.find((t) => t.id === Number(params.terminal))
+  const listRow = ({ berths, ...row }) => ({ ...row, berths_count: berths.length })
+  const bumpVersion = (t) => {
+    const [, n] = t.version.split('-')
+    t.version = `t${t.id}-${Number(n) + 1}`
+  }
+  const taken = (field, value, id) =>
+    db.terminals.some((t) => t.id !== id && t[field].toLowerCase() === String(value).toLowerCase())
+
+  async function write(request, params) {
+    const refused = admin()
+    if (refused) return { refused }
+    const terminal = find(params)
+    if (!terminal) return { refused: problem(404, 'NOT_FOUND') }
+    const body = await request.json()
+    if (body.version !== terminal.version)
+      return {
+        refused: problem(409, 'VERSION_CONFLICT', {
+          current: { id: terminal.id, version: terminal.version },
+        }),
+      }
+    return { terminal, body }
+  }
+
+  return [
+    http.get(`${API}/terminals`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      let rows = [...db.terminals].sort((a, b) => a.code.localeCompare(b.code))
+      if (query.get('terminal_type'))
+        rows = rows.filter((t) => t.terminal_type === query.get('terminal_type'))
+      if (query.has('is_active'))
+        rows = rows.filter((t) => t.is_active === (query.get('is_active') === '1'))
+      if (query.get('q')) {
+        const text = query.get('q').toLowerCase()
+        rows = rows.filter((t) => [t.code, t.name].some((v) => v.toLowerCase().includes(text)))
+      }
+      return HttpResponse.json({
+        data: rows.map(listRow),
+        meta: { page: 1, per_page: 100, total: rows.length },
+      })
+    }),
+
+    http.get(`${API}/terminals/:terminal`, ({ params }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const terminal = find(params)
+      return terminal ? HttpResponse.json(terminal) : problem(404, 'NOT_FOUND')
+    }),
+
+    http.post(`${API}/terminals`, async ({ request }) => {
+      const refused = admin()
+      if (refused) return refused
+      const body = await request.json()
+      const errors = {}
+      for (const f of ['code', 'name', 'terminal_type'])
+        if (!body[f]) errors[f] = ['validation.required']
+      if (body.code && taken('code', body.code)) errors.code = ['validation.unique']
+      if (body.name && taken('name', body.name)) errors.name = ['validation.unique']
+      if (Object.keys(errors).length) return problem(422, 'VALIDATION_FAILED', { errors })
+      const terminal = {
+        id: Math.max(0, ...db.terminals.map((t) => t.id)) + 1,
+        code: body.code,
+        name: body.name,
+        terminal_type: body.terminal_type,
+        boundary_coordinates: body.boundary_coordinates ?? null,
+        is_active: true,
+        berths: [],
+      }
+      terminal.version = `t${terminal.id}-1`
+      db.terminals.push(terminal)
+      return HttpResponse.json(terminal, { status: 201 })
+    }),
+
+    http.put(`${API}/terminals/:terminal`, async ({ request, params }) => {
+      const { refused, terminal, body } = await write(request, params)
+      if (refused) return refused
+      for (const f of ['code', 'terminal_type', 'is_active'])
+        if (f in body)
+          return problem(422, 'VALIDATION_FAILED', { errors: { [f]: ['validation.prohibited'] } })
+      if ('name' in body && taken('name', body.name, terminal.id))
+        return problem(422, 'VALIDATION_FAILED', { errors: { name: ['validation.unique'] } })
+      if ('name' in body) terminal.name = body.name
+      if ('boundary_coordinates' in body) terminal.boundary_coordinates = body.boundary_coordinates
+      bumpVersion(terminal)
+      return HttpResponse.json(terminal)
+    }),
+
+    ...['activate', 'deactivate'].map((action) =>
+      http.post(`${API}/terminals/:terminal/${action}`, async ({ request, params }) => {
+        const { refused, terminal } = await write(request, params)
+        if (refused) return refused
+        const active = action === 'activate'
+        if (terminal.is_active !== active) {
+          terminal.is_active = active
+          bumpVersion(terminal)
+        }
+        return HttpResponse.json(terminal)
+      }),
+    ),
   ]
 }

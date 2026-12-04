@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlButton from '@/components/ui/AtlButton.vue'
 import { inputClasses } from '@/components/ui/inputClasses'
-import { moveRow } from './portProfile'
+import { moveRow } from './points'
 
 const props = defineProps({
   /** id prefix and error prefix, e.g. "waypoints" -> errors["waypoints.0.latitude"] */
@@ -46,7 +46,7 @@ const cellClass = (index, field) => [
 ]
 </script>
 
-<!-- An ordered list of points for P-26 (FE-047): the port boundary and a channel's waypoints.
+<!-- An ordered list of map points (FE-047, FE-048): a port or terminal boundary, a channel's waypoints.
      Order is the position in the list (the API's sequence_order); add, move and remove. -->
 <template>
   <section class="overflow-hidden rounded-control border border-edge bg-card">
@@ -74,7 +74,7 @@ const cellClass = (index, field) => [
         <thead class="border-b border-edge bg-subtle">
           <tr class="h-11">
             <th scope="col" class="w-20 px-4 text-start type-strong-s text-fg">
-              {{ t('portProfile.points.order') }}
+              {{ t('points.order') }}
             </th>
             <th
               v-for="field in fields()"
@@ -82,10 +82,10 @@ const cellClass = (index, field) => [
               scope="col"
               class="px-4 text-start type-strong-s text-fg"
             >
-              {{ t(`portProfile.points.${field}`) }}
+              {{ t(`points.${field}`) }}
             </th>
             <th scope="col" class="px-4 text-start type-strong-s text-fg">
-              {{ t('portProfile.points.actions') }}
+              {{ t('points.actions') }}
             </th>
           </tr>
         </thead>
@@ -98,7 +98,7 @@ const cellClass = (index, field) => [
             <td class="px-4 py-3.5 type-strong-m text-fg">{{ index + 1 }}</td>
             <td v-for="field in fields()" :key="field" class="px-4 py-2">
               <label :for="cellId(index, field)" class="sr-only">
-                {{ t(`portProfile.points.${field}`) }} {{ index + 1 }}
+                {{ t(`points.${field}`) }} {{ index + 1 }}
               </label>
               <input
                 :id="cellId(index, field)"
@@ -128,31 +128,31 @@ const cellClass = (index, field) => [
                   size="sm"
                   variant="secondary"
                   :disabled="disabled || index === 0"
-                  :aria-label="t('portProfile.points.moveUpRow', { n: index + 1 })"
+                  :aria-label="t('points.moveUpRow', { n: index + 1 })"
                   @click="move(index, -1)"
                 >
                   <AppIcon name="arrowup" />
-                  {{ t('portProfile.points.moveUp') }}
+                  {{ t('points.moveUp') }}
                 </AtlButton>
                 <AtlButton
                   size="sm"
                   variant="secondary"
                   :disabled="disabled || index === rows.length - 1"
-                  :aria-label="t('portProfile.points.moveDownRow', { n: index + 1 })"
+                  :aria-label="t('points.moveDownRow', { n: index + 1 })"
                   @click="move(index, 1)"
                 >
                   <AppIcon name="arrowdown" />
-                  {{ t('portProfile.points.moveDown') }}
+                  {{ t('points.moveDown') }}
                 </AtlButton>
                 <AtlButton
                   size="sm"
                   variant="secondary"
                   :disabled="disabled"
-                  :aria-label="t('portProfile.points.removeRow', { n: index + 1 })"
+                  :aria-label="t('points.removeRow', { n: index + 1 })"
                   @click="remove(index)"
                 >
                   <AppIcon name="trash" />
-                  {{ t('portProfile.points.remove') }}
+                  {{ t('points.remove') }}
                 </AtlButton>
               </div>
             </td>

@@ -13,15 +13,8 @@ import { ROLES } from '@/app/roles'
 import { db, problem, signInAs } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
 import { useSessionStore } from '@/stores/session'
-import {
-  boundaryPoints,
-  boundaryPolygon,
-  channelErrors,
-  channelForm,
-  moveRow,
-  profileErrors,
-  profileForm,
-} from './portProfile'
+import { boundaryPoints, boundaryPolygon, moveRow } from '@/components/points/points'
+import { channelErrors, channelForm, profileErrors, profileForm } from './portProfile'
 
 afterEach(() => (document.body.innerHTML = ''))
 
@@ -85,7 +78,7 @@ describe('P-26 helpers', () => {
   it('checks the profile before sending it', () => {
     const form = { ...profileForm(null), name: 'Port', timezone: 'Africa/Cairo' }
     expect(profileErrors({ ...form, latitude: '95', longitude: 'x' })).toEqual({
-      latitude: 'portProfile.errors.latitudeRange',
+      latitude: 'points.errors.latitudeRange',
       longitude: 'validation.numeric',
     })
     expect(
@@ -95,7 +88,7 @@ describe('P-26 helpers', () => {
         longitude: '29',
         boundary: [{ latitude: '31', longitude: '29' }],
       }),
-    ).toEqual({ boundary: 'portProfile.errors.boundaryPoints' })
+    ).toEqual({ boundary: 'points.errors.boundaryPoints' })
   })
 
   it('checks the channel and its waypoints', () => {
@@ -114,7 +107,7 @@ describe('P-26 helpers', () => {
     expect(channelErrors(form)).toEqual({
       depth: 'portProfile.errors.positive',
       'waypoints.1.label': 'portProfile.errors.labelTaken',
-      'waypoints.1.latitude': 'portProfile.errors.latitudeRange',
+      'waypoints.1.latitude': 'points.errors.latitudeRange',
     })
   })
 })
@@ -153,7 +146,7 @@ describe('P-26 Port Profile & Navigation Channel', () => {
       .findAll('section')
       .filter((s) => s.find('#waypoints-0-label').exists())
       .at(-1)
-    await button(waypoints, en.portProfile.points.moveDown).trigger('click')
+    await button(waypoints, en.points.moveDown).trigger('click')
     await w.find('form').trigger('submit')
     await vi.waitFor(() => expect(w.text()).toContain(en.portProfile.saved.title))
     expect(db.portProfile.name).toBe('Alexandria Main Port')
@@ -208,7 +201,7 @@ describe('P-26 Port Profile & Navigation Channel', () => {
     const w = await mountPage()
     await w.find('#port-name').setValue('Other name')
     await w.find('form').trigger('submit')
-    await vi.waitFor(() => expect(w.text()).toContain(en.portProfile.readOnly.title))
+    await vi.waitFor(() => expect(w.text()).toContain(en.form.readOnly.title))
     expect(w.find('#port-name').element.disabled).toBe(true)
   })
 
