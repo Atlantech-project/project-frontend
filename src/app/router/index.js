@@ -116,6 +116,39 @@ export const routes = [
     component: () => import('@/features/terminals/TerminalFormPage.vue'),
   },
   {
+    path: '/admin/berths',
+    name: 'berths',
+    meta: {
+      layout: 'app',
+      pageId: 'P-28',
+      titleKey: 'berths.title',
+      roles: [ROLES.PORT_GM],
+    },
+    component: () => import('@/features/berths/BerthsPage.vue'),
+  },
+  {
+    path: '/admin/berths/new',
+    name: 'berth-new',
+    meta: {
+      layout: 'app',
+      pageId: 'P-28',
+      titleKey: 'berths.title',
+      roles: [ROLES.PORT_GM],
+    },
+    component: () => import('@/features/berths/BerthFormPage.vue'),
+  },
+  {
+    path: '/admin/berths/:id(\\d+)',
+    name: 'berth-edit',
+    meta: {
+      layout: 'app',
+      pageId: 'P-28',
+      titleKey: 'berths.title',
+      roles: [ROLES.PORT_GM],
+    },
+    component: () => import('@/features/berths/BerthFormPage.vue'),
+  },
+  {
     path: '/change-password',
     name: 'change-password',
     meta: { ownHeader: true, pageId: 'P-16' },

@@ -293,7 +293,13 @@
     "service_unavailable": "The service isn't ready yet. Try again later.",
     "server_error": "Something went wrong on our side. Try again.",
     "bad_request": "The request couldn't be processed.",
-    "conflict": "This change isn't allowed right now."
+    "conflict": "This change isn't allowed right now.",
+    "berths": {
+      "terminal_inactive": "A new link must be to an active terminal.",
+      "datum_mismatch": "The depth datum must match the active navigation channels.",
+      "loa_exceeds_length": "Max vessel LOA can't be more than the berth length.",
+      "terminal_in_use": "A terminal you removed is still used by a safety constraint or a recommendation."
+    }
   },
   "validation": {
     "invalid": "This value isn't valid.",
@@ -963,6 +969,99 @@
       "code": "Code",
       "name": "Name",
       "status": "Status"
+    }
+  },
+  "berths": {
+    "title": "Berth Management",
+    "intro": "Maintain berth records. A berth belongs to one or more terminals; shared berths are allowed.",
+    "create": "Create Berth",
+    "subject": "berth",
+    "error": "Couldn't load the berths",
+    "saved": "Berth {code} saved.",
+    "statusSaved": {
+      "ACTIVE": "Berth {code} is active.",
+      "MAINTENANCE": "Berth {code} is under maintenance.",
+      "INACTIVE": "Berth {code} is inactive."
+    },
+    "filters": {
+      "search": "Search code or name",
+      "searchPlaceholder": "Search berth code",
+      "terminal": "Terminal",
+      "allTerminals": "All terminals",
+      "status": "Status",
+      "allStatuses": "All statuses"
+    },
+    "table": {
+      "title": "Port berths",
+      "count": "{count} berth | {count} berths",
+      "code": "Code",
+      "terminals": "Terminals",
+      "length": "Length (m)",
+      "depth": "Water depth (m)",
+      "loa": "Max LOA (m)",
+      "status": "Status",
+      "location": "Location",
+      "actions": "Actions",
+      "edit": "Edit",
+      "editRow": "Edit berth {code}",
+      "activateRow": "Activate berth {code}",
+      "deactivateRow": "Deactivate berth {code}"
+    },
+    "actions": {
+      "activate": "Activate",
+      "maintenance": "Maintenance",
+      "deactivate": "Deactivate"
+    },
+    "confirm": {
+      "impactTitle": "Impact",
+      "impact": "Confirmed plans that use {code} are not changed; they are flagged for review, and pending recommendations are regenerated.",
+      "cancel": "Cancel",
+      "deactivate": {
+        "title": "Deactivate berth {code}?",
+        "button": "Deactivate Berth"
+      },
+      "maintenance": {
+        "title": "Put berth {code} under maintenance?",
+        "button": "Start Maintenance"
+      }
+    },
+    "empty": {
+      "title": "No berths yet",
+      "body": "Create the port's first berth and link it to its terminals.",
+      "filteredTitle": "No berths match",
+      "filteredBody": "Try another search or clear the filters.",
+      "clear": "Clear filters"
+    },
+    "form": {
+      "breadcrumb": "Breadcrumb",
+      "back": "Back to berths",
+      "loadError": "Couldn't load the berth",
+      "newTitle": "New berth",
+      "editTitle": "Berth details",
+      "code": "Berth code",
+      "codeHint": "Up to 30 characters. It can't change later.",
+      "fixed": "Set when the berth was created.",
+      "name": "Berth name",
+      "optional": "Optional",
+      "terminals": "Terminals",
+      "terminalsHint": "Select one or more terminals. A berth with several terminals is shared.",
+      "terminalsLoading": "Loading terminals…",
+      "length": "Length (m)",
+      "waterDepth": "Water depth (m)",
+      "maxLoa": "Max vessel LOA (m)",
+      "depthDatum": "Depth datum",
+      "depthDatumHint": "Same datum as the navigation channels, e.g. LAT.",
+      "plansTitle": "Confirmed plans are not changed",
+      "plansBody": "Edits never change a confirmed plan. Only pending recommendations are regenerated with the new data.",
+      "saveFirst": "Save or cancel your edits before changing the status.",
+      "cancel": "Cancel",
+      "save": "Save Berth"
+    },
+    "errors": {
+      "positive": "Must be more than 0",
+      "tooLarge": "This value is too large.",
+      "decimals": "Use at most 2 decimals.",
+      "terminals": "Select at least one terminal."
     }
   }
 }

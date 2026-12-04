@@ -201,3 +201,38 @@ export function seedTerminals() {
     terminal(3, 'GC-C', 'Terminal C', 'NON_CONTAINER', []),
   ]
 }
+
+// P-28 berths (FE-049): linked to the seeded terminals; A-02 is shared by A and B.
+export function seedBerths() {
+  const terminals = Object.fromEntries(
+    seedTerminals().map((t) => [
+      t.id,
+      { id: t.id, code: t.code, name: t.name, terminal_type: t.terminal_type, is_active: true },
+    ]),
+  )
+  const berth = (id, code, ids, [length, water_depth, max_vessel_loa], extra = {}) => ({
+    id,
+    code,
+    name: null,
+    length,
+    water_depth,
+    depth_datum: 'CD',
+    max_vessel_loa,
+    status: 'ACTIVE',
+    latitude: null,
+    longitude: null,
+    version: `b${id}-1`,
+    terminals: ids.map((i) => terminals[i]),
+    ...extra,
+  })
+  return [
+    berth(1, 'A-01', [1], [320, 14.5, 300], {
+      name: 'Quay A1',
+      latitude: 31.2102,
+      longitude: 29.857,
+    }),
+    berth(2, 'A-02', [1, 2], [300, 14, 280], { latitude: 31.2108, longitude: 29.8584 }),
+    berth(3, 'B-01', [2], [260, 12.5, 240], { status: 'MAINTENANCE' }),
+    berth(4, 'C-03', [3], [180, 10, 170], { status: 'INACTIVE' }),
+  ]
+}
