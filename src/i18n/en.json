@@ -923,6 +923,12 @@
     "errors": {
       "positive": "Must be a positive number",
       "labelTaken": "Each waypoint needs its own label."
+    },
+    "map": {
+      "title": "Map",
+      "hint": "View only: edit the points in the tables. Map data needs the internet.",
+      "boundary": "Port boundary",
+      "position": "Port position"
     }
   },
   "points": {
@@ -1007,7 +1013,10 @@
       "activate": "Activate",
       "deactivate": "Deactivate",
       "cancel": "Cancel",
-      "save": "Save Terminal"
+      "save": "Save Terminal",
+      "mapTitle": "Terminal map",
+      "mapPort": "Port boundary",
+      "mapTerminal": "Terminal boundary"
     },
     "berthsTable": {
       "code": "Code",
@@ -1497,5 +1506,8 @@
       "empty": "No tide sets are loaded yet.",
       "error": "Couldn't load the tide sets"
     }
+  },
+  "map": {
+    "fit": "Fit to shapes"
   }
 }

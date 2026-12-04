@@ -70,3 +70,9 @@ export const updateBody = (form, version) => ({
   boundary_coordinates: boundaryPolygon(form.boundary),
   version,
 })
+
+// The port boundary, drawn behind the terminal's own on the map for context.
+export async function portBoundary() {
+  const { data } = await http.get('/port-profile')
+  return data?.boundary_coordinates ?? null
+}

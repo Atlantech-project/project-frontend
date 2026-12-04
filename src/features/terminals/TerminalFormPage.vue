@@ -2,11 +2,13 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useQueryClient } from '@tanstack/vue-query'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlIcon from '@/components/AtlIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
 import AtlPointsTable from '@/components/points/AtlPointsTable.vue'
+import AtlMap from '@/components/map/AtlMap.vue'
+import { boundaryPoints } from '@/components/points/points'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
 import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
 import AtlAlert from '@/components/ui/AtlAlert.vue'
@@ -19,6 +21,7 @@ import { errorMessage, fieldMessages, toApiError } from '@/api/errors'
 import { resourceKeys, useResourceItem } from '@/composables/useResource'
 import {
   TERMINAL_TYPES,
+  portBoundary,
   createBody,
   terminalErrors,
   terminalForm,
@@ -144,6 +147,29 @@ async function reload() {
     reloading.value = false
   }
 }
+
+// The map: the port boundary for context, and this terminal's boundary as it is being edited.
+const { data: portArea } = useQuery({
+  queryKey: ['/port-profile', 'boundary'],
+  queryFn: portBoundary,
+})
+const mapShapes = computed(() => [
+  {
+    id: 'port',
+    kind: 'area',
+    tone: 'muted',
+    name: t('terminals.form.mapPort'),
+    points: boundaryPoints(portArea.value),
+  },
+  {
+    id: 'terminal',
+    kind: 'area',
+    tone: 'teal',
+    name: form.name.trim() || t('terminals.form.mapTerminal'),
+    points: form.boundary,
+    numbered: true,
+  },
+])
 
 const selectClass = computed(() => [
   ...inputClasses({ invalid: !!errors.value.terminal_type }),
@@ -278,6 +304,7 @@ const selectClass = computed(() => [
           :list-error="errors.boundary || errors.boundary_coordinates"
           :disabled="readOnly"
         />
+        <AtlMap :shapes="mapShapes" :label="t('terminals.form.mapTitle')" />
       </section>
 
       <section

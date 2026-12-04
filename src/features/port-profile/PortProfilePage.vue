@@ -16,6 +16,7 @@ import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
 import { describedBy, inputClasses } from '@/components/ui/inputClasses'
 import { errorMessage, fieldMessages, toApiError } from '@/api/errors'
 import AtlPointsTable from '@/components/points/AtlPointsTable.vue'
+import AtlMap from '@/components/map/AtlMap.vue'
 import {
   CHANNELS_PATH,
   PROFILE_PATH,
@@ -223,6 +224,51 @@ async function toggleActive() {
   }
 }
 
+// The map draws what the forms hold now: the port position and boundary, the other channels as
+// saved, and the channel being edited with its numbered waypoints on top.
+const mapShapes = computed(() => {
+  const editing = isNewChannel.value ? 'new' : selectedId.value
+  const others = channels.value
+    .filter((c) => c.id !== editing)
+    .map((c) => ({
+      id: `channel-${c.id}`,
+      kind: 'line',
+      tone: c.is_active ? 'teal' : 'muted',
+      name: c.name,
+      points: channelForm(c).waypoints,
+    }))
+  return [
+    {
+      id: 'boundary',
+      kind: 'area',
+      tone: 'brand',
+      name: t('portProfile.map.boundary'),
+      points: pForm.boundary,
+      numbered: true,
+    },
+    ...others,
+    ...(hasChannelForm.value
+      ? [
+          {
+            id: 'channel-edit',
+            kind: 'line',
+            tone: 'accent',
+            name: cForm.name.trim() || t('portProfile.channel.newTab'),
+            points: cForm.waypoints,
+            numbered: true,
+          },
+        ]
+      : []),
+    {
+      id: 'position',
+      kind: 'marker',
+      tone: 'brand',
+      name: t('portProfile.map.position'),
+      points: [{ latitude: pForm.latitude, longitude: pForm.longitude }],
+    },
+  ]
+})
+
 const zones = computed(() => timeZones(pForm.timezone))
 const datum = computed(() => selected.value?.depth_datum || channels.value[0]?.depth_datum || '')
 const selectClass = computed(() => [
@@ -354,6 +400,15 @@ const tabClass = (active) => [
           :list-error="pErrors.boundary || pErrors.boundary_coordinates"
           :disabled="readOnly"
         />
+      </section>
+
+      <!-- Map of the boundary and channels, view only -->
+      <section class="flex flex-col gap-3 rounded-control border border-edge bg-subtle p-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="type-strong-m text-fg">{{ t('portProfile.map.title') }}</h2>
+          <p class="type-caption text-fg-muted">{{ t('portProfile.map.hint') }}</p>
+        </div>
+        <AtlMap :shapes="mapShapes" :label="t('portProfile.map.title')" />
       </section>
 
       <!-- Navigation channels -->
