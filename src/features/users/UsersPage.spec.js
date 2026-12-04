@@ -5,7 +5,7 @@ import { routes } from '@/app/router'
 import { ROLES } from '@/app/roles'
 import { db, problem } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
-import { userParams } from './users'
+import { listAllUsers, userParams, withRole } from './users'
 import { bodyButton, mountAt } from './testing'
 
 const rows = (w) => w.findAll('tbody tr')
@@ -54,6 +54,41 @@ describe('P-23 User Management', () => {
     await w.find('#users-status').setValue('inactive')
     await vi.waitFor(() => expect(rows(w)).toHaveLength(1))
     expect(rows(w)[0].text()).toContain('former.staff')
+  })
+
+  it('filters by role in the browser, over every page of users', async () => {
+    const pages = []
+    server.use(
+      mswHttp.get('*/users', ({ request }) => {
+        pages.push(Object.fromEntries(new URL(request.url).searchParams))
+      }),
+    )
+    const { wrapper: w } = await mountAt('/admin/users')
+    await vi.waitFor(() => expect(rows(w)).toHaveLength(5))
+    pages.length = 0
+    await w.find('#users-role').setValue(ROLES.TERMINAL_ADMIN)
+    await vi.waitFor(() => expect(rows(w)).toHaveLength(1))
+    expect(rows(w)[0].text()).toContain('terminal.admin')
+    expect(w.text()).toContain('1 user')
+    expect(pages.at(-1)).toMatchObject({ page: '1', per_page: '100' })
+    expect(pages.at(-1)).not.toHaveProperty('role')
+  })
+
+  it('loads users 100 at a time until it has them all', async () => {
+    const make = (n) => ({ id: n, active_role: { role: n % 2 ? 'PORT_STAFF' : 'MARINE_PILOT' } })
+    const asked = []
+    server.use(
+      mswHttp.get('*/users', ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get('page'))
+        asked.push(page)
+        const ids = Array.from({ length: page === 3 ? 30 : 100 }, (_, i) => (page - 1) * 100 + i)
+        return Response.json({ data: ids.map(make), meta: { page, per_page: 100, total: 230 } })
+      }),
+    )
+    const rowsAll = await listAllUsers({ q: '', status: '' })
+    expect(asked).toEqual([1, 2, 3])
+    expect(rowsAll).toHaveLength(230)
+    expect(withRole(rowsAll, 'PORT_STAFF')).toHaveLength(115)
   })
 
   it('offers to clear the filters when nothing matches', async () => {

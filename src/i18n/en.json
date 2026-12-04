@@ -661,6 +661,8 @@
     "filters": {
       "search": "Search name or username",
       "searchPlaceholder": "Search name or username",
+      "role": "Role",
+      "allRoles": "All roles",
       "status": "Account status",
       "statuses": {
         "all": "All statuses",
