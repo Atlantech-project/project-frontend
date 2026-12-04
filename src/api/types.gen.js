@@ -1,7 +1,7 @@
 // GENERATED from contracts/port-api.yaml by scripts/api-types.mjs. Do not edit by hand:
 // change the contract file and run `pnpm api:types`. Types are JSDoc only (no TypeScript).
 
-export const API_VERSION = '1.19.0'
+export const API_VERSION = '1.21.0'
 
 // ---- Schemas ----
 
@@ -580,6 +580,9 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * @property {string} version Opaque version token; send it back with every update.
  * @property {Vessel} vessel
  * @property {Array<CargoLine>} cargo
+ * @property {{ id: number, code: string, name: string }} [requested_terminal] In the list and in `GET /berthing-requests/{berthingRequest}`.
+ * @property {{ id: number, name: string } | null} [submitter] Who created the request (P-34 "created by"); in the list and in `GET /berthing-requests/{berthingRequest}`.
+ * @property {Array<{ from_status: string | null, to_status: BerthingRequestStatus, changed_at: DateTime, note: string | null, changed_by: { id: number, name: string } | null }>} [status_history] The timeline, oldest first. In the response for one request (read, edit and decisions), not in the list.
  */
 
 /**
@@ -597,6 +600,35 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * @property {number | null} [loading_container_count] Container ships only (DEC-28).
  * @property {string | null} [egmsw_trip_number] Unique among EGMSW trip numbers.
  * @property {Array<CargoLine> | null} [cargo] Required with at least one line unless the vessel is a container ship. A cargo type appears once per operation.
+ */
+
+/**
+ * Only what changes, with the `version` last read.
+ * @typedef {object} UpdateBerthingRequestRequest
+ * @property {number} [requested_terminal_id]
+ * @property {string} [requested_eta] With `Z` or an offset; not older than the port setting `berthing_eta_past_tolerance_hours` allows, and before the year 9000.
+ * @property {number} [arrival_draft] Metres, more than 0 and not more than the vessel's `max_draft`.
+ * @property {number | null} [departure_draft]
+ * @property {string | null} [previous_port] UN/LOCODE.
+ * @property {string | null} [next_port]
+ * @property {number} [block_coefficient] At most 3 decimals.
+ * @property {number} [gross_tonnage]
+ * @property {number} [deadweight_tonnes]
+ * @property {number | null} [loading_container_count] Container ships only (DEC-28).
+ * @property {string | null} [egmsw_trip_number] Unique among EGMSW trip numbers.
+ * @property {Array<CargoLine> | null} [cargo] Required with at least one line unless the vessel is a container ship. A cargo type appears once per operation.
+ * @property {string} version The `version` last read.
+ */
+
+/**
+ * @typedef {object} BerthingRequestVersion
+ * @property {string} version The `version` last read.
+ */
+
+/**
+ * @typedef {object} BerthingRequestReason
+ * @property {string} reason
+ * @property {string} version The `version` last read.
  */
 
 /**
@@ -649,6 +681,84 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * @typedef {object} NavigationChannelPage
  * @property {Array<NavigationChannel>} data
  * @property {PageMeta} meta
+ */
+
+/**
+ * @typedef {object} ConstraintType
+ * @property {number} id
+ * @property {string} code
+ * @property {'ENVIRONMENTAL' | 'UKC' | 'VESSEL_SAFETY'} category
+ * @property {'KNOTS' | 'METRES_PER_SECOND' | 'METRES' | 'NAUTICAL_MILES' | 'PERCENT' | 'DEGREES' | 'MINUTES' | 'TONNES'} unit
+ * @property {'MAX_ALLOWED' | 'MIN_REQUIRED'} comparator
+ * @property {boolean} is_hard_safety_limit
+ * @property {string | null} description
+ * @property {boolean} [has_active_port_wide] In the list only. Whether a port-wide constraint of this type (every scope column null) is in force now.
+ */
+
+/**
+ * @typedef {object} SafetyConstraint
+ * @property {number} id
+ * @property {number} constraint_type_id
+ * @property {ConstraintType} [constraint_type]
+ * @property {number | null} terminal_id Null = port-wide.
+ * @property {number | null} berth_id
+ * @property {number | null} vessel_type_id Null = all vessel types.
+ * @property {string | null} imdg_class Null = any cargo.
+ * @property {number | null} equipment_category_id
+ * @property {number} value In the type's unit, at most 3 decimals.
+ * @property {DateTime} active_from
+ * @property {DateTime | null} active_to Exclusive end; null = open-ended.
+ * @property {'ACTIVE' | 'UPCOMING' | 'EXPIRED'} state Computed against now; not stored.
+ * @property {number} created_by
+ * @property {string} version
+ */
+
+/**
+ * @typedef {object} SafetyConstraintPage
+ * @property {Array<SafetyConstraint>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * @typedef {object} StoreSafetyConstraintRequest
+ * @property {number} constraint_type_id
+ * @property {number | null} [terminal_id]
+ * @property {number | null} [berth_id]
+ * @property {number | null} [vessel_type_id]
+ * @property {string | null} [imdg_class]
+ * @property {number | null} [equipment_category_id]
+ * @property {number} value
+ * @property {DateTime} active_from
+ * @property {DateTime | null} [active_to]
+ */
+
+/**
+ * @typedef {object} UpdateSafetyConstraintRequest
+ * @property {number | null} [terminal_id]
+ * @property {number | null} [berth_id]
+ * @property {number | null} [vessel_type_id]
+ * @property {string | null} [imdg_class]
+ * @property {number | null} [equipment_category_id]
+ * @property {number} [value]
+ * @property {DateTime} [active_from]
+ * @property {DateTime | null} [active_to]
+ * @property {string} version
+ */
+
+/**
+ * @typedef {object} CloseSafetyConstraintRequest
+ * @property {DateTime} [active_to]
+ * @property {string} version
+ */
+
+/**
+ * @typedef {object} TideConstituentSet
+ * @property {number} id
+ * @property {string} version_label
+ * @property {string} datum_reference
+ * @property {string} valid_from
+ * @property {boolean} is_active
+ * @property {number} [constituents_count]
  */
 
 /**
@@ -1804,6 +1914,26 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  */
 
 /**
+ * Query of GET /berthing-requests.
+ * @typedef {object} BerthingRequestsListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {BerthingRequestStatus} [status]
+ * @property {number} [terminal_id]
+ * @property {number} [vessel_id]
+ * @property {string} [q]
+ * @property {DateTime} [eta_from]
+ * @property {DateTime} [eta_to]
+ */
+
+/**
+ * Answer of GET /berthing-requests (200).
+ * @typedef {object} BerthingRequestsListResponse
+ * @property {Array<BerthingRequest>} data
+ * @property {PageMeta} meta
+ */
+
+/**
  * Body of POST /berthing-requests.
  * @typedef {CreateBerthingRequestRequest} BerthingRequestsCreateBody
  */
@@ -1811,6 +1941,71 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
 /**
  * Answer of POST /berthing-requests (201).
  * @typedef {BerthingRequest} BerthingRequestsCreateResponse
+ */
+
+/**
+ * Answer of GET /berthing-requests/{berthingRequest} (200).
+ * @typedef {BerthingRequest} BerthingRequestsShowResponse
+ */
+
+/**
+ * Body of PUT /berthing-requests/{berthingRequest}.
+ * @typedef {UpdateBerthingRequestRequest} BerthingRequestsUpdateBody
+ */
+
+/**
+ * Answer of PUT /berthing-requests/{berthingRequest} (200).
+ * @typedef {BerthingRequest} BerthingRequestsUpdateResponse
+ */
+
+/**
+ * Body of POST /berthing-requests/{berthingRequest}/preliminary-approval.
+ * @typedef {BerthingRequestVersion} BerthingRequestsApproveBody
+ */
+
+/**
+ * Answer of POST /berthing-requests/{berthingRequest}/preliminary-approval (200).
+ * @typedef {BerthingRequest} BerthingRequestsApproveResponse
+ */
+
+/**
+ * Body of POST /berthing-requests/{berthingRequest}/return.
+ * @typedef {BerthingRequestReason} BerthingRequestsReturnBody
+ */
+
+/**
+ * Answer of POST /berthing-requests/{berthingRequest}/return (200).
+ * @typedef {BerthingRequest} BerthingRequestsReturnResponse
+ */
+
+/**
+ * Body of POST /berthing-requests/{berthingRequest}/resubmit.
+ * @typedef {BerthingRequestVersion} BerthingRequestsResubmitBody
+ */
+
+/**
+ * Answer of POST /berthing-requests/{berthingRequest}/resubmit (200).
+ * @typedef {BerthingRequest} BerthingRequestsResubmitResponse
+ */
+
+/**
+ * Body of POST /berthing-requests/{berthingRequest}/reject.
+ * @typedef {BerthingRequestReason} BerthingRequestsRejectBody
+ */
+
+/**
+ * Answer of POST /berthing-requests/{berthingRequest}/reject (200).
+ * @typedef {BerthingRequest} BerthingRequestsRejectResponse
+ */
+
+/**
+ * Body of POST /berthing-requests/{berthingRequest}/cancel.
+ * @typedef {BerthingRequestReason} BerthingRequestsCancelBody
+ */
+
+/**
+ * Answer of POST /berthing-requests/{berthingRequest}/cancel (200).
+ * @typedef {BerthingRequest} BerthingRequestsCancelResponse
  */
 
 /**
@@ -1965,6 +2160,90 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  * @typedef {Vessel} VesselsUpdateResponse
  */
 
+/**
+ * Query of GET /constraint-types.
+ * @typedef {object} ConstraintTypesListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ */
+
+/**
+ * Answer of GET /constraint-types (200).
+ * @typedef {object} ConstraintTypesListResponse
+ * @property {Array<ConstraintType>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Query of GET /safety-constraints.
+ * @typedef {object} SafetyConstraintsListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {'ACTIVE' | 'UPCOMING' | 'EXPIRED'} [state]
+ * @property {number} [constraint_type_id]
+ * @property {number} [terminal_id]
+ * @property {number} [berth_id]
+ */
+
+/**
+ * Answer of GET /safety-constraints (200).
+ * @typedef {SafetyConstraintPage} SafetyConstraintsListResponse
+ */
+
+/**
+ * Body of POST /safety-constraints.
+ * @typedef {StoreSafetyConstraintRequest} SafetyConstraintsCreateBody
+ */
+
+/**
+ * Answer of POST /safety-constraints (201).
+ * @typedef {SafetyConstraint} SafetyConstraintsCreateResponse
+ */
+
+/**
+ * Answer of GET /safety-constraints/{safetyConstraint} (200).
+ * @typedef {SafetyConstraint} SafetyConstraintsShowResponse
+ */
+
+/**
+ * Body of PUT /safety-constraints/{safetyConstraint}.
+ * @typedef {UpdateSafetyConstraintRequest} SafetyConstraintsUpdateBody
+ */
+
+/**
+ * Answer of PUT /safety-constraints/{safetyConstraint} (200).
+ * @typedef {SafetyConstraint} SafetyConstraintsUpdateResponse
+ */
+
+/**
+ * Body of POST /safety-constraints/{safetyConstraint}/close.
+ * @typedef {CloseSafetyConstraintRequest} SafetyConstraintsCloseBody
+ */
+
+/**
+ * Answer of POST /safety-constraints/{safetyConstraint}/close (200).
+ * @typedef {SafetyConstraint} SafetyConstraintsCloseResponse
+ */
+
+/**
+ * Query of GET /tide-constituent-sets.
+ * @typedef {object} TideConstituentSetsListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ */
+
+/**
+ * Answer of GET /tide-constituent-sets (200).
+ * @typedef {object} TideConstituentSetsListResponse
+ * @property {Array<TideConstituentSet>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Answer of POST /tide-constituent-sets/{tideConstituentSet}/activate (200).
+ * @typedef {TideConstituentSet} TideConstituentSetsActivateResponse
+ */
+
 export const OPERATIONS = Object.freeze({
   authLogin: { method: 'POST', path: '/auth/login' },
   authMobileLogin: { method: 'POST', path: '/auth/mobile/login' },
@@ -2053,7 +2332,21 @@ export const OPERATIONS = Object.freeze({
   portShiftsList: { method: 'GET', path: '/port-shifts' },
   portShiftsCreate: { method: 'POST', path: '/port-shifts' },
   portShiftsUpdate: { method: 'PATCH', path: '/port-shifts/{portShift}' },
+  berthingRequestsList: { method: 'GET', path: '/berthing-requests' },
   berthingRequestsCreate: { method: 'POST', path: '/berthing-requests' },
+  berthingRequestsShow: { method: 'GET', path: '/berthing-requests/{berthingRequest}' },
+  berthingRequestsUpdate: { method: 'PUT', path: '/berthing-requests/{berthingRequest}' },
+  berthingRequestsApprove: {
+    method: 'POST',
+    path: '/berthing-requests/{berthingRequest}/preliminary-approval',
+  },
+  berthingRequestsReturn: { method: 'POST', path: '/berthing-requests/{berthingRequest}/return' },
+  berthingRequestsResubmit: {
+    method: 'POST',
+    path: '/berthing-requests/{berthingRequest}/resubmit',
+  },
+  berthingRequestsReject: { method: 'POST', path: '/berthing-requests/{berthingRequest}/reject' },
+  berthingRequestsCancel: { method: 'POST', path: '/berthing-requests/{berthingRequest}/cancel' },
   systemInfo: { method: 'GET', path: '/system/info' },
   portProfileShow: { method: 'GET', path: '/port-profile' },
   portProfileUpdate: { method: 'PUT', path: '/port-profile/{portProfile}' },
@@ -2082,4 +2375,15 @@ export const OPERATIONS = Object.freeze({
   },
   vesselsShow: { method: 'GET', path: '/vessels/{vessel}' },
   vesselsUpdate: { method: 'PUT', path: '/vessels/{vessel}' },
+  constraintTypesList: { method: 'GET', path: '/constraint-types' },
+  safetyConstraintsList: { method: 'GET', path: '/safety-constraints' },
+  safetyConstraintsCreate: { method: 'POST', path: '/safety-constraints' },
+  safetyConstraintsShow: { method: 'GET', path: '/safety-constraints/{safetyConstraint}' },
+  safetyConstraintsUpdate: { method: 'PUT', path: '/safety-constraints/{safetyConstraint}' },
+  safetyConstraintsClose: { method: 'POST', path: '/safety-constraints/{safetyConstraint}/close' },
+  tideConstituentSetsList: { method: 'GET', path: '/tide-constituent-sets' },
+  tideConstituentSetsActivate: {
+    method: 'POST',
+    path: '/tide-constituent-sets/{tideConstituentSet}/activate',
+  },
 })

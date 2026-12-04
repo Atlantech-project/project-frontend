@@ -111,3 +111,292 @@ export function seedDevices() {
     }),
   ]
 }
+
+// GET /port-profile and GET /navigation-channels (P-26, FE-047).
+export function seedPortProfile() {
+  return {
+    id: 1,
+    public_id: '0d9f6a52-7c1b-4b7e-9a3e-5a2f1c8d7e10',
+    port_code: 'EGALY',
+    governorate_code: 'EG-ALX',
+    name: 'Alexandria Port',
+    latitude: 31.19,
+    longitude: 29.87,
+    timezone: 'Africa/Cairo',
+    boundary_coordinates: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [29.84, 31.2],
+          [29.9, 31.2],
+          [29.9, 31.17],
+          [29.84, 31.17],
+          [29.84, 31.2],
+        ],
+      ],
+    },
+    version: '2026-12-01T09:00:00.000000Z',
+  }
+}
+
+export function seedChannels() {
+  return [
+    {
+      id: 1,
+      name: 'Main entrance channel',
+      depth: 14.5,
+      depth_datum: 'CD',
+      width: 220,
+      speed_limit_knots: 8,
+      is_active: true,
+      version: '2026-12-01T09:00:00.000000Z',
+      waypoints: [
+        { sequence_order: 1, label: 'Fairway Buoy', latitude: 31.2162, longitude: 29.8541 },
+        { sequence_order: 2, label: 'Outer Gate', latitude: 31.221, longitude: 29.8602 },
+        { sequence_order: 3, label: 'Inner Gate', latitude: 31.2275, longitude: 29.8688 },
+        { sequence_order: 4, label: 'Turning Basin', latitude: 31.2331, longitude: 29.8764 },
+      ],
+    },
+  ]
+}
+
+// GET /terminals (P-27, FE-048). Berths are what GET /terminals/{id} lists.
+export function seedTerminals() {
+  const square = (lon, lat) => ({
+    type: 'Polygon',
+    coordinates: [
+      [
+        [lon, lat],
+        [Number((lon + 0.01).toFixed(4)), lat],
+        [Number((lon + 0.01).toFixed(4)), Number((lat - 0.01).toFixed(4))],
+        [lon, Number((lat - 0.01).toFixed(4))],
+        [lon, lat],
+      ],
+    ],
+  })
+  const terminal = (id, code, name, terminal_type, berths, extra = {}) => ({
+    id,
+    code,
+    name,
+    terminal_type,
+    boundary_coordinates: null,
+    is_active: true,
+    version: `t${id}-1`,
+    berths,
+    ...extra,
+  })
+  const berth = (id, code, status = 'ACTIVE') => ({ id, code, name: `Berth ${code}`, status })
+  return [
+    terminal(
+      1,
+      'CT-A',
+      'Terminal A',
+      'CONTAINER',
+      [berth(1, 'A1'), berth(2, 'A2', 'MAINTENANCE')],
+      {
+        boundary_coordinates: square(29.86, 31.2),
+      },
+    ),
+    terminal(2, 'CT-B', 'Terminal B', 'CONTAINER', [berth(3, 'B1')]),
+    terminal(3, 'GC-C', 'Terminal C', 'NON_CONTAINER', []),
+  ]
+}
+
+// P-28 berths (FE-049): linked to the seeded terminals; A-02 is shared by A and B.
+export function seedBerths() {
+  const terminals = Object.fromEntries(
+    seedTerminals().map((t) => [
+      t.id,
+      { id: t.id, code: t.code, name: t.name, terminal_type: t.terminal_type, is_active: true },
+    ]),
+  )
+  const berth = (id, code, ids, [length, water_depth, max_vessel_loa], extra = {}) => ({
+    id,
+    code,
+    name: null,
+    length,
+    water_depth,
+    depth_datum: 'CD',
+    max_vessel_loa,
+    status: 'ACTIVE',
+    latitude: null,
+    longitude: null,
+    version: `b${id}-1`,
+    terminals: ids.map((i) => terminals[i]),
+    ...extra,
+  })
+  return [
+    berth(1, 'A-01', [1], [320, 14.5, 300], {
+      name: 'Quay A1',
+      latitude: 31.2102,
+      longitude: 29.857,
+    }),
+    berth(2, 'A-02', [1, 2], [300, 14, 280], { latitude: 31.2108, longitude: 29.8584 }),
+    berth(3, 'B-01', [2], [260, 12.5, 240], { status: 'MAINTENANCE' }),
+    berth(4, 'C-03', [3], [180, 10, 170], { status: 'INACTIVE' }),
+  ]
+}
+
+// P-62 settings (FE-051): the seeded keys of reference-seed.json, plus a DECIMAL and a BOOL
+// so every input type is covered.
+export function seedPortSettings() {
+  const setting = (setting_key, value_type, value, min, max, description) => ({
+    setting_key,
+    value_type,
+    value,
+    min,
+    max,
+    description,
+    updated_by: null,
+    version: `${setting_key}-1`,
+  })
+  return [
+    setting('berthing_eta_past_tolerance_hours', 'INT', 6, 0, 72, 'Past ETA tolerance'),
+    setting('berthing_same_call_window_hours', 'INT', 48, 1, 168, 'Same-call window'),
+    setting('min_app_version', 'STRING', '1.0.0', null, null, 'Oldest mobile app version'),
+    setting('reminder_lead_minutes', 'INT', 120, null, null, 'Reminder lead time'),
+    setting('tide_safety_margin_m', 'DECIMAL', 0.5, 0, 5, 'Extra under-keel margin'),
+    setting('weather_alerts_enabled', 'BOOL', true, null, null, 'Send weather alerts'),
+  ]
+}
+
+// P-62 port shifts (FE-051): three back-to-back shifts; Night ends the next day.
+export function seedPortShifts() {
+  const shift = (id, code, name, start_time, end_time) => ({
+    id,
+    code,
+    name,
+    start_time,
+    end_time,
+    ends_next_day: end_time < start_time,
+    is_active: true,
+    version: `s${id}-1`,
+  })
+  return [
+    shift(1, 'MOR', 'Morning', '06:00', '14:00'),
+    shift(2, 'AFT', 'Afternoon', '14:00', '22:00'),
+    shift(3, 'NGT', 'Night', '22:00', '06:00'),
+  ]
+}
+
+// P-43 pilots (FE-066): four Marine Pilots, one inactive.
+export function seedPilots() {
+  const pilot = (id, username, name, pilot_rank, extra = {}) => ({
+    id,
+    name,
+    username,
+    phone: null,
+    is_active: true,
+    pilot_rank,
+    version: `p${id}-1`,
+    ...extra,
+  })
+  return [
+    pilot(21, 'm.farid', 'Mahmoud Farid', 'FIRST', { phone: '+20 100 000 0021' }),
+    pilot(22, 's.amin', 'Sara Amin', 'SECOND'),
+    pilot(23, 'l.mansour', 'Laila Mansour', 'THIRD'),
+    pilot(24, 'n.salem', 'Nabil Salem', 'SECOND', { is_active: false }),
+  ]
+}
+
+export function seedRankLimits() {
+  return [
+    { pilot_rank: 'FIRST', max_vessel_loa: null, version: 'r1-1' },
+    { pilot_rank: 'SECOND', max_vessel_loa: 300, version: 'r2-1' },
+    { pilot_rank: 'THIRD', max_vessel_loa: 180, version: 'r3-1' },
+  ]
+}
+
+// P-59 safety constraints (FE-076): the three types of seed-spec.json, a few constraints around
+// "now" (one in force, one upcoming, one expired) and two tide sets.
+export function seedConstraintTypes() {
+  const type = (id, code, category, unit, comparator, description) => ({
+    id,
+    code,
+    category,
+    unit,
+    comparator,
+    is_hard_safety_limit: true,
+    description,
+  })
+  return [
+    type(
+      1,
+      'MAX_WAVE_HEIGHT_M',
+      'ENVIRONMENTAL',
+      'METRES',
+      'MAX_ALLOWED',
+      'Maximum wave height for entry',
+    ),
+    type(
+      2,
+      'MAX_WIND_KN',
+      'ENVIRONMENTAL',
+      'KNOTS',
+      'MAX_ALLOWED',
+      'Maximum sustained wind for entry',
+    ),
+    type(3, 'MIN_UKC_M', 'UKC', 'METRES', 'MIN_REQUIRED', 'Minimum under-keel clearance'),
+  ]
+}
+
+export function seedSafetyConstraints(now = Date.now()) {
+  const day = 24 * 3600 * 1000
+  const at = (days) => new Date(now + days * day).toISOString()
+  const constraint = (id, constraint_type_id, value, from, to, extra = {}) => ({
+    id,
+    constraint_type_id,
+    terminal_id: null,
+    berth_id: null,
+    vessel_type_id: null,
+    imdg_class: null,
+    equipment_category_id: null,
+    value,
+    active_from: at(from),
+    active_to: to == null ? null : at(to),
+    created_by: 6,
+    version: `s${id}-1`,
+    ...extra,
+  })
+  return [
+    constraint(1, 2, 25, -30, null),
+    constraint(2, 1, 2, -30, 60),
+    constraint(3, 3, 1.5, 5, 40, { terminal_id: 1, berth_id: 1 }),
+    constraint(4, 2, 30, -90, -31, { terminal_id: 2 }),
+  ]
+}
+
+export function seedTideSets() {
+  return [
+    {
+      id: 2,
+      version_label: 'EG-ALX-V3',
+      datum_reference: 'CD',
+      valid_from: '2026-06-01',
+      is_active: false,
+      constituents_count: 37,
+    },
+    {
+      id: 1,
+      version_label: 'DEMO-DAMIETTA-LAT',
+      datum_reference: 'LAT',
+      valid_from: '2026-01-01',
+      is_active: false,
+      constituents_count: 8,
+    },
+  ]
+}
+
+export function seedImdgClasses() {
+  return [
+    { code: '2.1', name: 'Flammable gases' },
+    { code: '3', name: 'Flammable liquids' },
+  ]
+}
+
+export function seedEquipmentCategories() {
+  return [
+    { id: 1, code: 'STS', name: 'Ship-to-shore crane', equipment_role: 'VESSEL_HANDLING' },
+    { id: 2, code: 'RTG', name: 'Rubber-tyred gantry', equipment_role: 'CARGO_TRANSPORT' },
+  ]
+}

@@ -47,6 +47,23 @@ export function userParams({ q, status, page }) {
   return params
 }
 
+// The API has no role filter on GET /users, so with a role chosen the page loads every user
+// that matches the other filters, 100 a page (the API's largest page), and keeps the users
+// whose current role is that role.
+export const MAX_PAGE_SIZE = 100
+
+export async function listAllUsers({ q, status }) {
+  const params = userParams({ q, status, page: 1 })
+  const rows = []
+  for (let page = 1; ; page++) {
+    const { items, meta } = await users.list({ ...params, page, per_page: MAX_PAGE_SIZE })
+    rows.push(...items)
+    if (!items.length || rows.length >= (meta?.total ?? 0)) return rows
+  }
+}
+
+export const withRole = (rows, role) => rows.filter((user) => user.active_role?.role === role)
+
 // Username rule of CreateUserRequest: 3 to 50 of a-z, 0-9, dot, underscore, dash.
 export const USERNAME_PATTERN = /^[a-z0-9._-]{3,50}$/
 

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlIcon from '@/components/AtlIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
@@ -13,17 +14,25 @@ import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
 import { inputClasses } from '@/components/ui/inputClasses'
 import { errorMessage } from '@/api/errors'
-import { useResourceList } from '@/composables/useResource'
+import { resourceKeys, useResourceList } from '@/composables/useResource'
 import DeactivateUserDialog from './DeactivateUserDialog.vue'
 import { useDeactivate } from './useDeactivate'
 import { useUserLabels } from './useUserLabels'
-import { PAGE_SIZE, STATUS_FILTERS, userParams, users } from './users'
+import {
+  ASSIGNABLE_ROLES,
+  PAGE_SIZE,
+  STATUS_FILTERS,
+  listAllUsers,
+  userParams,
+  users,
+  withRole,
+} from './users'
 
 const i18n = useI18n()
 const { t } = i18n
 const labels = useUserLabels()
 
-const filters = reactive({ q: '', status: '' })
+const filters = reactive({ q: '', status: '', role: '' })
 const page = ref(1)
 
 // The search box waits for a pause in typing before asking the server.
@@ -35,19 +44,42 @@ watch(search, (value) => {
 })
 watch(filters, () => (page.value = 1))
 
-const filtered = computed(() => !!filters.q.trim() || !!filters.status)
+const filtered = computed(() => !!filters.q.trim() || !!filters.status || !!filters.role)
 function clearFilters() {
   search.value = ''
-  Object.assign(filters, { q: '', status: '' })
+  Object.assign(filters, { q: '', status: '', role: '' })
 }
 
+// Without a role the server pages the list. With a role every matching user is loaded once
+// (listAllUsers) and filtered and paged here, since GET /users has no role filter.
+const byRole = computed(() => !!filters.role)
 const params = computed(() => userParams({ ...filters, page: page.value }))
-const { items, meta, isPending, isError, error, isFetching, refetch } = useResourceList(
-  users,
-  params,
-)
+const serverPage = useResourceList(users, params, { enabled: () => !byRole.value })
 
-const total = computed(() => meta.value?.total ?? 0)
+const allParams = computed(() => ({ q: filters.q, status: filters.status }))
+const everyone = useQuery({
+  queryKey: computed(() => [...resourceKeys(users.path).lists, 'all', allParams.value]),
+  queryFn: () => listAllUsers(allParams.value),
+  enabled: byRole,
+  placeholderData: keepPreviousData,
+})
+const roleRows = computed(() => withRole(everyone.data.value ?? [], filters.role))
+
+const active = computed(() => (byRole.value ? everyone : serverPage))
+const isPending = computed(() => active.value.isPending.value)
+const isError = computed(() => active.value.isError.value)
+const error = computed(() => active.value.error.value)
+const isFetching = computed(() => active.value.isFetching.value)
+const refetch = () => active.value.refetch()
+
+const items = computed(() =>
+  byRole.value
+    ? roleRows.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE)
+    : serverPage.items.value,
+)
+const total = computed(() =>
+  byRole.value ? roleRows.value.length : (serverPage.meta.value?.total ?? 0),
+)
 const lastPage = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
 const firstRow = computed(() => (total.value ? (page.value - 1) * PAGE_SIZE + 1 : 0))
 const lastRow = computed(() => firstRow.value + items.value.length - (items.value.length ? 1 : 0))
@@ -60,8 +92,8 @@ const rowButton =
 </script>
 
 <!-- P-23 User Management (FE-045), Figma "P-23 / User Management / Normal": the port's user
-     accounts with search and status filter, Create User, and Deactivate. The licence bar, the
-     role filter and the terminal filter wait for their APIs (decided 2026-11-23). -->
+     accounts with search, role and status filters, Create User, and Deactivate. The role filter
+     works in the browser (decided 2026-12-04); the terminal filter waits for its API. -->
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -87,6 +119,23 @@ const rowButton =
           :label="t('users.filters.search')"
           :placeholder="t('users.filters.searchPlaceholder')"
         />
+      </div>
+      <div class="w-[220px]">
+        <AtlField id="users-role" :label="t('users.filters.role')">
+          <div class="relative">
+            <select id="users-role" v-model="filters.role" :class="selectClass">
+              <option value="">{{ t('users.filters.allRoles') }}</option>
+              <option v-for="role in ASSIGNABLE_ROLES" :key="role" :value="role">
+                {{ labels.role(role) }}
+              </option>
+            </select>
+            <AtlIcon
+              name="chevron"
+              :size="16"
+              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
+            />
+          </div>
+        </AtlField>
       </div>
       <div class="w-[220px]">
         <AtlField id="users-status" :label="t('users.filters.status')">
