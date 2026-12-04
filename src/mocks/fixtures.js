@@ -111,3 +111,51 @@ export function seedDevices() {
     }),
   ]
 }
+
+// GET /port-profile and GET /navigation-channels (P-26, FE-047).
+export function seedPortProfile() {
+  return {
+    id: 1,
+    public_id: '0d9f6a52-7c1b-4b7e-9a3e-5a2f1c8d7e10',
+    port_code: 'EGALY',
+    governorate_code: 'EG-ALX',
+    name: 'Alexandria Port',
+    latitude: 31.19,
+    longitude: 29.87,
+    timezone: 'Africa/Cairo',
+    boundary_coordinates: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [29.84, 31.2],
+          [29.9, 31.2],
+          [29.9, 31.17],
+          [29.84, 31.17],
+          [29.84, 31.2],
+        ],
+      ],
+    },
+    version: '2026-12-01T09:00:00.000000Z',
+  }
+}
+
+export function seedChannels() {
+  return [
+    {
+      id: 1,
+      name: 'Main entrance channel',
+      depth: 14.5,
+      depth_datum: 'CD',
+      width: 220,
+      speed_limit_knots: 8,
+      is_active: true,
+      version: '2026-12-01T09:00:00.000000Z',
+      waypoints: [
+        { sequence_order: 1, label: 'Fairway Buoy', latitude: 31.2162, longitude: 29.8541 },
+        { sequence_order: 2, label: 'Outer Gate', latitude: 31.221, longitude: 29.8602 },
+        { sequence_order: 3, label: 'Inner Gate', latitude: 31.2275, longitude: 29.8688 },
+        { sequence_order: 4, label: 'Turning Basin', latitude: 31.2331, longitude: 29.8764 },
+      ],
+    },
+  ]
+}

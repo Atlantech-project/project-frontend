@@ -72,6 +72,17 @@ export const routes = [
     component: () => import('@/features/devices/DevicesPage.vue'),
   },
   {
+    path: '/admin/port-profile',
+    name: 'port-profile',
+    meta: {
+      layout: 'app',
+      pageId: 'P-26',
+      titleKey: 'portProfile.title',
+      roles: [ROLES.PORT_GM],
+    },
+    component: () => import('@/features/port-profile/PortProfilePage.vue'),
+  },
+  {
     path: '/change-password',
     name: 'change-password',
     meta: { ownHeader: true, pageId: 'P-16' },
