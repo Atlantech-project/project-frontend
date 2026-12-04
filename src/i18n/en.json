@@ -325,6 +325,24 @@
     },
     "pilot_rank_limits": {
       "order": "A more senior rank can't have a smaller limit than a junior one."
+    },
+    "safety_constraints": {
+      "overlap": "This period overlaps another constraint of the same type and scope.",
+      "berth_terminal_mismatch": "The berth doesn't belong to this terminal.",
+      "terminal_inactive": "A safety constraint can't be added to an inactive terminal.",
+      "closed": "This constraint has expired and can no longer be changed.",
+      "not_in_force": "Only a constraint in force can be closed. Edit an upcoming constraint instead.",
+      "period_invalid": "The end must be after the start.",
+      "end_in_past": "A constraint in force can't end in the past.",
+      "close_extends": "Closing can't move the end later. Edit the constraint to extend it.",
+      "terminal_required": "A constraint for a berth also needs the terminal the berth belongs to.",
+      "active_fields_only": "This constraint is in force: only its end can change. Close it and add a new one.",
+      "percent_range": "A percentage can't be more than 100.",
+      "degrees_range": "An angle must be less than 360 degrees."
+    },
+    "tide_sets": {
+      "datum_mismatch": "The tide set datum must match the depth datum of the active navigation channel and every berth.",
+      "empty": "This tide set has no constituents and can't be activated."
     }
   },
   "validation": {
@@ -1334,6 +1352,152 @@
         "tooLong": "Choose at most 62 days.",
         "days": "Enter a whole number from 1 to 31."
       }
+    }
+  },
+  "safety": {
+    "title": "Safety Constraints",
+    "intro": "Define the safety limits applied before recommendations are generated. They are strict and can't be overridden during plan review.",
+    "create": "Create Constraint",
+    "subject": "safety constraint",
+    "error": "Couldn't load the safety constraints",
+    "created": "{name} constraint added.",
+    "saved": "{name} constraint saved.",
+    "closed": "{name} constraint closed.",
+    "missing": {
+      "title": "Hard limits without a port-wide constraint",
+      "body": "Recommendations can't be generated until each of these has a port-wide constraint in force:"
+    },
+    "states": {
+      "ACTIVE": "Active",
+      "UPCOMING": "Upcoming",
+      "EXPIRED": "Expired"
+    },
+    "filters": {
+      "state": "Validity",
+      "allStates": "All constraints",
+      "type": "Constraint type",
+      "allTypes": "All types",
+      "terminal": "Applies to",
+      "allAreas": "All areas"
+    },
+    "types": {
+      "MAX_WIND_KN": "Maximum wind",
+      "MIN_UKC_M": "Minimum under-keel clearance",
+      "MAX_WAVE_HEIGHT_M": "Maximum wave height"
+    },
+    "categories": {
+      "ENVIRONMENTAL": "Environmental",
+      "UKC": "Under-keel clearance",
+      "VESSEL_SAFETY": "Vessel safety"
+    },
+    "units": {
+      "KNOTS": "kn",
+      "METRES_PER_SECOND": "m/s",
+      "METRES": "m",
+      "NAUTICAL_MILES": "NM",
+      "PERCENT": "%",
+      "DEGREES": "°",
+      "MINUTES": "min",
+      "TONNES": "t"
+    },
+    "comparators": {
+      "MAX_ALLOWED": "At most {value}",
+      "MIN_REQUIRED": "At least {value}"
+    },
+    "comparatorHints": {
+      "MAX_ALLOWED": "Maximum allowed, in {unit}",
+      "MIN_REQUIRED": "Minimum required, in {unit}"
+    },
+    "scope": {
+      "portWide": "Port-wide",
+      "berth": "Berth {berth} · {terminal}",
+      "terminalNumber": "Terminal #{id}",
+      "imdg": "IMDG class {code}",
+      "equipmentNumber": "Equipment category #{id}",
+      "vesselType": "Vessel type #{id}"
+    },
+    "table": {
+      "title": "Safety constraints",
+      "count": "{count} constraint | {count} constraints",
+      "type": "Constraint",
+      "scope": "Applies to",
+      "value": "Value",
+      "from": "Valid from",
+      "to": "Valid to",
+      "state": "Status",
+      "actions": "Actions",
+      "hardLimit": "Hard safety limit",
+      "openEnded": "No end",
+      "edit": "Edit",
+      "editRow": "Edit {name}",
+      "close": "Close",
+      "closeRow": "Close {name}",
+      "history": "History only",
+      "page": "Page {page} of {pages}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "empty": {
+      "title": "No safety constraints yet",
+      "body": "Add the port's limits so recommendations respect them.",
+      "filteredTitle": "No constraints match these filters",
+      "filteredBody": "Change or clear the filters to see more.",
+      "clear": "Clear filters"
+    },
+    "form": {
+      "newTitle": "Create constraint",
+      "editTitle": "Edit constraint",
+      "type": "Constraint type",
+      "typePlaceholder": "Choose a type",
+      "typeFixed": "The type can't change after the constraint is added.",
+      "value": "Value or limit",
+      "valueIn": "Value or limit ({unit})",
+      "valueHint": "A number with at most 3 decimals.",
+      "valueRule": "Enter a number of 0 or more, with at most 3 decimals.",
+      "terminal": "Terminal",
+      "berth": "Berth",
+      "allBerths": "All berths of the terminal",
+      "imdg": "IMDG class",
+      "anyCargo": "Any cargo",
+      "equipment": "Equipment category",
+      "anyEquipment": "Any equipment",
+      "from": "Valid from",
+      "to": "Valid to",
+      "toHint": "Leave empty for no end.",
+      "timeZone": "Times are in your computer's time zone.",
+      "inForceTitle": "This constraint is in force",
+      "inForceBody": "Only its end can change. To change anything else, close it and add a new one.",
+      "strictTitle": "Strict constraint",
+      "strictBody": "Once saved, this constraint can't be overridden when plans are reviewed.",
+      "cancel": "Cancel",
+      "create": "Save Constraint",
+      "save": "Save Changes"
+    },
+    "close": {
+      "title": "Close {name}?",
+      "body": "The constraint stops applying now, or at the time you pick. It can't end later than its current end.",
+      "at": "End at (optional)",
+      "atHint": "Leave empty to end it now.",
+      "impactTitle": "Effect",
+      "impact": "New recommendations stop using this limit. Confirmed plans are not changed.",
+      "cancel": "Cancel",
+      "confirm": "Close Constraint"
+    },
+    "tide": {
+      "open": "Tide Sets",
+      "title": "Tide constituent sets",
+      "intro": "The active set drives the tide forecast for entry windows and under-keel clearance. Only one set is active.",
+      "details": "Datum {datum} · valid from {from} · {count} constituents",
+      "activate": "Activate",
+      "confirmTitle": "Activate this set?",
+      "confirmBody": "New entry-window forecasts use this set. Confirmed plans are not changed.",
+      "confirm": "Activate set",
+      "cancel": "Cancel",
+      "close": "Close",
+      "activated": "{name} is now the active tide set.",
+      "refused": "Activation refused",
+      "empty": "No tide sets are loaded yet.",
+      "error": "Couldn't load the tide sets"
     }
   }
 }

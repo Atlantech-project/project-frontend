@@ -17,6 +17,11 @@ import {
   seedPilots,
   seedRankLimits,
   seedUsers,
+  seedConstraintTypes,
+  seedSafetyConstraints,
+  seedTideSets,
+  seedImdgClasses,
+  seedEquipmentCategories,
 } from './fixtures'
 
 const API = '*/api/v1'
@@ -35,6 +40,9 @@ export const db = {
   pilots: [],
   pilotSchedules: [],
   rankLimits: [],
+  constraintTypes: [],
+  safetyConstraints: [],
+  tideSets: [],
   currentUserId: null,
 }
 export function resetMockDb() {
@@ -50,6 +58,9 @@ export function resetMockDb() {
   db.pilots = seedPilots()
   db.pilotSchedules = []
   db.rankLimits = seedRankLimits()
+  db.constraintTypes = seedConstraintTypes()
+  db.safetyConstraints = seedSafetyConstraints()
+  db.tideSets = seedTideSets()
   db.currentUserId = null
 }
 resetMockDb()
@@ -159,6 +170,7 @@ export const handlers = [
   ...berthsHandlers(),
   ...settingsHandlers(),
   ...pilotsHandlers(),
+  ...safetyHandlers(),
 ]
 
 // Signs a fixture user in without a login request, for tests that start signed in.
@@ -1089,6 +1101,195 @@ function pilotsHandlers() {
       limit.max_vessel_loa = body.max_vessel_loa
       bump(limit, `r${RANKS.indexOf(limit.pilot_rank) + 1}`)
       return HttpResponse.json(limit)
+    }),
+  ]
+}
+
+// P-59 safety constraints and tide sets (FE-076). `state` is computed against now, as the API
+// does; writes follow the state rules and the overlap check of port-api.yaml.
+function safetyHandlers() {
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const officer = () =>
+    signedIn() ??
+    (currentUser().role === 'MARINE_SAFETY_OFFICER' ? null : problem(403, 'FORBIDDEN'))
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const page = (rows) =>
+    HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+  const stateOf = (c, now = Date.now()) =>
+    Date.parse(c.active_from) > now
+      ? 'UPCOMING'
+      : c.active_to && Date.parse(c.active_to) <= now
+        ? 'EXPIRED'
+        : 'ACTIVE'
+  const typeOf = (c) => db.constraintTypes.find((t) => t.id === c.constraint_type_id)
+  const out = (c) => ({ ...c, state: stateOf(c), constraint_type: typeOf(c) })
+  const SCOPE = ['terminal_id', 'berth_id', 'vessel_type_id', 'imdg_class', 'equipment_category_id']
+  const overlaps = (c) =>
+    db.safetyConstraints.some(
+      (o) =>
+        o.id !== c.id &&
+        o.constraint_type_id === c.constraint_type_id &&
+        SCOPE.every((k) => (o[k] ?? null) === (c[k] ?? null)) &&
+        Date.parse(o.active_from) < (c.active_to ? Date.parse(c.active_to) : Infinity) &&
+        Date.parse(c.active_from) < (o.active_to ? Date.parse(o.active_to) : Infinity),
+    )
+  const bump = (c) => {
+    c.version = `s${c.id}-${Number(c.version.split('-').at(-1)) + 1}`
+  }
+  const find = (params) => db.safetyConstraints.find((c) => c.id === Number(params.id))
+  function checks(c) {
+    const errors = {}
+    if (c.berth_id != null && c.terminal_id == null)
+      errors.terminal_id = ['errors.safety_constraints.terminal_required']
+    if (
+      c.berth_id != null &&
+      !db.berths.find((b) => b.id === c.berth_id)?.terminals.some((t) => t.id === c.terminal_id)
+    )
+      errors.berth_id = ['errors.safety_constraints.berth_terminal_mismatch']
+    if (c.active_to && Date.parse(c.active_to) <= Date.parse(c.active_from))
+      errors.active_to = ['errors.safety_constraints.period_invalid']
+    if (!Object.keys(errors).length && overlaps(c))
+      errors.active_from = ['errors.safety_constraints.overlap']
+    return errors
+  }
+
+  return [
+    http.get(`${API}/constraint-types`, () => {
+      const refused = signedIn()
+      if (refused) return refused
+      const now = Date.now()
+      return page(
+        db.constraintTypes.map((t) => ({
+          ...t,
+          has_active_port_wide: db.safetyConstraints.some(
+            (c) =>
+              c.constraint_type_id === t.id &&
+              SCOPE.every((k) => c[k] == null) &&
+              stateOf(c, now) === 'ACTIVE',
+          ),
+        })),
+      )
+    }),
+    http.get(`${API}/imdg-classes`, () => signedIn() ?? page(seedImdgClasses())),
+    http.get(`${API}/equipment-categories`, () => signedIn() ?? page(seedEquipmentCategories())),
+
+    http.get(`${API}/safety-constraints`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      const pageNo = Number(query.get('page') ?? 1)
+      const perPage = Number(query.get('per_page') ?? 25)
+      let rows = db.safetyConstraints.map(out)
+      if (query.get('state')) rows = rows.filter((c) => c.state === query.get('state'))
+      for (const key of ['constraint_type_id', 'terminal_id', 'berth_id'])
+        if (query.get(key)) rows = rows.filter((c) => c[key] === Number(query.get(key)))
+      rows.sort(
+        (a, b) =>
+          a.constraint_type_id - b.constraint_type_id || a.active_from.localeCompare(b.active_from),
+      )
+      return HttpResponse.json({
+        data: rows.slice((pageNo - 1) * perPage, pageNo * perPage),
+        meta: { page: pageNo, per_page: perPage, total: rows.length },
+      })
+    }),
+
+    http.post(`${API}/safety-constraints`, async ({ request }) => {
+      const refused = officer()
+      if (refused) return refused
+      const body = await request.json()
+      const errors = {}
+      if (!body.constraint_type_id) errors.constraint_type_id = ['validation.required']
+      if (body.value == null) errors.value = ['validation.required']
+      if (!body.active_from) errors.active_from = ['validation.required']
+      if (Object.keys(errors).length) return invalid(errors)
+      const record = {
+        id: Math.max(0, ...db.safetyConstraints.map((c) => c.id)) + 1,
+        constraint_type_id: body.constraint_type_id,
+        terminal_id: body.terminal_id ?? null,
+        berth_id: body.berth_id ?? null,
+        vessel_type_id: body.vessel_type_id ?? null,
+        imdg_class: body.imdg_class ?? null,
+        equipment_category_id: body.equipment_category_id ?? null,
+        value: body.value,
+        active_from: body.active_from,
+        active_to: body.active_to ?? null,
+        created_by: currentUser().id,
+        version: '',
+      }
+      record.version = `s${record.id}-1`
+      const found = checks(record)
+      if (Object.keys(found).length) return invalid(found)
+      db.safetyConstraints.push(record)
+      return HttpResponse.json(out(record), { status: 201 })
+    }),
+
+    http.put(`${API}/safety-constraints/:id`, async ({ request, params }) => {
+      const refused = officer()
+      if (refused) return refused
+      const record = find(params)
+      if (!record) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== record.version)
+        return problem(409, 'VERSION_CONFLICT', {
+          current: { id: record.id, version: record.version },
+        })
+      const state = stateOf(record)
+      if (state === 'EXPIRED')
+        return problem(409, 'CONFLICT', { message_key: 'errors.safety_constraints.closed' })
+      const { version, ...changes } = body
+      void version
+      if (state === 'ACTIVE' && Object.keys(changes).some((k) => k !== 'active_to'))
+        return invalid({ value: ['errors.safety_constraints.active_fields_only'] })
+      if (state === 'ACTIVE' && changes.active_to && Date.parse(changes.active_to) < Date.now())
+        return invalid({ active_to: ['errors.safety_constraints.end_in_past'] })
+      const next = { ...record, ...changes }
+      const found = checks(next)
+      if (Object.keys(found).length) return invalid(found)
+      Object.assign(record, changes)
+      bump(record)
+      return HttpResponse.json(out(record))
+    }),
+
+    http.post(`${API}/safety-constraints/:id/close`, async ({ request, params }) => {
+      const refused = officer()
+      if (refused) return refused
+      const record = find(params)
+      if (!record) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== record.version)
+        return problem(409, 'VERSION_CONFLICT', {
+          current: { id: record.id, version: record.version },
+        })
+      const state = stateOf(record)
+      if (state !== 'ACTIVE')
+        return problem(409, 'CONFLICT', {
+          message_key: `errors.safety_constraints.${state === 'EXPIRED' ? 'closed' : 'not_in_force'}`,
+        })
+      const end = body.active_to ? Date.parse(body.active_to) : Date.now()
+      if (end < Date.now() - 1000)
+        return invalid({ active_to: ['errors.safety_constraints.end_in_past'] })
+      if (record.active_to && end > Date.parse(record.active_to))
+        return invalid({ active_to: ['errors.safety_constraints.close_extends'] })
+      record.active_to = new Date(end).toISOString()
+      bump(record)
+      return HttpResponse.json(out(record))
+    }),
+
+    http.get(`${API}/tide-constituent-sets`, () => signedIn() ?? page(db.tideSets)),
+    http.post(`${API}/tide-constituent-sets/:id/activate`, ({ params }) => {
+      const refused = officer()
+      if (refused) return refused
+      const set = db.tideSets.find((s) => s.id === Number(params.id))
+      if (!set) return problem(404, 'NOT_FOUND')
+      const datums = [
+        ...db.berths.map((b) => b.depth_datum),
+        ...db.channels.map((c) => c.depth_datum),
+      ]
+      if (datums.some((d) => d && d !== set.datum_reference))
+        return invalid({ datum_reference: ['errors.tide_sets.datum_mismatch'] })
+      if (!set.constituents_count) return invalid({ id: ['errors.tide_sets.empty'] })
+      for (const other of db.tideSets) other.is_active = other.id === set.id
+      return HttpResponse.json(set)
     }),
   ]
 }

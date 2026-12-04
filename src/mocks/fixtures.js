@@ -306,3 +306,97 @@ export function seedRankLimits() {
     { pilot_rank: 'THIRD', max_vessel_loa: 180, version: 'r3-1' },
   ]
 }
+
+// P-59 safety constraints (FE-076): the three types of seed-spec.json, a few constraints around
+// "now" (one in force, one upcoming, one expired) and two tide sets.
+export function seedConstraintTypes() {
+  const type = (id, code, category, unit, comparator, description) => ({
+    id,
+    code,
+    category,
+    unit,
+    comparator,
+    is_hard_safety_limit: true,
+    description,
+  })
+  return [
+    type(
+      1,
+      'MAX_WAVE_HEIGHT_M',
+      'ENVIRONMENTAL',
+      'METRES',
+      'MAX_ALLOWED',
+      'Maximum wave height for entry',
+    ),
+    type(
+      2,
+      'MAX_WIND_KN',
+      'ENVIRONMENTAL',
+      'KNOTS',
+      'MAX_ALLOWED',
+      'Maximum sustained wind for entry',
+    ),
+    type(3, 'MIN_UKC_M', 'UKC', 'METRES', 'MIN_REQUIRED', 'Minimum under-keel clearance'),
+  ]
+}
+
+export function seedSafetyConstraints(now = Date.now()) {
+  const day = 24 * 3600 * 1000
+  const at = (days) => new Date(now + days * day).toISOString()
+  const constraint = (id, constraint_type_id, value, from, to, extra = {}) => ({
+    id,
+    constraint_type_id,
+    terminal_id: null,
+    berth_id: null,
+    vessel_type_id: null,
+    imdg_class: null,
+    equipment_category_id: null,
+    value,
+    active_from: at(from),
+    active_to: to == null ? null : at(to),
+    created_by: 6,
+    version: `s${id}-1`,
+    ...extra,
+  })
+  return [
+    constraint(1, 2, 25, -30, null),
+    constraint(2, 1, 2, -30, 60),
+    constraint(3, 3, 1.5, 5, 40, { terminal_id: 1, berth_id: 1 }),
+    constraint(4, 2, 30, -90, -31, { terminal_id: 2 }),
+  ]
+}
+
+export function seedTideSets() {
+  return [
+    {
+      id: 2,
+      version_label: 'EG-ALX-V3',
+      datum_reference: 'CD',
+      valid_from: '2026-06-01',
+      is_active: false,
+      constituents_count: 37,
+    },
+    {
+      id: 1,
+      version_label: 'DEMO-DAMIETTA-LAT',
+      datum_reference: 'LAT',
+      valid_from: '2026-01-01',
+      is_active: false,
+      constituents_count: 8,
+    },
+  ]
+}
+
+export function seedImdgClasses() {
+  return [
+    { code: '2.1', name: 'Flammable gases' },
+    { code: '3', name: 'Flammable liquids' },
+  ]
+}
+
+export function seedEquipmentCategories() {
+  return [
+    { id: 1, code: 'STS', name: 'Ship-to-shore crane', equipment_role: 'VESSEL_HANDLING' },
+    { id: 2, code: 'RTG', name: 'Rubber-tyred gantry', equipment_role: 'CARGO_TRANSPORT' },
+  ]
+}
