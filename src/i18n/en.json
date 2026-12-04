@@ -316,6 +316,15 @@
     "port_shifts": {
       "overlap": "This shift overlaps another active shift.",
       "in_use": "Schedules for today or later use this shift, so its times and status can't change."
+    },
+    "schedules": {
+      "past_date": "This date is before today.",
+      "person_unavailable": "This pilot is inactive or no longer a pilot.",
+      "shift_inactive": "This shift is inactive.",
+      "duplicate": "This pilot is already on this shift on that day."
+    },
+    "pilot_rank_limits": {
+      "order": "A more senior rank can't have a smaller limit than a junior one."
     }
   },
   "validation": {
@@ -1173,6 +1182,155 @@
       "errors": {
         "time": "Use the HH:MM format.",
         "sameTime": "End time must differ from the start time."
+      }
+    }
+  },
+  "pilots": {
+    "title": "Pilot Roster & Availability",
+    "tabsLabel": "Pilot roster sections",
+    "tabs": {
+      "pilots": "Pilots",
+      "schedule": "Schedule",
+      "ranks": "Rank limits"
+    },
+    "readOnlyTitle": "View only",
+    "readOnlyBody": "The Pilotage Manager changes the roster, the schedule and the rank limits.",
+    "intro": "The Marine Pilots of this port, with their rank and today's shift.",
+    "add": "Add Pilot",
+    "subject": "pilot",
+    "error": "Couldn't load the pilots",
+    "saved": "{name} saved.",
+    "activated": "{name} is active.",
+    "deactivated": "{name} is inactive.",
+    "ranks": {
+      "FIRST": "First rank",
+      "SECOND": "Second rank",
+      "THIRD": "Third rank",
+      "intro": "The largest vessel LOA each pilot rank may handle. Used to match pilots to a berthing request.",
+      "loadError": "Couldn't load the rank limits",
+      "subject": "rank limit",
+      "noLimit": "No limit",
+      "loaFor": "Max vessel LOA for {rank}",
+      "save": "Save",
+      "saved": "{rank} limit saved.",
+      "note": "Leave the value empty for no limit. A more senior rank can't have a smaller limit. A new limit applies to future requests only.",
+      "table": {
+        "rank": "Rank",
+        "loa": "Max vessel LOA (m)",
+        "pilots": "Active pilots at this rank",
+        "actions": "Actions"
+      },
+      "errors": {
+        "number": "Enter a number with at most 2 decimals.",
+        "range": "Must be more than 0 and at most 99999.99."
+      }
+    },
+    "filters": {
+      "search": "Search name or username",
+      "searchPlaceholder": "Search pilot",
+      "rank": "Rank",
+      "allRanks": "All ranks",
+      "status": "Status",
+      "statuses": {
+        "all": "All statuses",
+        "active": "Active",
+        "inactive": "Inactive"
+      }
+    },
+    "table": {
+      "title": "Marine Pilot roster",
+      "count": "{count} pilot | {count} pilots",
+      "name": "Pilot",
+      "rank": "Rank",
+      "phone": "Phone",
+      "today": "Today's shift",
+      "status": "Status",
+      "actions": "Actions",
+      "offToday": "Not on shift today",
+      "edit": "Edit",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "editRow": "Edit {name}",
+      "activateRow": "Activate {name}",
+      "deactivateRow": "Deactivate {name}"
+    },
+    "empty": {
+      "title": "No pilots yet",
+      "body": "Add the port's Marine Pilots to build the roster.",
+      "filteredTitle": "No pilots match",
+      "filteredBody": "Try another search or clear the filters.",
+      "clear": "Clear filters"
+    },
+    "form": {
+      "newTitle": "Add Pilot",
+      "editTitle": "Edit pilot",
+      "name": "Pilot name",
+      "username": "Username",
+      "usernameHint": "3 to 50 of a-z, 0-9, dot, underscore or dash. The pilot signs in with it.",
+      "usernameFixed": "The username can't change.",
+      "usernameRule": "Use 3 to 50 of a-z, 0-9, dot, underscore or dash.",
+      "phone": "Phone",
+      "optional": "Optional",
+      "rank": "Rank",
+      "rankHint": "First rank is the most senior. Changing the rank promotes the pilot.",
+      "rankPlaceholder": "Choose a rank",
+      "plansTitle": "Confirmed plans are not changed",
+      "plansBody": "A new rank applies to future assignments only.",
+      "cancel": "Cancel",
+      "save": "Save Pilot",
+      "create": "Add Pilot"
+    },
+    "created": {
+      "title": "Pilot added",
+      "password": "One-time password:",
+      "hint": "Give it to the pilot now; it isn't shown again. The pilot sets a new password at the first sign-in.",
+      "done": "Done"
+    },
+    "confirm": {
+      "title": "Deactivate {name}?",
+      "impactTitle": "Impact",
+      "impact": "The pilot can no longer sign in or be assigned. The profile and the schedule entries are kept; activate the pilot again at any time.",
+      "cancel": "Cancel",
+      "button": "Deactivate Pilot"
+    },
+    "schedule": {
+      "intro": "Which pilot works which port shift, by date.",
+      "add": "Add to Schedule",
+      "title": "Pilot schedule",
+      "error": "Couldn't load the schedule",
+      "from": "From",
+      "to": "To",
+      "pilot": "Pilot",
+      "allPilots": "All pilots",
+      "shift": "Shift",
+      "allShifts": "All shifts",
+      "fixRange": "Choose a valid date range to see the schedule.",
+      "empty": {
+        "title": "No shifts scheduled",
+        "body": "No pilot is on a shift in these dates."
+      },
+      "table": {
+        "date": "Date",
+        "shift": "Shift",
+        "pilot": "Pilot",
+        "actions": "Actions"
+      },
+      "remove": "Remove",
+      "removeRow": "Remove {name} on {date}",
+      "past": "History",
+      "added": "{count} schedule entry added. | {count} schedule entries added.",
+      "removed": "{name} removed from {date}.",
+      "addTitle": "Add to schedule",
+      "choosePilot": "Choose a pilot",
+      "chooseShift": "Choose a shift",
+      "firstDay": "First day",
+      "days": "Number of days",
+      "daysHint": "The same shift every day, 1 to 31 days.",
+      "save": "Add to Schedule",
+      "errors": {
+        "order": "The end date must be on or after the start date.",
+        "tooLong": "Choose at most 62 days.",
+        "days": "Enter a whole number from 1 to 31."
       }
     }
   }
