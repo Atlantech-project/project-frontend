@@ -149,6 +149,17 @@ export const routes = [
     component: () => import('@/features/berths/BerthFormPage.vue'),
   },
   {
+    path: '/admin/settings',
+    name: 'settings',
+    meta: {
+      layout: 'app',
+      pageId: 'P-62',
+      titleKey: 'settings.title',
+      roles: [ROLES.PORT_GM],
+    },
+    component: () => import('@/features/settings/SettingsPage.vue'),
+  },
+  {
     path: '/change-password',
     name: 'change-password',
     meta: { ownHeader: true, pageId: 'P-16' },

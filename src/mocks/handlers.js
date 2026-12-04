@@ -12,6 +12,8 @@ import {
   seedPortProfile,
   seedTerminals,
   seedBerths,
+  seedPortSettings,
+  seedPortShifts,
   seedUsers,
 } from './fixtures'
 
@@ -26,6 +28,8 @@ export const db = {
   channels: [],
   terminals: [],
   berths: [],
+  portSettings: [],
+  portShifts: [],
   currentUserId: null,
 }
 export function resetMockDb() {
@@ -36,6 +40,8 @@ export function resetMockDb() {
   db.channels = seedChannels()
   db.terminals = seedTerminals()
   db.berths = seedBerths()
+  db.portSettings = seedPortSettings()
+  db.portShifts = seedPortShifts()
   db.currentUserId = null
 }
 resetMockDb()
@@ -143,6 +149,7 @@ export const handlers = [
   ...portProfileHandlers(),
   ...terminalsHandlers(),
   ...berthsHandlers(),
+  ...settingsHandlers(),
 ]
 
 // Signs a fixture user in without a login request, for tests that start signed in.
@@ -739,5 +746,136 @@ function berthsHandlers() {
         return HttpResponse.json(berth)
       }),
     ),
+  ]
+}
+
+// /port-settings and /port-shifts (FE-051). A setting changes only its value, within its type
+// and limits; active shifts never overlap.
+function settingsHandlers() {
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const admin = () =>
+    signedIn() ?? (currentUser().role === 'PORT_GM' ? null : problem(403, 'FORBIDDEN'))
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const bump = (record, prefix) => {
+    const n = Number(record.version.split('-').at(-1)) + 1
+    record.version = `${prefix}-${n}`
+  }
+  const conflictWith = (record, id) =>
+    problem(409, 'VERSION_CONFLICT', { current: { id, version: record.version } })
+
+  function settingRefusal(setting, value) {
+    const type = setting.value_type
+    const ok = {
+      INT: Number.isInteger(value) || /^-?\d+$/.test(String(value)),
+      DECIMAL: typeof value === 'number' || /^-?\d+(\.\d{1,6})?$/.test(String(value)),
+      BOOL: typeof value === 'boolean',
+      STRING: typeof value === 'string' && value !== '',
+      JSON: !!value && typeof value === 'object',
+    }[type]
+    if (!ok) return `invalid_${type.toLowerCase()}`
+    if (type === 'INT' || type === 'DECIMAL') {
+      if (setting.min != null && Number(value) < setting.min) return 'below_min'
+      if (setting.max != null && Number(value) > setting.max) return 'above_max'
+    }
+    if (setting.setting_key === 'min_app_version' && !/^\d+\.\d+\.\d+$/.test(value))
+      return 'app_version_format'
+    return null
+  }
+
+  // Minutes of the day an active shift covers, as [start, end) ranges (split at midnight).
+  const ranges = ({ start_time, end_time }) => {
+    const m = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
+    const [a, b] = [m(start_time), m(end_time)]
+    return a < b
+      ? [[a, b]]
+      : [
+          [a, 1440],
+          [0, b],
+        ]
+  }
+  const overlaps = (shift, others) =>
+    others.some((o) => ranges(shift).some(([a, b]) => ranges(o).some(([c, d]) => a < d && c < b)))
+  function shiftRefusal(shift, id) {
+    if (shift.start_time === shift.end_time) return invalid({ end_time: ['validation.different'] })
+    const others = db.portShifts.filter((s) => s.id !== id && s.is_active)
+    if (shift.is_active && overlaps(shift, others))
+      return invalid({ start_time: ['errors.port_shifts.overlap'] })
+    if (db.portShifts.some((s) => s.id !== id && s.code === shift.code))
+      return invalid({ code: ['validation.unique'] })
+    return null
+  }
+
+  return [
+    http.get(`${API}/port-settings`, () => {
+      const refused = admin()
+      if (refused) return refused
+      const rows = [...db.portSettings].sort((a, b) => a.setting_key.localeCompare(b.setting_key))
+      return HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+    }),
+
+    http.put(`${API}/port-settings/:key`, async ({ request, params }) => {
+      const refused = admin()
+      if (refused) return refused
+      const setting = db.portSettings.find((s) => s.setting_key === params.key)
+      if (!setting) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== setting.version) return conflictWith(setting, setting.setting_key)
+      const reason = settingRefusal(setting, body.value)
+      if (reason) return invalid({ value: [`errors.port_settings.${reason}`] })
+      const value =
+        setting.value_type === 'INT' || setting.value_type === 'DECIMAL'
+          ? Number(body.value)
+          : body.value
+      if (JSON.stringify(value) !== JSON.stringify(setting.value)) {
+        setting.value = value
+        setting.updated_by = db.currentUserId
+        bump(setting, setting.setting_key)
+      }
+      return HttpResponse.json(setting)
+    }),
+
+    http.get(`${API}/port-shifts`, () => {
+      const refused = signedIn()
+      if (refused) return refused
+      const rows = [...db.portShifts].sort((a, b) => a.start_time.localeCompare(b.start_time))
+      return HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+    }),
+
+    http.post(`${API}/port-shifts`, async ({ request }) => {
+      const refused = admin()
+      if (refused) return refused
+      const body = await request.json()
+      const shift = {
+        id: Math.max(0, ...db.portShifts.map((s) => s.id)) + 1,
+        code: body.code,
+        name: body.name,
+        start_time: body.start_time,
+        end_time: body.end_time,
+        is_active: body.is_active ?? true,
+      }
+      const refusal = shiftRefusal(shift, shift.id)
+      if (refusal) return refusal
+      shift.ends_next_day = shift.end_time < shift.start_time
+      shift.version = `s${shift.id}-1`
+      db.portShifts.push(shift)
+      return HttpResponse.json(shift, { status: 201 })
+    }),
+
+    http.patch(`${API}/port-shifts/:id`, async ({ request, params }) => {
+      const refused = admin()
+      if (refused) return refused
+      const shift = db.portShifts.find((s) => s.id === Number(params.id))
+      if (!shift) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== shift.version) return conflictWith(shift, shift.id)
+      const next = { ...shift }
+      for (const f of ['code', 'name', 'start_time', 'end_time', 'is_active'])
+        if (f in body) next[f] = body[f]
+      const refusal = shiftRefusal(next, shift.id)
+      if (refusal) return refusal
+      Object.assign(shift, next, { ends_next_day: next.end_time < next.start_time })
+      bump(shift, `s${shift.id}`)
+      return HttpResponse.json(shift)
+    }),
   ]
 }
