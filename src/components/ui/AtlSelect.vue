@@ -62,7 +62,7 @@ const pt = computed(() => ({
   dropdown: { class: 'flex shrink-0 items-center pe-3 text-fg-muted' },
   overlay: {
     class:
-      'mt-1.5 overflow-hidden rounded-card border border-edge bg-card p-1.5 text-fg shadow-dropdown',
+      'mt-1.5 overflow-hidden rounded-card border border-edge bg-card p-2 text-fg shadow-dropdown',
   },
   header: { class: 'p-1 pb-2' },
   pcFilter: {
@@ -71,7 +71,7 @@ const pt = computed(() => ({
   // The search box's placeholder says what it does; PrimeVue's loose search icon is left out.
   pcFilterIconContainer: { root: { class: 'hidden' } },
   listContainer: { class: 'max-h-72 overflow-auto' },
-  list: { class: 'flex flex-col gap-1' },
+  list: { class: 'flex flex-col gap-1.5' },
   option: ({ context }) => ({
     class: [
       'flex min-h-10 cursor-pointer items-center gap-2 rounded-control px-3 py-2 type-body-m',
