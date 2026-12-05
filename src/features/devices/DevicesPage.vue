@@ -164,7 +164,7 @@ const rowButton =
       </header>
 
       <div v-if="isPending" class="border-t border-edge">
-        <AtlLoadingState />
+        <AtlLoadingState :rows="6" />
       </div>
       <div v-else-if="isError" class="border-t border-edge">
         <AtlErrorState

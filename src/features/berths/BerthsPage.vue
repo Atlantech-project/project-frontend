@@ -4,7 +4,6 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
 import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
@@ -13,7 +12,7 @@ import AtlButton from '@/components/ui/AtlButton.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
-import { inputClasses } from '@/components/ui/inputClasses'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage, toApiError } from '@/api/errors'
 import { resourceKeys, useResourceList } from '@/composables/useResource'
 import BerthStatusDialog from './BerthStatusDialog.vue'
@@ -83,7 +82,6 @@ function act(berth) {
   status.ask(berth, rowAction(berth))
 }
 
-const selectClass = [...inputClasses(), 'appearance-none pe-8']
 const rowButton =
   'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-50'
 </script>
@@ -127,35 +125,31 @@ const rowButton =
       </div>
       <div class="w-[240px]">
         <AtlField id="berths-terminal" :label="t('berths.filters.terminal')">
-          <div class="relative">
-            <select id="berths-terminal" v-model="filters.terminal" :class="selectClass">
-              <option value="">{{ t('berths.filters.allTerminals') }}</option>
-              <option v-for="terminal in terminalOptions" :key="terminal.id" :value="terminal.id">
-                {{ terminal.code }} · {{ terminal.name }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="berths-terminal"
+            v-model="filters.terminal"
+            :options="[
+              { value: '', label: t('berths.filters.allTerminals') },
+              ...(terminalOptions ?? []).map((item) => ({
+                value: item.id,
+                label: `${item.code} · ${item.name}`,
+              })),
+            ]"
+          />
         </AtlField>
       </div>
       <div class="w-[220px]">
         <AtlField id="berths-status" :label="t('berths.filters.status')">
-          <div class="relative">
-            <select id="berths-status" v-model="filters.status" :class="selectClass">
-              <option v-for="value in STATUS_FILTERS" :key="value" :value="value">
-                {{ value ? t(`status.${value}`) : t('berths.filters.allStatuses') }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="berths-status"
+            v-model="filters.status"
+            :options="
+              STATUS_FILTERS.map((value) => ({
+                value,
+                label: value ? t(`status.${value}`) : t('berths.filters.allStatuses'),
+              }))
+            "
+          />
         </AtlField>
       </div>
     </form>
@@ -169,7 +163,7 @@ const rowButton =
       </header>
 
       <div v-if="isPending" class="border-t border-edge">
-        <AtlLoadingState />
+        <AtlLoadingState :rows="6" />
       </div>
       <div v-else-if="isError" class="border-t border-edge">
         <AtlErrorState

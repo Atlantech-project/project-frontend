@@ -3,7 +3,6 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
@@ -13,9 +12,10 @@ import AtlButton from '@/components/ui/AtlButton.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
-import { describedBy, inputClasses } from '@/components/ui/inputClasses'
+import { describedBy } from '@/components/ui/inputClasses'
 import { errorMessage, fieldMessages, toApiError } from '@/api/errors'
 import AtlPointsTable from '@/components/points/AtlPointsTable.vue'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import {
   CHANNELS_PATH,
   PROFILE_PATH,
@@ -105,6 +105,8 @@ const waypointsChanged = computed(
     (!!selected.value && !sameJson(cForm.waypoints, channelForm(selected.value).waypoints)),
 )
 const dirty = computed(() => profileChanged.value || channelChanged.value || waypointsChanged.value)
+// Shown on hover over Save and Discard while they are disabled.
+const saveHint = computed(() => t(readOnly.value ? 'form.readOnly.title' : 'form.noChanges'))
 
 function selectChannel(id) {
   if (id === selectedId.value) return
@@ -226,10 +228,6 @@ async function toggleActive() {
 
 const zones = computed(() => timeZones(pForm.timezone))
 const datum = computed(() => selected.value?.depth_datum || channels.value[0]?.depth_datum || '')
-const selectClass = computed(() => [
-  ...inputClasses({ invalid: !!pErrors.value.timezone }),
-  'appearance-none pe-8',
-])
 const tabClass = (active) => [
   'inline-flex h-control-sm items-center gap-2 rounded-control border px-3 type-strong-s transition-colors',
   'focus-visible:shadow-focus focus-visible:outline-none',
@@ -307,22 +305,14 @@ const tabClass = (active) => [
             :label="t('portProfile.profile.timezone')"
             :error="pErrors.timezone"
           >
-            <div class="relative">
-              <select
-                id="port-timezone"
-                v-model="pForm.timezone"
-                :class="selectClass"
-                :disabled="readOnly"
-                :aria-describedby="describedBy('port-timezone', { error: pErrors.timezone })"
-              >
-                <option v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</option>
-              </select>
-              <AtlIcon
-                name="chevron"
-                :size="16"
-                class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-              />
-            </div>
+            <AtlSelect
+              id="port-timezone"
+              v-model="pForm.timezone"
+              :options="zones.map((zone) => ({ value: zone, label: zone }))"
+              :disabled="readOnly"
+              :invalid="!!pErrors.timezone"
+              :described-by="describedBy('port-timezone', { error: pErrors.timezone })"
+            />
           </AtlField>
           <AtlInput
             id="port-latitude"
@@ -498,11 +488,21 @@ const tabClass = (active) => [
       </section>
 
       <div class="flex flex-wrap justify-end gap-3">
-        <AtlButton variant="secondary" :disabled="readOnly || saving || !dirty" @click="discard">
+        <AtlButton
+          variant="secondary"
+          :disabled="readOnly || saving || !dirty"
+          :disabled-hint="saveHint"
+          @click="discard"
+        >
           <AppIcon name="x" />
           {{ t('portProfile.discard') }}
         </AtlButton>
-        <AtlButton type="submit" :loading="saving" :disabled="readOnly || !dirty">
+        <AtlButton
+          type="submit"
+          :loading="saving"
+          :disabled="readOnly || !dirty"
+          :disabled-hint="saveHint"
+        >
           <AppIcon name="save" />
           {{ t('portProfile.save') }}
         </AtlButton>

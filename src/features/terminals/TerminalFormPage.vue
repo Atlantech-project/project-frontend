@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
 import AtlPointsTable from '@/components/points/AtlPointsTable.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
@@ -14,7 +13,8 @@ import AtlButton from '@/components/ui/AtlButton.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
-import { describedBy, inputClasses } from '@/components/ui/inputClasses'
+import { describedBy } from '@/components/ui/inputClasses'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage, fieldMessages, toApiError } from '@/api/errors'
 import { resourceKeys, useResourceItem } from '@/composables/useResource'
 import {
@@ -144,11 +144,6 @@ async function reload() {
     reloading.value = false
   }
 }
-
-const selectClass = computed(() => [
-  ...inputClasses({ invalid: !!errors.value.terminal_type }),
-  'appearance-none pe-8',
-])
 </script>
 
 <!-- P-27 Terminal Management, create and edit (FE-048), Figma "P-27 / Terminal Management /
@@ -238,30 +233,22 @@ const selectClass = computed(() => [
             :hint="isNew ? '' : t('terminals.form.fixed')"
             :error="errors.terminal_type"
           >
-            <div class="relative">
-              <select
-                id="terminal-type"
-                v-model="form.terminal_type"
-                :class="selectClass"
-                :disabled="!isNew || readOnly"
-                :aria-describedby="
-                  describedBy('terminal-type', {
-                    error: errors.terminal_type,
-                    hint: isNew ? '' : t('terminals.form.fixed'),
-                  })
-                "
-              >
-                <option value="" disabled>{{ t('terminals.form.typePlaceholder') }}</option>
-                <option v-for="type in TERMINAL_TYPES" :key="type" :value="type">
-                  {{ t(`terminals.types.${type}`) }}
-                </option>
-              </select>
-              <AtlIcon
-                name="chevron"
-                :size="16"
-                class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-              />
-            </div>
+            <AtlSelect
+              id="terminal-type"
+              v-model="form.terminal_type"
+              :options="
+                TERMINAL_TYPES.map((type) => ({ value: type, label: t(`terminals.types.${type}`) }))
+              "
+              :placeholder="t('terminals.form.typePlaceholder')"
+              :disabled="!isNew || readOnly"
+              :invalid="!!errors.terminal_type"
+              :described-by="
+                describedBy('terminal-type', {
+                  error: errors.terminal_type,
+                  hint: isNew ? '' : t('terminals.form.fixed'),
+                })
+              "
+            />
           </AtlField>
         </div>
         <p v-if="form.terminal_type === 'NON_CONTAINER'" class="type-caption text-fg-muted">

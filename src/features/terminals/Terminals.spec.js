@@ -14,6 +14,7 @@ import { db, problem, signInAs } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
 import { useSessionStore } from '@/stores/session'
 import { terminalErrors, terminalForm, terminalParams } from './terminals'
+import { choose, selectDisabled } from '@/mocks/select'
 
 afterEach(() => (document.body.innerHTML = ''))
 
@@ -84,7 +85,7 @@ describe('P-27 Terminal Management', () => {
     expect(w.text()).toContain('CT-A')
     expect(w.text()).toContain(en.terminals.types.NON_CONTAINER)
     expect(w.text()).toContain('3 terminals')
-    await w.find('#terminals-type').setValue('NON_CONTAINER')
+    await choose(w, '#terminals-type', 'NON_CONTAINER')
     await vi.waitFor(() => expect(w.text()).not.toContain('Terminal A'))
     expect(w.text()).toContain('Terminal C')
   })
@@ -99,7 +100,7 @@ describe('P-27 Terminal Management', () => {
     const { wrapper: w, router } = await mountAt('/admin/terminals/new')
     await w.find('#terminal-code').setValue('CT-D')
     await w.find('#terminal-name').setValue('Terminal D')
-    await w.find('#terminal-type').setValue('CONTAINER')
+    await choose(w, '#terminal-type', 'CONTAINER')
     await w.find('form').trigger('submit')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('terminals'))
     expect(router.currentRoute.value.query.saved).toBe('CT-D')
@@ -114,7 +115,7 @@ describe('P-27 Terminal Management', () => {
     const { wrapper: w } = await mountAt('/admin/terminals/new')
     await w.find('#terminal-code').setValue('CT-A')
     await w.find('#terminal-name').setValue('Another')
-    await w.find('#terminal-type').setValue('CONTAINER')
+    await choose(w, '#terminal-type', 'CONTAINER')
     await w.find('form').trigger('submit')
     await vi.waitFor(() => expect(w.text()).toContain(en.validation.unique))
   })
@@ -123,7 +124,7 @@ describe('P-27 Terminal Management', () => {
     const { wrapper: w, router } = await mountAt('/admin/terminals/1')
     await vi.waitFor(() => expect(w.find('#terminal-name').element.value).toBe('Terminal A'))
     expect(w.find('#terminal-code').element.disabled).toBe(true)
-    expect(w.find('#terminal-type').element.disabled).toBe(true)
+    expect(selectDisabled(w, '#terminal-type')).toBe(true)
     expect(w.findAll('[id^="boundary-"][id$="-latitude"]')).toHaveLength(4)
     expect(w.text()).toContain('A2')
     await w.find('#terminal-name').setValue('Terminal Alpha')

@@ -271,7 +271,8 @@
     "invalid": {
       "title": "{count} field needs attention | {count} fields need attention",
       "body": "Correct the highlighted fields before saving. Nothing has been saved."
-    }
+    },
+    "noChanges": "Nothing changed yet"
   },
   "errors": {
     "network_error": "Can't reach the server. Check your connection and try again.",
@@ -1552,5 +1553,10 @@
       "empty": "No tide sets are loaded yet.",
       "error": "Couldn't load the tide sets"
     }
+  },
+  "select": {
+    "search": "Search…",
+    "noResults": "No matches",
+    "empty": "No options"
   }
 }

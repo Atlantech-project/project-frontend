@@ -1,4 +1,5 @@
 <script setup>
+import { watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AtlantechLogo from '@/brand/AtlantechLogo.vue'
@@ -7,6 +8,12 @@ import { setLocale } from '@/i18n'
 
 const { t, locale } = useI18n()
 const route = useRoute()
+
+// The browser tab names the page ("Users · ATLANTECH") and follows the language.
+watchEffect(() => {
+  const key = route.meta.titleKey
+  document.title = key ? `${t(key)} · ATLANTECH` : 'ATLANTECH'
+})
 
 function toggleLocale() {
   setLocale(locale.value === 'en' ? 'ar' : 'en')

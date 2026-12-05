@@ -3,7 +3,6 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
 import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
@@ -12,7 +11,7 @@ import AtlButton from '@/components/ui/AtlButton.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
-import { inputClasses } from '@/components/ui/inputClasses'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage } from '@/api/errors'
 import { resourceKeys, useResourceList } from '@/composables/useResource'
 import DeactivateUserDialog from './DeactivateUserDialog.vue'
@@ -106,7 +105,6 @@ async function activate(user) {
   }
 }
 
-const selectClass = [...inputClasses(), 'appearance-none pe-8']
 const rowButton =
   'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-50'
 </script>
@@ -142,35 +140,28 @@ const rowButton =
       </div>
       <div class="w-[220px]">
         <AtlField id="users-role" :label="t('users.filters.role')">
-          <div class="relative">
-            <select id="users-role" v-model="filters.role" :class="selectClass">
-              <option value="">{{ t('users.filters.allRoles') }}</option>
-              <option v-for="role in ASSIGNABLE_ROLES" :key="role" :value="role">
-                {{ labels.role(role) }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="users-role"
+            v-model="filters.role"
+            :options="[
+              { value: '', label: t('users.filters.allRoles') },
+              ...ASSIGNABLE_ROLES.map((role) => ({ value: role, label: labels.role(role) })),
+            ]"
+          />
         </AtlField>
       </div>
       <div class="w-[220px]">
         <AtlField id="users-status" :label="t('users.filters.status')">
-          <div class="relative">
-            <select id="users-status" v-model="filters.status" :class="selectClass">
-              <option v-for="value in STATUS_FILTERS" :key="value" :value="value">
-                {{ t(`users.filters.statuses.${value || 'all'}`) }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="users-status"
+            v-model="filters.status"
+            :options="
+              STATUS_FILTERS.map((value) => ({
+                value,
+                label: t(`users.filters.statuses.${value || 'all'}`),
+              }))
+            "
+          />
         </AtlField>
       </div>
     </form>
@@ -184,7 +175,7 @@ const rowButton =
       </header>
 
       <div v-if="isPending" class="border-t border-edge">
-        <AtlLoadingState />
+        <AtlLoadingState :rows="6" />
       </div>
       <div v-else-if="isError" class="border-t border-edge">
         <AtlErrorState

@@ -7,6 +7,7 @@ import { db, problem } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
 import { listAllUsers, userParams, withRole } from './users'
 import { bodyButton, mountAt } from './testing'
+import { choose } from '@/mocks/select'
 
 const rows = (w) => w.findAll('tbody tr')
 
@@ -52,7 +53,7 @@ describe('P-23 User Management', () => {
   it('filters by account status', async () => {
     const { wrapper: w } = await mountAt('/admin/users')
     await vi.waitFor(() => expect(rows(w)).toHaveLength(5))
-    await w.find('#users-status').setValue('inactive')
+    await choose(w, '#users-status', 'inactive')
     await vi.waitFor(() => expect(rows(w)).toHaveLength(1))
     expect(rows(w)[0].text()).toContain('former.staff')
   })
@@ -67,7 +68,7 @@ describe('P-23 User Management', () => {
     const { wrapper: w } = await mountAt('/admin/users')
     await vi.waitFor(() => expect(rows(w)).toHaveLength(5))
     pages.length = 0
-    await w.find('#users-role').setValue(ROLES.TERMINAL_ADMIN)
+    await choose(w, '#users-role', ROLES.TERMINAL_ADMIN)
     await vi.waitFor(() => expect(rows(w)).toHaveLength(1))
     expect(rows(w)[0].text()).toContain('terminal.admin')
     expect(w.text()).toContain('1 user')

@@ -3,7 +3,6 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
@@ -14,7 +13,8 @@ import AtlDialog from '@/components/ui/AtlDialog.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
-import { describedBy, inputClasses } from '@/components/ui/inputClasses'
+import { describedBy } from '@/components/ui/inputClasses'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage, fieldMessages, toApiError } from '@/api/errors'
 import { resourceKeys, useResourceList } from '@/composables/useResource'
 import {
@@ -187,11 +187,6 @@ async function reload() {
   }
 }
 
-const selectClass = [...inputClasses(), 'appearance-none pe-8']
-const rankSelectClass = computed(() => [
-  ...inputClasses({ invalid: !!errors.value.pilot_rank }),
-  'appearance-none pe-8',
-])
 const rowButton =
   'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-50'
 const columns = computed(() => [
@@ -235,34 +230,30 @@ const columns = computed(() => [
       </div>
       <div class="w-[220px]">
         <AtlField id="pilots-rank" :label="t('pilots.filters.rank')">
-          <div class="relative">
-            <select id="pilots-rank" v-model="filters.rank" :class="selectClass">
-              <option v-for="value in RANK_FILTERS" :key="value" :value="value">
-                {{ value ? t(`pilots.ranks.${value}`) : t('pilots.filters.allRanks') }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="pilots-rank"
+            v-model="filters.rank"
+            :options="
+              RANK_FILTERS.map((value) => ({
+                value,
+                label: value ? t(`pilots.ranks.${value}`) : t('pilots.filters.allRanks'),
+              }))
+            "
+          />
         </AtlField>
       </div>
       <div class="w-[200px]">
         <AtlField id="pilots-status" :label="t('pilots.filters.status')">
-          <div class="relative">
-            <select id="pilots-status" v-model="filters.status" :class="selectClass">
-              <option v-for="value in STATUS_FILTERS" :key="value" :value="value">
-                {{ t(`pilots.filters.statuses.${value || 'all'}`) }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="pilots-status"
+            v-model="filters.status"
+            :options="
+              STATUS_FILTERS.map((value) => ({
+                value,
+                label: t(`pilots.filters.statuses.${value || 'all'}`),
+              }))
+            "
+          />
         </AtlField>
       </div>
     </form>
@@ -274,7 +265,7 @@ const columns = computed(() => [
           {{ t('pilots.table.count', total) }}
         </p>
       </header>
-      <div v-if="isPending" class="border-t border-edge"><AtlLoadingState /></div>
+      <div v-if="isPending" class="border-t border-edge"><AtlLoadingState :rows="4" /></div>
       <div v-else-if="isError" class="border-t border-edge">
         <AtlErrorState
           :title="t('pilots.error')"
@@ -423,29 +414,19 @@ const columns = computed(() => [
           :hint="t('pilots.form.rankHint')"
           :error="errors.pilot_rank"
         >
-          <div class="relative">
-            <select
-              id="pilot-rank"
-              v-model="form.pilot_rank"
-              :class="rankSelectClass"
-              :aria-describedby="
-                describedBy('pilot-rank', {
-                  error: errors.pilot_rank,
-                  hint: t('pilots.form.rankHint'),
-                })
-              "
-            >
-              <option value="" disabled>{{ t('pilots.form.rankPlaceholder') }}</option>
-              <option v-for="rank in RANKS" :key="rank" :value="rank">
-                {{ t(`pilots.ranks.${rank}`) }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="pilot-rank"
+            v-model="form.pilot_rank"
+            :options="RANKS.map((rank) => ({ value: rank, label: t(`pilots.ranks.${rank}`) }))"
+            :placeholder="t('pilots.form.rankPlaceholder')"
+            :invalid="!!errors.pilot_rank"
+            :described-by="
+              describedBy('pilot-rank', {
+                error: errors.pilot_rank,
+                hint: t('pilots.form.rankHint'),
+              })
+            "
+          />
         </AtlField>
         <AtlAlert v-if="editing" tone="warning" :title="t('pilots.form.plansTitle')">
           {{ t('pilots.form.plansBody') }}

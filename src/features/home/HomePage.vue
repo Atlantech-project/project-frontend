@@ -18,6 +18,17 @@ const roleName = useRoleName()
 const terminalScoped = computed(() => (session.user?.terminal_ids?.length ?? 0) > 0)
 
 const summaryCards = computed(() => SUMMARY_CARDS[terminalScoped.value ? 'terminal' : 'port'])
+// A faded icon per card stands in for the number until its feature's API arrives.
+const CARD_ICONS = {
+  berths: 'anchor',
+  terminalBerths: 'anchor',
+  tugs: 'ship',
+  vessels: 'ship',
+  pilots: 'user',
+  terminalPilots: 'user',
+  plans: 'plans',
+  terminalPlans: 'plans',
+}
 
 const shortcuts = computed(() =>
   shortcutsFor(navigationFor(session.role), (path) => router.resolve(path).name !== 'not-found'),
@@ -52,7 +63,12 @@ const shortcuts = computed(() =>
       >
         <h2 class="type-strong-m text-fg">{{ t(card.titleKey) }}</h2>
         <p class="flex items-center gap-3">
-          <span class="text-[28px] leading-none text-fg" aria-hidden="true">—</span>
+          <span
+            class="grid size-9 place-items-center rounded-full bg-card text-fg-disabled"
+            aria-hidden="true"
+          >
+            <AppIcon :name="CARD_ICONS[card.id] ?? 'grid'" :size="18" />
+          </span>
           <span class="type-caption text-fg-muted">{{ t('home.summary.noData') }}</span>
         </p>
         <p class="mt-auto type-caption text-fg-muted">{{ t(card.noteKey) }}</p>

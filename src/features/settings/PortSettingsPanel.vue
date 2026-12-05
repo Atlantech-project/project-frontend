@@ -60,6 +60,8 @@ watch(
 )
 
 const changed = computed(() => changedSettings(settings.value, form.value))
+// Shown on hover over Save and Discard while they are disabled.
+const saveHint = computed(() => t(readOnly.value ? 'form.readOnly.title' : 'form.noChanges'))
 const errorCount = computed(() => Object.keys(errors.value).length)
 
 const label = (s) =>
@@ -281,11 +283,21 @@ const textClass = (s) => inputClasses({ invalid: !!errors.value[s.setting_key] }
       <p v-if="changed.length && !readOnly" class="me-auto type-caption text-fg-muted">
         {{ t('settings.changed', changed.length) }}
       </p>
-      <AtlButton variant="secondary" :disabled="!changed.length || saving" @click="discard">
+      <AtlButton
+        variant="secondary"
+        :disabled="!changed.length || saving"
+        :disabled-hint="saveHint"
+        @click="discard"
+      >
         <AppIcon name="x" />
         {{ t('settings.discard') }}
       </AtlButton>
-      <AtlButton type="submit" :loading="saving" :disabled="readOnly || !changed.length">
+      <AtlButton
+        type="submit"
+        :loading="saving"
+        :disabled="readOnly || !changed.length"
+        :disabled-hint="saveHint"
+      >
         <AppIcon name="save" />
         {{ t('settings.save') }}
       </AtlButton>

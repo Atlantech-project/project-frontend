@@ -149,7 +149,7 @@ const rowButton =
       <header class="flex h-11 items-center px-4">
         <h2 class="type-strong-m text-fg">{{ t('settings.shifts.title') }}</h2>
       </header>
-      <div v-if="isPending" class="border-t border-edge"><AtlLoadingState /></div>
+      <div v-if="isPending" class="border-t border-edge"><AtlLoadingState :rows="4" /></div>
       <div v-else-if="isError" class="border-t border-edge">
         <AtlErrorState
           :title="t('settings.shifts.loadError')"

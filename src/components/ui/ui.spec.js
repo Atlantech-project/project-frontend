@@ -28,6 +28,17 @@ describe('AtlButton', () => {
     expect(w.attributes('aria-busy')).toBe('true')
     expect(w.attributes('type')).toBe('submit')
   })
+
+  it('says why it is disabled on hover, and only while disabled', async () => {
+    const w = mount(AtlButton, {
+      ...opts,
+      props: { label: 'Save', disabled: true, disabledHint: 'Nothing changed yet' },
+    })
+    expect(w.attributes('title')).toBe('Nothing changed yet')
+    expect(w.find('button').attributes('disabled')).toBeDefined()
+    await w.setProps({ disabled: false })
+    expect(w.find('[title]').exists()).toBe(false)
+  })
 })
 
 describe('AtlInput', () => {
