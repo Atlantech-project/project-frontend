@@ -15,6 +15,7 @@ import { server } from '@/mocks/server'
 import { useSessionStore } from '@/stores/session'
 import { berthErrors, berthForm, berthParams, createBody, updateBody } from './berths'
 import { choose, hasOption } from '@/mocks/select'
+import { toastText } from '@/mocks/toast'
 
 afterEach(() => (document.body.innerHTML = ''))
 
@@ -169,7 +170,7 @@ describe('P-28 Berth Management', () => {
     expect(db.berths[0].status).toBe('ACTIVE')
     bodyButton(en.berths.confirm.deactivate.button).click()
     await vi.waitFor(() => expect(db.berths[0].status).toBe('INACTIVE'))
-    await vi.waitFor(() => expect(w.text()).toContain('Berth A-01 is inactive.'))
+    await vi.waitFor(() => expect(toastText()).toContain('Berth A-01 is inactive.'))
   })
 
   it('activates a berth from the list at once', async () => {
@@ -190,7 +191,7 @@ describe('P-28 Berth Management', () => {
     await w.find('#berth-longitude').setValue('29.859')
     await w.find('form').trigger('submit')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('berths'))
-    expect(router.currentRoute.value.query.saved).toBe('A-05')
+    expect(toastText()).toContain('A-05')
     const added = db.berths.find((b) => b.code === 'A-05')
     expect(added).toMatchObject({
       name: 'Quay A5',

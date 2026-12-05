@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
@@ -76,7 +77,7 @@ const todayShift = computed(() => {
   return byPilot
 })
 
-const notice = ref('')
+const toast = useToast()
 const pageError = ref('')
 const readOnly = ref(false)
 
@@ -95,7 +96,6 @@ function start(pilot) {
   Object.assign(form, pilotForm(pilot))
   errors.value = {}
   formError.value = ''
-  notice.value = ''
   open.value = true
 }
 
@@ -132,7 +132,7 @@ async function save() {
   try {
     if (editing.value) {
       const record = await pilots.update(editing.value.id, updateBody(form, editing.value.version))
-      notice.value = t('pilots.saved', { name: record.name })
+      toast.success(t('pilots.saved', { name: record.name }))
     } else {
       created.value = await pilots.create(createBody(form))
     }
@@ -152,7 +152,6 @@ const toggling = ref(null)
 
 function toggle(pilot) {
   pageError.value = ''
-  notice.value = ''
   target.value = pilot
   if (pilot.is_active) confirmOpen.value = true
   else setActive(pilot)
@@ -163,9 +162,11 @@ async function setActive(pilot) {
   try {
     const record = await pilots.setActive(pilot.id, !pilot.is_active, pilot.version)
     confirmOpen.value = false
-    notice.value = t(record.is_active ? 'pilots.activated' : 'pilots.deactivated', {
-      name: record.name,
-    })
+    toast.success(
+      t(record.is_active ? 'pilots.activated' : 'pilots.deactivated', {
+        name: record.name,
+      }),
+    )
     keep()
   } catch (err) {
     refused(err, false)
@@ -217,7 +218,6 @@ const columns = computed(() => [
       {{ t('form.readOnly.body') }}
     </AtlAlert>
     <AtlAlert v-else-if="pageError" tone="danger" live="assertive">{{ pageError }}</AtlAlert>
-    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
 
     <form class="flex flex-wrap items-start gap-3" role="search" @submit.prevent>
       <div class="w-[300px]">

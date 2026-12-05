@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
@@ -75,7 +76,7 @@ const lastPage = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
 const typeOf = (row) =>
   row.constraint_type ?? (types.value ?? []).find((x) => x.id === row.constraint_type_id)
 
-const notice = ref('')
+const toast = useToast()
 const pageError = ref('')
 const readOnly = ref(false)
 
@@ -88,14 +89,13 @@ function changed() {
 const formOpen = ref(false)
 const editing = ref(null)
 function start(row) {
-  notice.value = ''
   pageError.value = ''
   editing.value = row
   formOpen.value = true
 }
 function saved(record, isNew) {
   const name = labels.typeName(typeOf(record))
-  notice.value = t(isNew ? 'safety.created' : 'safety.saved', { name })
+  toast.success(t(isNew ? 'safety.created' : 'safety.saved', { name }))
   changed()
 }
 
@@ -105,7 +105,6 @@ const closeAt = ref('')
 const closeError = ref('')
 const closeBusy = ref(false)
 function askClose(row) {
-  notice.value = ''
   pageError.value = ''
   closing.value = row
   closeAt.value = ''
@@ -120,7 +119,7 @@ async function close() {
       version: closing.value.version,
     })
     closing.value = null
-    notice.value = t('safety.closed', { name: labels.typeName(typeOf(record)) })
+    toast.success(t('safety.closed', { name: labels.typeName(typeOf(record)) }))
     changed()
   } catch (err) {
     const problem = toApiError(err)
@@ -199,7 +198,6 @@ const columns = computed(() => [
       {{ t('form.readOnly.body') }}
     </AtlAlert>
     <AtlAlert v-else-if="pageError" tone="danger" live="assertive">{{ pageError }}</AtlAlert>
-    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
 
     <div class="flex flex-wrap items-end justify-between gap-3">
       <form class="flex flex-wrap items-start gap-3" role="search" @submit.prevent>

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AtlantechLogo from '@/brand/AtlantechLogo.vue'
 import AppShell from '@/app/shell/AppShell.vue'
+import AtlToaster from '@/components/ui/AtlToaster.vue'
 import { setLocale } from '@/i18n'
 
 const { t, locale } = useI18n()
@@ -42,4 +43,5 @@ function toggleLocale() {
       <RouterView />
     </main>
   </div>
+  <AtlToaster />
 </template>

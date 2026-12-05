@@ -23,6 +23,7 @@ import {
   updateBody,
 } from './safety'
 import { choose, hasOption, selectDisabled } from '@/mocks/select'
+import { toastText } from '@/mocks/toast'
 
 afterEach(() => (document.body.innerHTML = ''))
 
@@ -197,7 +198,7 @@ describe('P-59 Safety Constraints', () => {
     set('#constraint-value', '1.2')
     await vi.waitFor(() => expect(document.body.textContent).toContain(en.safety.form.strictTitle))
     bodyButton(en.safety.form.create).click()
-    await vi.waitFor(() => expect(w.text()).toContain('constraint added'))
+    await vi.waitFor(() => expect(toastText()).toContain('constraint added'))
     expect(db.safetyConstraints.at(-1)).toMatchObject({ constraint_type_id: 3, value: 1.2 })
     await vi.waitFor(() => expect(w.text()).not.toContain(en.safety.missing.title))
 
@@ -227,7 +228,7 @@ describe('P-59 Safety Constraints', () => {
     expect(selectDisabled(w, '#constraint-type')).toBe(true)
     set('#constraint-to', later(10))
     bodyButton(en.safety.form.save).click()
-    await vi.waitFor(() => expect(w.text()).toContain('constraint saved'))
+    await vi.waitFor(() => expect(toastText()).toContain('constraint saved'))
     expect(db.safetyConstraints.find((c) => c.id === 2).version).toBe('s2-2')
   })
 
@@ -240,7 +241,7 @@ describe('P-59 Safety Constraints', () => {
       .trigger('click')
     await vi.waitFor(() => expect(document.body.textContent).toContain(en.safety.close.impact))
     bodyButton(en.safety.close.confirm).click()
-    await vi.waitFor(() => expect(w.text()).toContain('constraint closed'))
+    await vi.waitFor(() => expect(toastText()).toContain('constraint closed'))
     await vi.waitFor(() =>
       expect(rowOf(w, 'At most 25 kn').text()).toContain(en.safety.states.EXPIRED),
     )
@@ -284,9 +285,7 @@ describe('P-59 Safety Constraints', () => {
     buttonIn('EG-ALX-V3', en.safety.tide.activate).click()
     await vi.waitFor(() => expect(bodyButton(en.safety.tide.confirm)).toBeTruthy())
     bodyButton(en.safety.tide.confirm).click()
-    await vi.waitFor(() =>
-      expect(document.body.textContent).toContain('EG-ALX-V3 is now the active tide set'),
-    )
+    await vi.waitFor(() => expect(toastText()).toContain('EG-ALX-V3 is now the active tide set'))
     expect(db.tideSets.find((s) => s.id === 2).is_active).toBe(true)
   })
 

@@ -26,6 +26,7 @@ import {
   rangeError,
 } from './pilots'
 import { choose, hasOption, selectValue } from '@/mocks/select'
+import { toastText } from '@/mocks/toast'
 
 afterEach(() => (document.body.innerHTML = ''))
 
@@ -172,7 +173,7 @@ describe('P-43 Pilot Roster', () => {
     expect(document.querySelector('#pilot-username').disabled).toBe(true)
     await choose(w, '#pilot-rank', 'SECOND')
     bodyButton(en.pilots.form.save).click()
-    await vi.waitFor(() => expect(w.text()).toContain('Laila Mansour saved.'))
+    await vi.waitFor(() => expect(toastText()).toContain('Laila Mansour saved.'))
     expect(db.pilots.find((p) => p.id === 23).pilot_rank).toBe('SECOND')
   })
 
@@ -208,7 +209,7 @@ describe('P-43 Pilot Roster', () => {
     await choose(w, '#entry-shift', 3)
     set('#entry-days', '3')
     bodyButton(en.pilots.schedule.save).click()
-    await vi.waitFor(() => expect(w.text()).toContain('3 schedule entries added.'))
+    await vi.waitFor(() => expect(toastText()).toContain('3 schedule entries added.'))
     expect(db.pilotSchedules.map((e) => e.shift_date)).toEqual([
       today,
       addDays(today, 1),

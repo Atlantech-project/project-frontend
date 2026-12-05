@@ -13,6 +13,7 @@ import { ROLES } from '@/app/roles'
 import { db, problem, signInAs } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
 import { useSessionStore } from '@/stores/session'
+import { toastText } from '@/mocks/toast'
 import {
   changedSettings,
   settingError,
@@ -122,8 +123,8 @@ describe('P-62 Operational Settings', () => {
     await w.find('#setting-weather_alerts_enabled').setValue(false)
     expect(w.text()).toContain('2 unsaved changes')
     await w.find('form').trigger('submit')
-    await vi.waitFor(() => expect(w.text()).toContain(en.settings.saved.title))
-    expect(w.text()).toContain('2 settings were updated.')
+    await vi.waitFor(() => expect(toastText()).toContain(en.settings.saved.title))
+    expect(toastText()).toContain('2 settings were updated.')
     const byKey = Object.fromEntries(db.portSettings.map((s) => [s.setting_key, s]))
     expect(byKey.reminder_lead_minutes.value).toBe(90)
     expect(byKey.weather_alerts_enabled.value).toBe(false)
@@ -218,7 +219,7 @@ describe('P-62 Operational Settings', () => {
     set('#shift-start', '22:00')
     set('#shift-end', '04:00')
     bodyButton(en.settings.shifts.form.save).click()
-    await vi.waitFor(() => expect(w.text()).toContain('Shift Evening saved.'))
+    await vi.waitFor(() => expect(toastText()).toContain('Shift Evening saved.'))
     expect(db.portShifts.at(-1)).toMatchObject({ code: 'EVE', ends_next_day: true })
   })
 

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
@@ -28,7 +29,7 @@ const shifts = computed(() =>
   [...items.value].sort((a, b) => a.start_time.localeCompare(b.start_time)),
 )
 
-const notice = ref('')
+const toast = useToast()
 const pageError = ref('')
 const readOnly = ref(false)
 
@@ -46,7 +47,6 @@ function start(shift) {
   Object.assign(form, shiftForm(shift))
   errors.value = {}
   formError.value = ''
-  notice.value = ''
   open.value = true
 }
 
@@ -67,7 +67,7 @@ function refused(err, { inDialog }) {
 
 function done(record, key) {
   queryClient.invalidateQueries({ queryKey: keys.lists })
-  notice.value = t(key, { name: record.name })
+  toast.success(t(key, { name: record.name }))
 }
 
 async function save() {
@@ -94,7 +94,6 @@ async function save() {
 const toggling = ref(null)
 async function toggle(shift) {
   pageError.value = ''
-  notice.value = ''
   toggling.value = shift.id
   try {
     const record = await portShifts.update(shift.id, {
@@ -143,7 +142,6 @@ const rowButton =
       {{ t('form.readOnly.body') }}
     </AtlAlert>
     <AtlAlert v-else-if="pageError" tone="danger" live="assertive">{{ pageError }}</AtlAlert>
-    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
 
     <section class="overflow-hidden rounded-control border border-edge bg-card">
       <header class="flex h-11 items-center px-4">

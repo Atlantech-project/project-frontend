@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
@@ -61,7 +62,7 @@ const cForm = reactive(channelForm(null))
 const pErrors = ref({})
 const cErrors = ref({})
 const formError = ref('')
-const saved = ref(false)
+const toast = useToast()
 const saving = ref(false)
 const toggling = ref(false)
 // 423 LICENSE_READ_ONLY: the port licence is expired or suspended, so nothing can be changed.
@@ -113,7 +114,6 @@ function selectChannel(id) {
   selectedId.value = id
   fillChannel(id === 'new' ? null : selected.value)
   cErrors.value = {}
-  saved.value = false
 }
 
 function discard() {
@@ -121,7 +121,6 @@ function discard() {
   if (isNewChannel.value) selectedId.value = channels.value[0]?.id ?? null
   fillChannel(selected.value)
   clearMessages()
-  saved.value = false
 }
 
 const translate = (found) =>
@@ -162,7 +161,6 @@ function showError(err, section) {
 // write moves the channel's version, so the next one sends the new one).
 async function save() {
   clearMessages()
-  saved.value = false
   if (profileChanged.value) pErrors.value = translate(profileErrors(pForm))
   if (channelChanged.value || waypointsChanged.value)
     cErrors.value = translate(channelErrors(cForm))
@@ -201,7 +199,7 @@ async function save() {
       keep(await channelsApi.update(channel.id, { ...fields, version: channel.version }))
     if (waypoints) keep(await channelsApi.replaceWaypoints(channel.id, waypoints, channel.version))
     if (channel) fillChannel(channel)
-    saved.value = true
+    toast.success(t('portProfile.saved.body'), { title: t('portProfile.saved.title') })
   } catch (err) {
     if (section === 'channel') Object.assign(cForm, draft)
     showError(err, section)
@@ -273,9 +271,6 @@ const tabClass = (active) => [
         {{ t('form.invalid.body') }}
       </AtlAlert>
       <AtlAlert v-else-if="formError" tone="danger" live="assertive">{{ formError }}</AtlAlert>
-      <AtlAlert v-else-if="saved" tone="success" :title="t('portProfile.saved.title')">
-        {{ t('portProfile.saved.body') }}
-      </AtlAlert>
 
       <!-- Port profile -->
       <section class="flex flex-col gap-4 rounded-control border border-edge bg-subtle p-4">

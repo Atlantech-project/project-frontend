@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
@@ -20,9 +20,6 @@ import { STATUS_FILTERS, TYPE_FILTERS, terminalParams, terminals } from './termi
 
 const i18n = useI18n()
 const { t } = i18n
-const route = useRoute()
-// Back from create or edit: ?saved=<code> shows which terminal was saved.
-const savedCode = computed(() => route.query.saved ?? '')
 
 const filters = reactive({ q: '', type: '', status: '' })
 
@@ -53,18 +50,19 @@ const queryClient = useQueryClient()
 const confirming = ref(null)
 const working = ref(null)
 const statusError = ref('')
-const notice = ref('')
+const toast = useToast()
 
 async function setActive(terminal, active) {
   working.value = terminal.id
   statusError.value = ''
-  notice.value = ''
   try {
     await terminals.setActive(terminal.id, active, terminal.version)
     confirming.value = null
-    notice.value = t(active ? 'terminals.status.activated' : 'terminals.status.deactivated', {
-      code: terminal.code,
-    })
+    toast.success(
+      t(active ? 'terminals.status.activated' : 'terminals.status.deactivated', {
+        code: terminal.code,
+      }),
+    )
     await invalidateResource(queryClient, terminals.path)
   } catch (err) {
     statusError.value = errorMessage(err, i18n)
@@ -109,10 +107,6 @@ const rowButton =
 
     <AtlAlert v-if="statusError && !confirming" tone="danger" live="assertive">
       {{ statusError }}
-    </AtlAlert>
-    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
-    <AtlAlert v-else-if="savedCode" tone="success">
-      {{ t('terminals.saved', { code: savedCode }) }}
     </AtlAlert>
 
     <form class="flex flex-wrap items-start gap-3" role="search" @submit.prevent>

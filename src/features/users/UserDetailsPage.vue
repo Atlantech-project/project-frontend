@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
@@ -39,6 +40,7 @@ const { options: terminalOptions, byId: terminalsById } = useTerminalOptions()
 const labels = useUserLabels({ terminals: terminalsById })
 const route = useRoute()
 const router = useRouter()
+const toast = useToast()
 const queryClient = useQueryClient()
 const session = useSessionStore()
 const keys = resourceKeys(users.path)
@@ -167,6 +169,7 @@ async function updateUser() {
   }
   if (saved) queryClient.setQueryData(keys.detail(user.value.id), (old) => ({ ...old, ...saved }))
   await queryClient.invalidateQueries({ queryKey: keys.all })
+  toast.success(t('users.saved', { name: user.value.name }))
   router.push({ name: 'users' })
 }
 

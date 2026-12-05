@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
@@ -21,11 +21,8 @@ import { STATUS_FILTERS, berthParams, berths, listTerminals, terminalNames } fro
 
 const i18n = useI18n()
 const { t } = i18n
-const route = useRoute()
 const queryClient = useQueryClient()
 const keys = resourceKeys(berths.path)
-// Back from create or edit: ?saved=<code> shows which berth was saved.
-const savedCode = computed(() => route.query.saved ?? '')
 
 const filters = reactive({ q: '', terminal: '', status: '' })
 
@@ -56,13 +53,13 @@ const { items, meta, isPending, isError, error, isFetching, refetch } = useResou
 const total = computed(() => meta.value?.total ?? items.value.length)
 
 // Row actions: Deactivate for an active berth, Activate otherwise (maintenance is on Edit).
-const notice = ref('')
+const toast = useToast()
 const readOnly = ref(false)
 const status = useBerthStatus({
   onSaved(record) {
     queryClient.setQueryData(keys.detail(record.id), record)
     queryClient.invalidateQueries({ queryKey: keys.lists })
-    notice.value = t(`berths.statusSaved.${record.status}`, { code: record.code })
+    toast.success(t(`berths.statusSaved.${record.status}`, { code: record.code }))
   },
   onError(err) {
     const problem = toApiError(err)
@@ -78,7 +75,6 @@ const status = useBerthStatus({
 })
 const rowAction = (berth) => (berth.status === 'ACTIVE' ? 'deactivate' : 'activate')
 function act(berth) {
-  notice.value = ''
   status.ask(berth, rowAction(berth))
 }
 
@@ -108,10 +104,6 @@ const rowButton =
     </AtlAlert>
     <AtlAlert v-else-if="status.error.value && !status.dialog.value" tone="danger" live="assertive">
       {{ status.error.value }}
-    </AtlAlert>
-    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
-    <AtlAlert v-else-if="savedCode" tone="success">
-      {{ t('berths.saved', { code: savedCode }) }}
     </AtlAlert>
 
     <form class="flex flex-wrap items-start gap-3" role="search" @submit.prevent>

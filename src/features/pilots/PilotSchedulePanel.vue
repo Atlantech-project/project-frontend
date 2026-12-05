@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
@@ -83,7 +84,7 @@ const dayLabel = (iso) => {
   }).format(new Date(y, m - 1, d))
 }
 
-const notice = ref('')
+const toast = useToast()
 const pageError = ref('')
 const readOnly = ref(false)
 const invalidate = () => queryClient.invalidateQueries({ queryKey: [SCHEDULES_PATH] })
@@ -100,7 +101,6 @@ function start() {
   Object.assign(form, entryForm(), { shift_date: today })
   errors.value = {}
   formError.value = ''
-  notice.value = ''
   open.value = true
 }
 
@@ -124,7 +124,7 @@ async function save() {
   try {
     const added = await schedules.add(entriesBody(form))
     open.value = false
-    notice.value = t('pilots.schedule.added', added.length)
+    toast.success(t('pilots.schedule.added', added.length))
     invalidate()
   } catch (err) {
     const problem = toApiError(err)
@@ -143,12 +143,11 @@ async function save() {
 // ---- Remove one future entry ----
 const removing = ref(null)
 async function remove(entry) {
-  notice.value = ''
   pageError.value = ''
   removing.value = entry.id
   try {
     await schedules.remove(entry.id)
-    notice.value = t('pilots.schedule.removed', { name: entry.name, date: entry.shift_date })
+    toast.success(t('pilots.schedule.removed', { name: entry.name, date: entry.shift_date }))
     invalidate()
   } catch (err) {
     const problem = toApiError(err)
@@ -183,7 +182,6 @@ const rowButton =
       {{ t('form.readOnly.body') }}
     </AtlAlert>
     <AtlAlert v-else-if="pageError" tone="danger" live="assertive">{{ pageError }}</AtlAlert>
-    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
 
     <form class="flex flex-wrap items-start gap-3" @submit.prevent>
       <div class="w-[180px]">

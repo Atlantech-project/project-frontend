@@ -858,7 +858,8 @@
       "from": "From (UTC)",
       "to": "To (UTC)",
       "current": "Current"
-    }
+    },
+    "saved": "{name} saved."
   },
   "devices": {
     "title": "Registered Devices",
@@ -1558,5 +1559,8 @@
     "search": "Search…",
     "noResults": "No matches",
     "empty": "No options"
+  },
+  "toast": {
+    "close": "Dismiss message"
   }
 }

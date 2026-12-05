@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import { i18n } from '@/i18n'
@@ -7,6 +7,9 @@ import AtlButton from './AtlButton.vue'
 import AtlInput from './AtlInput.vue'
 import AtlPasswordInput from './AtlPasswordInput.vue'
 import AtlAlert from './AtlAlert.vue'
+import AtlToaster from './AtlToaster.vue'
+import { useToast } from '@/composables/useToast'
+import { nextTick } from 'vue'
 
 const opts = { global: { plugins: [i18n, [PrimeVue, { unstyled: true }]] } }
 
@@ -94,5 +97,32 @@ describe('AtlAlert', () => {
 
   it('is a polite status by default', () => {
     expect(mount(AtlAlert, { props: { title: 'Saved' } }).attributes('role')).toBe('status')
+  })
+})
+
+describe('AtlToaster', () => {
+  it('shows a toast, closes it on demand, and hides the rest after a few seconds', async () => {
+    vi.useFakeTimers()
+    try {
+      const w = mount(AtlToaster, opts)
+      const toast = useToast()
+      toast.success('Berth A-01 saved.', { title: 'Saved' })
+      toast.danger('Could not save.')
+      await nextTick()
+      expect(w.attributes('aria-live')).toBe('polite')
+      expect(w.findAll('[data-test="toast"]')).toHaveLength(2)
+      expect(w.text()).toContain('Saved')
+      expect(w.text()).toContain('Berth A-01 saved.')
+
+      await w.find(`[aria-label="${en.toast.close}"]`).trigger('click')
+      expect(w.text()).not.toContain('Berth A-01 saved.')
+      expect(w.text()).toContain('Could not save.')
+
+      vi.advanceTimersByTime(4000)
+      await nextTick()
+      expect(w.text()).not.toContain('Could not save.')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

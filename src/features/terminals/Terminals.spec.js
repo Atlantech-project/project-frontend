@@ -15,6 +15,7 @@ import { server } from '@/mocks/server'
 import { useSessionStore } from '@/stores/session'
 import { terminalErrors, terminalForm, terminalParams } from './terminals'
 import { choose, selectDisabled } from '@/mocks/select'
+import { toastText } from '@/mocks/toast'
 
 afterEach(() => (document.body.innerHTML = ''))
 
@@ -103,7 +104,7 @@ describe('P-27 Terminal Management', () => {
     await choose(w, '#terminal-type', 'CONTAINER')
     await w.find('form').trigger('submit')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('terminals'))
-    expect(router.currentRoute.value.query.saved).toBe('CT-D')
+    expect(toastText()).toContain('CT-D')
     expect(db.terminals.find((t) => t.code === 'CT-D')).toMatchObject({
       name: 'Terminal D',
       terminal_type: 'CONTAINER',
