@@ -212,7 +212,10 @@ const selectClass = [...inputClasses(), 'appearance-none pe-8']
                   <td class="px-4 type-body-s whitespace-nowrap text-fg">
                     <bdi>{{ labels.actor(entry) }}</bdi>
                   </td>
-                  <td class="px-4 type-body-s whitespace-nowrap text-fg">
+                  <td
+                    class="max-w-[220px] truncate px-4 type-body-s text-fg"
+                    :title="labels.entity(entry)"
+                  >
                     <bdi>{{ labels.entity(entry) }}</bdi>
                   </td>
                   <td
@@ -223,7 +226,11 @@ const selectClass = [...inputClasses(), 'appearance-none pe-8']
                   >
                     {{ labels.action(entry.action) }}
                   </td>
-                  <td class="max-w-[280px] truncate px-4 type-body-s text-fg" dir="auto">
+                  <td
+                    class="max-w-[240px] truncate px-4 type-body-s text-fg"
+                    dir="auto"
+                    :title="labels.summary(entry)"
+                  >
                     {{ labels.summary(entry) }}
                   </td>
                   <td class="px-4">

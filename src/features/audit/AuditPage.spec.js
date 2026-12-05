@@ -133,7 +133,7 @@ describe('P-29 Port Audit & Change History', () => {
     expect(rows(w)[0].text()).toContain('Draft depth: 13.5 → 14 (+1 more)')
     expect(rows(w)[1].text()).toContain(en.audit.system)
     expect(rows(w)[1].text()).toContain(en.audit.actions.REJECTED_ATTEMPT)
-    expect(rows(w)[1].text()).toContain('Wrong password')
+    expect(rows(w)[1].text()).toContain(en.audit.reasons.invalid_credentials)
 
     await rows(w)[0].find('button').trigger('click')
     await flushPromises()

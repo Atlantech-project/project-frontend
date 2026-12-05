@@ -27,8 +27,10 @@ export function useAuditLabels({ names } = {}) {
   }
   // A refusal's reason code ("invalid_credentials") as a sentence.
   function reason(state) {
-    const code = state?.code ?? state?.reason
-    if (code && te(`audit.reasons.${code}`)) return t(`audit.reasons.${code}`)
+    for (const raw of [state?.reason, state?.code]) {
+      const code = typeof raw === 'string' ? raw.toLowerCase() : ''
+      if (code && te(`audit.reasons.${code}`)) return t(`audit.reasons.${code}`)
+    }
     return state?.reason ?? state?.code ?? t('audit.summary.rejected')
   }
   const action = (code) =>

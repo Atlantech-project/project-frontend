@@ -35,7 +35,7 @@ describe('P-23 User Management', () => {
     expect(rows(w)[0].text()).toContain(en.status.INACTIVE)
     const terminalAdmin = () => rows(w).find((r) => r.text().includes('terminal.admin'))
     expect(terminalAdmin().text()).toContain(en.roles.TERMINAL_ADMIN)
-    await vi.waitFor(() => expect(terminalAdmin().text()).toContain('CT-A · Terminal A'))
+    await vi.waitFor(() => expect(terminalAdmin().text()).toContain('CT-A'))
     expect(w.text()).toContain('5 users')
   })
 

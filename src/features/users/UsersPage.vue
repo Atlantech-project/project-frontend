@@ -228,11 +228,14 @@ const rowButton =
                 :key="user.id"
                 class="h-16 border-b border-edge last:border-0"
               >
-                <td class="px-4 type-strong-s text-fg">{{ user.name }}</td>
+                <td class="px-4 type-strong-s whitespace-nowrap text-fg">{{ user.name }}</td>
                 <td class="px-4 type-body-s text-fg">{{ user.username }}</td>
                 <td class="px-4 type-body-s text-fg">{{ labels.role(user.active_role?.role) }}</td>
-                <td class="px-4 type-body-s whitespace-nowrap text-fg">
-                  <bdi>{{ labels.terminal(user.active_role?.terminal_id) }}</bdi>
+                <td
+                  class="px-4 type-body-s whitespace-nowrap text-fg"
+                  :title="labels.terminal(user.active_role?.terminal_id)"
+                >
+                  <bdi>{{ labels.terminal(user.active_role?.terminal_id, { short: true }) }}</bdi>
                 </td>
                 <td class="px-4"><AtlStatusBadge :value="labels.status(user)" /></td>
                 <td class="px-4">

@@ -12,10 +12,12 @@ export function useUserLabels({ terminals } = {}) {
   }
 
   // "CT-A · Terminal A"; until the terminals are loaded, "Terminal 1".
-  function terminal(id) {
+  // `short` gives the code alone, for tight table cells.
+  function terminal(id, { short = false } = {}) {
     if (id == null) return '—'
     const record = toValue(terminals)?.get(id)
-    return record ? `${record.code} · ${record.name}` : t('users.terminalNumber', { id })
+    if (!record) return t('users.terminalNumber', { id })
+    return short ? record.code : `${record.code} · ${record.name}`
   }
 
   const roleLine = (user) => {
