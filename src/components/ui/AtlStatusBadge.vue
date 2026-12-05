@@ -6,6 +6,8 @@ import { statusTone } from '@/app/statuses'
 const props = defineProps({
   /** status code from the API, e.g. PLAN_CONFIRMED */
   value: { type: String, required: true },
+  /** text for a state outside the shared vocabulary, e.g. a computed one like UPCOMING */
+  text: { type: String, default: '' },
 })
 
 const { t, te } = useI18n()
@@ -20,6 +22,7 @@ const TONES = {
 
 // An unknown code still shows, readable, until it gets a label.
 const label = computed(() => {
+  if (props.text) return props.text
   const key = `status.${props.value}`
   if (te(key)) return t(key)
   const words = props.value.toLowerCase().replaceAll('_', ' ')

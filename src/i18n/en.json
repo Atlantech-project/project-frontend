@@ -263,7 +263,15 @@
   },
   "form": {
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "readOnly": {
+      "title": "READ_ONLY mode",
+      "body": "The port licence is expired or suspended. Viewing is allowed; editing is disabled until the licence is restored."
+    },
+    "invalid": {
+      "title": "{count} field needs attention | {count} fields need attention",
+      "body": "Correct the highlighted fields before saving. Nothing has been saved."
+    }
   },
   "errors": {
     "network_error": "Can't reach the server. Check your connection and try again.",
@@ -285,7 +293,57 @@
     "service_unavailable": "The service isn't ready yet. Try again later.",
     "server_error": "Something went wrong on our side. Try again.",
     "bad_request": "The request couldn't be processed.",
-    "conflict": "This change isn't allowed right now."
+    "conflict": "This change isn't allowed right now.",
+    "berths": {
+      "terminal_inactive": "A new link must be to an active terminal.",
+      "datum_mismatch": "The depth datum must match the active navigation channels.",
+      "loa_exceeds_length": "Max vessel LOA can't be more than the berth length.",
+      "terminal_in_use": "A terminal you removed is still used by a safety constraint or a recommendation."
+    },
+    "port_settings": {
+      "invalid_int": "Enter a whole number.",
+      "invalid_decimal": "Enter a number with at most 6 decimals.",
+      "invalid_bool": "Choose on or off.",
+      "invalid_string": "Enter a value.",
+      "invalid_json": "Enter valid JSON (an object or a list).",
+      "too_long": "This value is too long.",
+      "below_min": "Must be at least {min}.",
+      "above_max": "Must be at most {max}.",
+      "app_version_format": "Use the x.y.z format, e.g. 1.4.0.",
+      "window_not_multiple_of_step": "The minimum window must be a multiple of the time step.",
+      "ttl_not_greater_than_timeout": "The result lifetime must be longer than the validation timeout."
+    },
+    "port_shifts": {
+      "overlap": "This shift overlaps another active shift.",
+      "in_use": "Schedules for today or later use this shift, so its times and status can't change."
+    },
+    "schedules": {
+      "past_date": "This date is before today.",
+      "person_unavailable": "This pilot is inactive or no longer a pilot.",
+      "shift_inactive": "This shift is inactive.",
+      "duplicate": "This pilot is already on this shift on that day."
+    },
+    "pilot_rank_limits": {
+      "order": "A more senior rank can't have a smaller limit than a junior one."
+    },
+    "safety_constraints": {
+      "overlap": "This period overlaps another constraint of the same type and scope.",
+      "berth_terminal_mismatch": "The berth doesn't belong to this terminal.",
+      "terminal_inactive": "A safety constraint can't be added to an inactive terminal.",
+      "closed": "This constraint has expired and can no longer be changed.",
+      "not_in_force": "Only a constraint in force can be closed. Edit an upcoming constraint instead.",
+      "period_invalid": "The end must be after the start.",
+      "end_in_past": "A constraint in force can't end in the past.",
+      "close_extends": "Closing can't move the end later. Edit the constraint to extend it.",
+      "terminal_required": "A constraint for a berth also needs the terminal the berth belongs to.",
+      "active_fields_only": "This constraint is in force: only its end can change. Close it and add a new one.",
+      "percent_range": "A percentage can't be more than 100.",
+      "degrees_range": "An angle must be less than 360 degrees."
+    },
+    "tide_sets": {
+      "datum_mismatch": "The tide set datum must match the depth datum of the active navigation channel and every berth.",
+      "empty": "This tide set has no constituents and can't be activated."
+    }
   },
   "validation": {
     "invalid": "This value isn't valid.",
@@ -298,7 +356,9 @@
     "current_password": "The current password is incorrect.",
     "password": "Use at least 8 characters with letters and numbers.",
     "regex": "This value isn't in the right format.",
-    "date": "This isn't a valid date and time."
+    "date": "This isn't a valid date and time.",
+    "numeric": "Enter a number.",
+    "unique": "This value is already in use."
   },
   "login": {
     "title": "Port Login",
@@ -660,6 +720,8 @@
     "filters": {
       "search": "Search name or username",
       "searchPlaceholder": "Search name or username",
+      "role": "Role",
+      "allRoles": "All roles",
       "status": "Account status",
       "statuses": {
         "all": "All statuses",
@@ -812,6 +874,630 @@
       "unsavedTitle": "Available after the user is created",
       "unsavedBody": "Save the user before viewing their devices.",
       "view": "View Registered Devices"
+    }
+  },
+  "portProfile": {
+    "title": "Port Profile & Navigation Channel",
+    "intro": "Maintain the port boundary, the navigation channels and their ordered waypoints.",
+    "introZone": "Port time zone: {zone}",
+    "introDatum": "Chart datum: {datum}",
+    "loadError": "Couldn't load the port profile",
+    "subject": "port profile",
+    "save": "Save Changes",
+    "discard": "Discard Changes",
+    "saved": {
+      "title": "Port profile and channel saved",
+      "body": "Changes were recorded in the audit history."
+    },
+    "profile": {
+      "title": "Port profile",
+      "codes": "Port code {port} · Governorate {governorate}",
+      "name": "Port name",
+      "timezone": "Time zone",
+      "latitude": "Latitude",
+      "longitude": "Longitude"
+    },
+    "boundary": {
+      "empty": "No boundary yet. Add at least 3 points to draw the port boundary."
+    },
+    "channel": {
+      "title": "Navigation channel",
+      "add": "Add Channel",
+      "pick": "Channels",
+      "newTab": "New channel",
+      "emptyTitle": "No navigation channel yet",
+      "emptyBody": "Add the port's navigation channel with its depth, width and waypoints.",
+      "name": "Channel name",
+      "depth": "Depth (m)",
+      "width": "Width (m)",
+      "datum": "Depth datum",
+      "datumHint": "For example LAT or CD. Berths use the same datum.",
+      "speed": "Speed limit (knots)",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "saveFirst": "Save or discard your changes first."
+    },
+    "waypoints": {
+      "title": "Waypoints (ordered)",
+      "add": "Add Waypoint",
+      "empty": "No waypoints yet. Add them in travel order."
+    },
+    "errors": {
+      "positive": "Must be a positive number",
+      "labelTaken": "Each waypoint needs its own label."
+    }
+  },
+  "points": {
+    "order": "Order",
+    "label": "Label",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "actions": "Actions",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove",
+    "moveUpRow": "Move point {n} up",
+    "moveDownRow": "Move point {n} down",
+    "removeRow": "Remove point {n}",
+    "errors": {
+      "latitudeRange": "Must be -90 to 90",
+      "longitudeRange": "Must be -180 to 180",
+      "boundaryPoints": "A boundary needs at least 3 points."
+    },
+    "boundaryTitle": "Boundary points ({count}) | Boundary points ({count})",
+    "addPoint": "Add Point"
+  },
+  "terminals": {
+    "title": "Terminal Management",
+    "intro": "Define the port terminals and their type.",
+    "create": "Create Terminal",
+    "subject": "terminal",
+    "error": "Couldn't load the terminals",
+    "saved": "Terminal {code} saved.",
+    "types": {
+      "CONTAINER": "Container",
+      "NON_CONTAINER": "Non-Container"
+    },
+    "filters": {
+      "search": "Search code or name",
+      "searchPlaceholder": "Search code or name",
+      "type": "Terminal type",
+      "allTypes": "All types",
+      "status": "Status",
+      "statuses": {
+        "all": "All statuses",
+        "active": "Active",
+        "inactive": "Inactive"
+      }
+    },
+    "table": {
+      "title": "Port terminals",
+      "count": "{count} terminal | {count} terminals",
+      "code": "Code",
+      "name": "Terminal",
+      "type": "Type",
+      "berths": "Berths",
+      "status": "Status",
+      "actions": "Actions",
+      "edit": "Edit",
+      "editRow": "Edit {name}"
+    },
+    "empty": {
+      "title": "No terminals yet",
+      "body": "Create the port's first terminal to start adding berths.",
+      "filteredTitle": "No terminals match",
+      "filteredBody": "Try another search or clear the filters.",
+      "clear": "Clear filters"
+    },
+    "form": {
+      "breadcrumb": "Breadcrumb",
+      "back": "Back to terminals",
+      "loadError": "Couldn't load the terminal",
+      "newTitle": "New terminal",
+      "editTitle": "Terminal details",
+      "code": "Terminal code",
+      "codeHint": "Up to 20 characters. It can't change later.",
+      "fixed": "Set when the terminal was created.",
+      "name": "Terminal name",
+      "type": "Terminal type",
+      "typePlaceholder": "Choose a type",
+      "nonContainerNote": "Non-Container terminals can be recorded; their operations pages are future work.",
+      "boundaryEmpty": "No boundary yet. Add at least 3 points, or leave it empty.",
+      "berths": "Berths",
+      "berthsHint": "Managed in Berth Management",
+      "noBerths": "No berths are linked to this terminal yet.",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "cancel": "Cancel",
+      "save": "Save Terminal"
+    },
+    "berthsTable": {
+      "code": "Code",
+      "name": "Name",
+      "status": "Status"
+    }
+  },
+  "berths": {
+    "title": "Berth Management",
+    "intro": "Maintain berth records. A berth belongs to one or more terminals; shared berths are allowed.",
+    "create": "Create Berth",
+    "subject": "berth",
+    "error": "Couldn't load the berths",
+    "saved": "Berth {code} saved.",
+    "statusSaved": {
+      "ACTIVE": "Berth {code} is active.",
+      "MAINTENANCE": "Berth {code} is under maintenance.",
+      "INACTIVE": "Berth {code} is inactive."
+    },
+    "filters": {
+      "search": "Search code or name",
+      "searchPlaceholder": "Search berth code",
+      "terminal": "Terminal",
+      "allTerminals": "All terminals",
+      "status": "Status",
+      "allStatuses": "All statuses"
+    },
+    "table": {
+      "title": "Port berths",
+      "count": "{count} berth | {count} berths",
+      "code": "Code",
+      "terminals": "Terminals",
+      "length": "Length (m)",
+      "depth": "Water depth (m)",
+      "loa": "Max LOA (m)",
+      "status": "Status",
+      "location": "Location",
+      "actions": "Actions",
+      "edit": "Edit",
+      "editRow": "Edit berth {code}",
+      "activateRow": "Activate berth {code}",
+      "deactivateRow": "Deactivate berth {code}"
+    },
+    "actions": {
+      "activate": "Activate",
+      "maintenance": "Maintenance",
+      "deactivate": "Deactivate"
+    },
+    "confirm": {
+      "impactTitle": "Impact",
+      "impact": "Confirmed plans that use {code} are not changed; they are flagged for review, and pending recommendations are regenerated.",
+      "cancel": "Cancel",
+      "deactivate": {
+        "title": "Deactivate berth {code}?",
+        "button": "Deactivate Berth"
+      },
+      "maintenance": {
+        "title": "Put berth {code} under maintenance?",
+        "button": "Start Maintenance"
+      }
+    },
+    "empty": {
+      "title": "No berths yet",
+      "body": "Create the port's first berth and link it to its terminals.",
+      "filteredTitle": "No berths match",
+      "filteredBody": "Try another search or clear the filters.",
+      "clear": "Clear filters"
+    },
+    "form": {
+      "breadcrumb": "Breadcrumb",
+      "back": "Back to berths",
+      "loadError": "Couldn't load the berth",
+      "newTitle": "New berth",
+      "editTitle": "Berth details",
+      "code": "Berth code",
+      "codeHint": "Up to 30 characters. It can't change later.",
+      "fixed": "Set when the berth was created.",
+      "name": "Berth name",
+      "optional": "Optional",
+      "terminals": "Terminals",
+      "terminalsHint": "Select one or more terminals. A berth with several terminals is shared.",
+      "terminalsLoading": "Loading terminals…",
+      "length": "Length (m)",
+      "waterDepth": "Water depth (m)",
+      "maxLoa": "Max vessel LOA (m)",
+      "depthDatum": "Depth datum",
+      "depthDatumHint": "Same datum as the navigation channels, e.g. LAT.",
+      "plansTitle": "Confirmed plans are not changed",
+      "plansBody": "Edits never change a confirmed plan. Only pending recommendations are regenerated with the new data.",
+      "saveFirst": "Save or cancel your edits before changing the status.",
+      "cancel": "Cancel",
+      "save": "Save Berth"
+    },
+    "errors": {
+      "positive": "Must be more than 0",
+      "tooLarge": "This value is too large.",
+      "decimals": "Use at most 2 decimals.",
+      "terminals": "Select at least one terminal."
+    }
+  },
+  "settings": {
+    "title": "Operational Settings",
+    "tabsLabel": "Settings sections",
+    "tabs": {
+      "settings": "Settings",
+      "shifts": "Port shifts"
+    },
+    "intro": "Port-wide values the system works with. They apply to this port only.",
+    "subject": "setting",
+    "loadError": "Couldn't load the settings",
+    "empty": {
+      "title": "No settings yet",
+      "body": "The port settings come from the system setup. Ask the system administrator to seed them."
+    },
+    "section": "Port settings",
+    "sectionHint": "Keys, types and limits are fixed; only the values change.",
+    "on": "On",
+    "off": "Off",
+    "limits": {
+      "between": "Between {min} and {max}",
+      "min": "At least {min}",
+      "max": "At most {max}"
+    },
+    "invalidBody": "Correct the highlighted values before saving. Nothing more has been saved.",
+    "changed": "{count} unsaved change | {count} unsaved changes",
+    "saved": {
+      "title": "Settings saved",
+      "body": "{count} setting was updated. | {count} settings were updated."
+    },
+    "discard": "Discard Changes",
+    "save": "Save Changes",
+    "keys": {
+      "reminder_lead_minutes": {
+        "label": "Reminder lead time (minutes)",
+        "description": "How long before an operation starts the pre-execution reminder is sent."
+      },
+      "min_app_version": {
+        "label": "Minimum mobile app version",
+        "description": "The oldest mobile app version allowed. Older apps are asked to update (x.y.z, e.g. 1.4.0)."
+      },
+      "berthing_same_call_window_hours": {
+        "label": "Same-call window (hours)",
+        "description": "An open berthing request of a vessel with an ETA this close blocks a new request for it."
+      },
+      "berthing_eta_past_tolerance_hours": {
+        "label": "Past ETA tolerance (hours)",
+        "description": "How many hours in the past the ETA of a new berthing request may be."
+      }
+    },
+    "shifts": {
+      "title": "Port shifts",
+      "intro": "Working shifts of this port, in port time.",
+      "subject": "shift",
+      "loadError": "Couldn't load the shifts",
+      "empty": {
+        "title": "No shifts yet",
+        "body": "Add the port's working shifts, e.g. Morning, Afternoon and Night."
+      },
+      "add": "Add Shift",
+      "edit": "Edit",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "editRow": "Edit {name}",
+      "activateRow": "Activate {name}",
+      "deactivateRow": "Deactivate {name}",
+      "nextDay": "next day",
+      "rules": "Active shifts can't overlap. Times and status can't change while today's or later schedules use the shift.",
+      "saved": "Shift {name} saved.",
+      "activated": "Shift {name} is active.",
+      "deactivated": "Shift {name} is inactive.",
+      "newTitle": "New shift",
+      "editTitle": "Edit shift",
+      "table": {
+        "code": "Code",
+        "name": "Shift",
+        "start": "Start",
+        "end": "End",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "form": {
+        "code": "Shift code",
+        "name": "Shift name",
+        "start": "Start time",
+        "end": "End time",
+        "nextDayHint": "Ends the next day.",
+        "cancel": "Cancel",
+        "save": "Save Shift"
+      },
+      "errors": {
+        "time": "Use the HH:MM format.",
+        "sameTime": "End time must differ from the start time."
+      }
+    }
+  },
+  "pilots": {
+    "title": "Pilot Roster & Availability",
+    "tabsLabel": "Pilot roster sections",
+    "tabs": {
+      "pilots": "Pilots",
+      "schedule": "Schedule",
+      "ranks": "Rank limits"
+    },
+    "readOnlyTitle": "View only",
+    "readOnlyBody": "The Pilotage Manager changes the roster, the schedule and the rank limits.",
+    "intro": "The Marine Pilots of this port, with their rank and today's shift.",
+    "add": "Add Pilot",
+    "subject": "pilot",
+    "error": "Couldn't load the pilots",
+    "saved": "{name} saved.",
+    "activated": "{name} is active.",
+    "deactivated": "{name} is inactive.",
+    "ranks": {
+      "FIRST": "First rank",
+      "SECOND": "Second rank",
+      "THIRD": "Third rank",
+      "intro": "The largest vessel LOA each pilot rank may handle. Used to match pilots to a berthing request.",
+      "loadError": "Couldn't load the rank limits",
+      "subject": "rank limit",
+      "noLimit": "No limit",
+      "loaFor": "Max vessel LOA for {rank}",
+      "save": "Save",
+      "saved": "{rank} limit saved.",
+      "note": "Leave the value empty for no limit. A more senior rank can't have a smaller limit. A new limit applies to future requests only.",
+      "table": {
+        "rank": "Rank",
+        "loa": "Max vessel LOA (m)",
+        "pilots": "Active pilots at this rank",
+        "actions": "Actions"
+      },
+      "errors": {
+        "number": "Enter a number with at most 2 decimals.",
+        "range": "Must be more than 0 and at most 99999.99."
+      }
+    },
+    "filters": {
+      "search": "Search name or username",
+      "searchPlaceholder": "Search pilot",
+      "rank": "Rank",
+      "allRanks": "All ranks",
+      "status": "Status",
+      "statuses": {
+        "all": "All statuses",
+        "active": "Active",
+        "inactive": "Inactive"
+      }
+    },
+    "table": {
+      "title": "Marine Pilot roster",
+      "count": "{count} pilot | {count} pilots",
+      "name": "Pilot",
+      "rank": "Rank",
+      "phone": "Phone",
+      "today": "Today's shift",
+      "status": "Status",
+      "actions": "Actions",
+      "offToday": "Not on shift today",
+      "edit": "Edit",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "editRow": "Edit {name}",
+      "activateRow": "Activate {name}",
+      "deactivateRow": "Deactivate {name}"
+    },
+    "empty": {
+      "title": "No pilots yet",
+      "body": "Add the port's Marine Pilots to build the roster.",
+      "filteredTitle": "No pilots match",
+      "filteredBody": "Try another search or clear the filters.",
+      "clear": "Clear filters"
+    },
+    "form": {
+      "newTitle": "Add Pilot",
+      "editTitle": "Edit pilot",
+      "name": "Pilot name",
+      "username": "Username",
+      "usernameHint": "3 to 50 of a-z, 0-9, dot, underscore or dash. The pilot signs in with it.",
+      "usernameFixed": "The username can't change.",
+      "usernameRule": "Use 3 to 50 of a-z, 0-9, dot, underscore or dash.",
+      "phone": "Phone",
+      "optional": "Optional",
+      "rank": "Rank",
+      "rankHint": "First rank is the most senior. Changing the rank promotes the pilot.",
+      "rankPlaceholder": "Choose a rank",
+      "plansTitle": "Confirmed plans are not changed",
+      "plansBody": "A new rank applies to future assignments only.",
+      "cancel": "Cancel",
+      "save": "Save Pilot",
+      "create": "Add Pilot"
+    },
+    "created": {
+      "title": "Pilot added",
+      "password": "One-time password:",
+      "hint": "Give it to the pilot now; it isn't shown again. The pilot sets a new password at the first sign-in.",
+      "done": "Done"
+    },
+    "confirm": {
+      "title": "Deactivate {name}?",
+      "impactTitle": "Impact",
+      "impact": "The pilot can no longer sign in or be assigned. The profile and the schedule entries are kept; activate the pilot again at any time.",
+      "cancel": "Cancel",
+      "button": "Deactivate Pilot"
+    },
+    "schedule": {
+      "intro": "Which pilot works which port shift, by date.",
+      "add": "Add to Schedule",
+      "title": "Pilot schedule",
+      "error": "Couldn't load the schedule",
+      "from": "From",
+      "to": "To",
+      "pilot": "Pilot",
+      "allPilots": "All pilots",
+      "shift": "Shift",
+      "allShifts": "All shifts",
+      "fixRange": "Choose a valid date range to see the schedule.",
+      "empty": {
+        "title": "No shifts scheduled",
+        "body": "No pilot is on a shift in these dates."
+      },
+      "table": {
+        "date": "Date",
+        "shift": "Shift",
+        "pilot": "Pilot",
+        "actions": "Actions"
+      },
+      "remove": "Remove",
+      "removeRow": "Remove {name} on {date}",
+      "past": "History",
+      "added": "{count} schedule entry added. | {count} schedule entries added.",
+      "removed": "{name} removed from {date}.",
+      "addTitle": "Add to schedule",
+      "choosePilot": "Choose a pilot",
+      "chooseShift": "Choose a shift",
+      "firstDay": "First day",
+      "days": "Number of days",
+      "daysHint": "The same shift every day, 1 to 31 days.",
+      "save": "Add to Schedule",
+      "errors": {
+        "order": "The end date must be on or after the start date.",
+        "tooLong": "Choose at most 62 days.",
+        "days": "Enter a whole number from 1 to 31."
+      }
+    }
+  },
+  "safety": {
+    "title": "Safety Constraints",
+    "intro": "Define the safety limits applied before recommendations are generated. They are strict and can't be overridden during plan review.",
+    "create": "Create Constraint",
+    "subject": "safety constraint",
+    "error": "Couldn't load the safety constraints",
+    "created": "{name} constraint added.",
+    "saved": "{name} constraint saved.",
+    "closed": "{name} constraint closed.",
+    "missing": {
+      "title": "Hard limits without a port-wide constraint",
+      "body": "Recommendations can't be generated until each of these has a port-wide constraint in force:"
+    },
+    "states": {
+      "ACTIVE": "Active",
+      "UPCOMING": "Upcoming",
+      "EXPIRED": "Expired"
+    },
+    "filters": {
+      "state": "Validity",
+      "allStates": "All constraints",
+      "type": "Constraint type",
+      "allTypes": "All types",
+      "terminal": "Applies to",
+      "allAreas": "All areas"
+    },
+    "types": {
+      "MAX_WIND_KN": "Maximum wind",
+      "MIN_UKC_M": "Minimum under-keel clearance",
+      "MAX_WAVE_HEIGHT_M": "Maximum wave height"
+    },
+    "categories": {
+      "ENVIRONMENTAL": "Environmental",
+      "UKC": "Under-keel clearance",
+      "VESSEL_SAFETY": "Vessel safety"
+    },
+    "units": {
+      "KNOTS": "kn",
+      "METRES_PER_SECOND": "m/s",
+      "METRES": "m",
+      "NAUTICAL_MILES": "NM",
+      "PERCENT": "%",
+      "DEGREES": "°",
+      "MINUTES": "min",
+      "TONNES": "t"
+    },
+    "comparators": {
+      "MAX_ALLOWED": "At most {value}",
+      "MIN_REQUIRED": "At least {value}"
+    },
+    "comparatorHints": {
+      "MAX_ALLOWED": "Maximum allowed, in {unit}",
+      "MIN_REQUIRED": "Minimum required, in {unit}"
+    },
+    "scope": {
+      "portWide": "Port-wide",
+      "berth": "Berth {berth} · {terminal}",
+      "terminalNumber": "Terminal #{id}",
+      "imdg": "IMDG class {code}",
+      "equipmentNumber": "Equipment category #{id}",
+      "vesselType": "Vessel type #{id}"
+    },
+    "table": {
+      "title": "Safety constraints",
+      "count": "{count} constraint | {count} constraints",
+      "type": "Constraint",
+      "scope": "Applies to",
+      "value": "Value",
+      "from": "Valid from",
+      "to": "Valid to",
+      "state": "Status",
+      "actions": "Actions",
+      "hardLimit": "Hard safety limit",
+      "openEnded": "No end",
+      "edit": "Edit",
+      "editRow": "Edit {name}",
+      "close": "Close",
+      "closeRow": "Close {name}",
+      "history": "History only",
+      "page": "Page {page} of {pages}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "empty": {
+      "title": "No safety constraints yet",
+      "body": "Add the port's limits so recommendations respect them.",
+      "filteredTitle": "No constraints match these filters",
+      "filteredBody": "Change or clear the filters to see more.",
+      "clear": "Clear filters"
+    },
+    "form": {
+      "newTitle": "Create constraint",
+      "editTitle": "Edit constraint",
+      "type": "Constraint type",
+      "typePlaceholder": "Choose a type",
+      "typeFixed": "The type can't change after the constraint is added.",
+      "value": "Value or limit",
+      "valueIn": "Value or limit ({unit})",
+      "valueHint": "A number with at most 3 decimals.",
+      "valueRule": "Enter a number of 0 or more, with at most 3 decimals.",
+      "terminal": "Terminal",
+      "berth": "Berth",
+      "allBerths": "All berths of the terminal",
+      "imdg": "IMDG class",
+      "anyCargo": "Any cargo",
+      "equipment": "Equipment category",
+      "anyEquipment": "Any equipment",
+      "from": "Valid from",
+      "to": "Valid to",
+      "toHint": "Leave empty for no end.",
+      "timeZone": "Times are in your computer's time zone.",
+      "inForceTitle": "This constraint is in force",
+      "inForceBody": "Only its end can change. To change anything else, close it and add a new one.",
+      "strictTitle": "Strict constraint",
+      "strictBody": "Once saved, this constraint can't be overridden when plans are reviewed.",
+      "cancel": "Cancel",
+      "create": "Save Constraint",
+      "save": "Save Changes"
+    },
+    "close": {
+      "title": "Close {name}?",
+      "body": "The constraint stops applying now, or at the time you pick. It can't end later than its current end.",
+      "at": "End at (optional)",
+      "atHint": "Leave empty to end it now.",
+      "impactTitle": "Effect",
+      "impact": "New recommendations stop using this limit. Confirmed plans are not changed.",
+      "cancel": "Cancel",
+      "confirm": "Close Constraint"
+    },
+    "tide": {
+      "open": "Tide Sets",
+      "title": "Tide constituent sets",
+      "intro": "The active set drives the tide forecast for entry windows and under-keel clearance. Only one set is active.",
+      "details": "Datum {datum} · valid from {from} · {count} constituents",
+      "activate": "Activate",
+      "confirmTitle": "Activate this set?",
+      "confirmBody": "New entry-window forecasts use this set. Confirmed plans are not changed.",
+      "confirm": "Activate set",
+      "cancel": "Cancel",
+      "close": "Close",
+      "activated": "{name} is now the active tide set.",
+      "refused": "Activation refused",
+      "empty": "No tide sets are loaded yet.",
+      "error": "Couldn't load the tide sets"
     }
   }
 }

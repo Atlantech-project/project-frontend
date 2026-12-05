@@ -19,12 +19,13 @@ export function invalidateResource(queryClient, path) {
 }
 
 // A page of a list. `params` (filters, page) may be a ref or getter; while the next page
-// loads, the previous one stays on screen.
-export function useResourceList(resource, params = {}) {
+// loads, the previous one stays on screen. `enabled` (a ref or getter) pauses the loading.
+export function useResourceList(resource, params = {}, { enabled = true } = {}) {
   const keys = resourceKeys(resource.path)
   const query = useQuery({
     queryKey: computed(() => keys.list(toValue(params))),
     queryFn: () => resource.list(toValue(params)),
+    enabled: computed(() => !!toValue(enabled)),
     placeholderData: keepPreviousData,
   })
   return {

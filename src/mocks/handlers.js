@@ -2,16 +2,65 @@
 // (RFC 9457, `code` + `message_key`) as the backend, from in-memory data. Test use only:
 // never imported by the app.
 import { http, HttpResponse } from 'msw'
-import { PORT, apiUserOf, profileOf, seedAuditLogs, seedDevices, seedUsers } from './fixtures'
+import {
+  PORT,
+  apiUserOf,
+  profileOf,
+  seedAuditLogs,
+  seedChannels,
+  seedDevices,
+  seedPortProfile,
+  seedTerminals,
+  seedBerths,
+  seedPortSettings,
+  seedPortShifts,
+  seedPilots,
+  seedRankLimits,
+  seedUsers,
+  seedConstraintTypes,
+  seedSafetyConstraints,
+  seedTideSets,
+  seedImdgClasses,
+  seedEquipmentCategories,
+} from './fixtures'
 
 const API = '*/api/v1'
 
 // In-memory server state; resetMockDb() runs after every test.
-export const db = { users: [], auditLogs: [], devices: [], currentUserId: null }
+export const db = {
+  users: [],
+  auditLogs: [],
+  devices: [],
+  portProfile: null,
+  channels: [],
+  terminals: [],
+  berths: [],
+  portSettings: [],
+  portShifts: [],
+  pilots: [],
+  pilotSchedules: [],
+  rankLimits: [],
+  constraintTypes: [],
+  safetyConstraints: [],
+  tideSets: [],
+  currentUserId: null,
+}
 export function resetMockDb() {
   db.users = seedUsers()
   db.auditLogs = seedAuditLogs()
   db.devices = seedDevices()
+  db.portProfile = seedPortProfile()
+  db.channels = seedChannels()
+  db.terminals = seedTerminals()
+  db.berths = seedBerths()
+  db.portSettings = seedPortSettings()
+  db.portShifts = seedPortShifts()
+  db.pilots = seedPilots()
+  db.pilotSchedules = []
+  db.rankLimits = seedRankLimits()
+  db.constraintTypes = seedConstraintTypes()
+  db.safetyConstraints = seedSafetyConstraints()
+  db.tideSets = seedTideSets()
   db.currentUserId = null
 }
 resetMockDb()
@@ -116,6 +165,12 @@ export const handlers = [
 
   ...usersHandlers(),
   ...devicesHandlers(),
+  ...portProfileHandlers(),
+  ...terminalsHandlers(),
+  ...berthsHandlers(),
+  ...settingsHandlers(),
+  ...pilotsHandlers(),
+  ...safetyHandlers(),
 ]
 
 // Signs a fixture user in without a login request, for tests that start signed in.
@@ -330,6 +385,911 @@ function devicesHandlers() {
       if (refused) return refused
       device.revoked_at = null
       return HttpResponse.json(shape(device))
+    }),
+  ]
+}
+
+// /port-profile and /navigation-channels (FE-047): read with port-state.read, written by the
+// Port Admin with the version token. Versions move on every change.
+function portProfileHandlers() {
+  let tick = 0
+  const nextVersion = () => `2026-12-04T10:00:${String(++tick).padStart(2, '0')}.000000Z`
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const admin = () =>
+    signedIn() ?? (currentUser().role === 'PORT_GM' ? null : problem(403, 'FORBIDDEN'))
+  const stale = (record, body) =>
+    body.version !== record.version
+      ? problem(409, 'VERSION_CONFLICT', { current: { id: record.id, version: record.version } })
+      : null
+  const channel = (params) => db.channels.find((c) => c.id === Number(params.channel))
+  const positive = (body, errors, fields) =>
+    fields.forEach((f) => {
+      if (f in body && !(Number(body[f]) > 0)) errors[f] = ['validation.min']
+    })
+
+  return [
+    http.get(`${API}/port-profile`, () => signedIn() ?? HttpResponse.json(db.portProfile)),
+
+    http.put(`${API}/port-profile/:id`, async ({ request, params }) => {
+      const refused = admin()
+      if (refused) return refused
+      if (Number(params.id) !== db.portProfile.id) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      const conflict = stale(db.portProfile, body)
+      if (conflict) return conflict
+      if ('name' in body && !body.name)
+        return problem(422, 'VALIDATION_FAILED', { errors: { name: ['validation.required'] } })
+      const { version, ...fields } = body // eslint-disable-line no-unused-vars
+      Object.assign(db.portProfile, fields, { version: nextVersion() })
+      return HttpResponse.json(db.portProfile)
+    }),
+
+    http.get(`${API}/navigation-channels`, () => {
+      const refused = signedIn()
+      if (refused) return refused
+      const rows = [...db.channels].sort((a, b) => a.name.localeCompare(b.name))
+      return HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+    }),
+
+    http.post(`${API}/navigation-channels`, async ({ request }) => {
+      const refused = admin()
+      if (refused) return refused
+      const body = await request.json()
+      const errors = {}
+      for (const f of ['name', 'depth', 'depth_datum', 'width', 'speed_limit_knots'])
+        if (body[f] == null || body[f] === '') errors[f] = ['validation.required']
+      positive(body, errors, ['depth', 'width', 'speed_limit_knots'])
+      if (Object.keys(errors).length) return problem(422, 'VALIDATION_FAILED', { errors })
+      const record = {
+        id: Math.max(0, ...db.channels.map((c) => c.id)) + 1,
+        ...body,
+        is_active: true,
+        waypoints: [],
+        version: nextVersion(),
+      }
+      db.channels.push(record)
+      return HttpResponse.json(record, { status: 201 })
+    }),
+
+    http.put(`${API}/navigation-channels/:channel`, async ({ request, params }) => {
+      const refused = admin()
+      if (refused) return refused
+      const record = channel(params)
+      if (!record) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      const conflict = stale(record, body)
+      if (conflict) return conflict
+      const errors = {}
+      positive(body, errors, ['depth', 'width', 'speed_limit_knots'])
+      if (Object.keys(errors).length) return problem(422, 'VALIDATION_FAILED', { errors })
+      const { version, ...fields } = body // eslint-disable-line no-unused-vars
+      Object.assign(record, fields, { version: nextVersion() })
+      return HttpResponse.json(record)
+    }),
+
+    ...['activate', 'deactivate'].map((action) =>
+      http.post(`${API}/navigation-channels/:channel/${action}`, async ({ request, params }) => {
+        const refused = admin()
+        if (refused) return refused
+        const record = channel(params)
+        if (!record) return problem(404, 'NOT_FOUND')
+        const conflict = stale(record, await request.json())
+        if (conflict) return conflict
+        const active = action === 'activate'
+        if (record.is_active !== active)
+          Object.assign(record, { is_active: active, version: nextVersion() })
+        return HttpResponse.json(record)
+      }),
+    ),
+
+    http.put(`${API}/navigation-channels/:channel/waypoints`, async ({ request, params }) => {
+      const refused = admin()
+      if (refused) return refused
+      const record = channel(params)
+      if (!record) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      const conflict = stale(record, body)
+      if (conflict) return conflict
+      record.waypoints = body.waypoints.map((w, i) => ({ sequence_order: i + 1, ...w }))
+      record.version = nextVersion()
+      return HttpResponse.json(record)
+    }),
+  ]
+}
+
+// /terminals (FE-048): list (with berths_count, no berths), detail, create, update, activate,
+// deactivate. Code and name are unique; code and type can't change.
+function terminalsHandlers() {
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const admin = () =>
+    signedIn() ?? (currentUser().role === 'PORT_GM' ? null : problem(403, 'FORBIDDEN'))
+  const find = (params) => db.terminals.find((t) => t.id === Number(params.terminal))
+  const listRow = ({ berths, ...row }) => ({ ...row, berths_count: berths.length })
+  const bumpVersion = (t) => {
+    const [, n] = t.version.split('-')
+    t.version = `t${t.id}-${Number(n) + 1}`
+  }
+  const taken = (field, value, id) =>
+    db.terminals.some((t) => t.id !== id && t[field].toLowerCase() === String(value).toLowerCase())
+
+  async function write(request, params) {
+    const refused = admin()
+    if (refused) return { refused }
+    const terminal = find(params)
+    if (!terminal) return { refused: problem(404, 'NOT_FOUND') }
+    const body = await request.json()
+    if (body.version !== terminal.version)
+      return {
+        refused: problem(409, 'VERSION_CONFLICT', {
+          current: { id: terminal.id, version: terminal.version },
+        }),
+      }
+    return { terminal, body }
+  }
+
+  return [
+    http.get(`${API}/terminals`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      let rows = [...db.terminals].sort((a, b) => a.code.localeCompare(b.code))
+      if (query.get('terminal_type'))
+        rows = rows.filter((t) => t.terminal_type === query.get('terminal_type'))
+      if (query.has('is_active'))
+        rows = rows.filter((t) => t.is_active === (query.get('is_active') === '1'))
+      if (query.get('q')) {
+        const text = query.get('q').toLowerCase()
+        rows = rows.filter((t) => [t.code, t.name].some((v) => v.toLowerCase().includes(text)))
+      }
+      return HttpResponse.json({
+        data: rows.map(listRow),
+        meta: { page: 1, per_page: 100, total: rows.length },
+      })
+    }),
+
+    http.get(`${API}/terminals/:terminal`, ({ params }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const terminal = find(params)
+      return terminal ? HttpResponse.json(terminal) : problem(404, 'NOT_FOUND')
+    }),
+
+    http.post(`${API}/terminals`, async ({ request }) => {
+      const refused = admin()
+      if (refused) return refused
+      const body = await request.json()
+      const errors = {}
+      for (const f of ['code', 'name', 'terminal_type'])
+        if (!body[f]) errors[f] = ['validation.required']
+      if (body.code && taken('code', body.code)) errors.code = ['validation.unique']
+      if (body.name && taken('name', body.name)) errors.name = ['validation.unique']
+      if (Object.keys(errors).length) return problem(422, 'VALIDATION_FAILED', { errors })
+      const terminal = {
+        id: Math.max(0, ...db.terminals.map((t) => t.id)) + 1,
+        code: body.code,
+        name: body.name,
+        terminal_type: body.terminal_type,
+        boundary_coordinates: body.boundary_coordinates ?? null,
+        is_active: true,
+        berths: [],
+      }
+      terminal.version = `t${terminal.id}-1`
+      db.terminals.push(terminal)
+      return HttpResponse.json(terminal, { status: 201 })
+    }),
+
+    http.put(`${API}/terminals/:terminal`, async ({ request, params }) => {
+      const { refused, terminal, body } = await write(request, params)
+      if (refused) return refused
+      for (const f of ['code', 'terminal_type', 'is_active'])
+        if (f in body)
+          return problem(422, 'VALIDATION_FAILED', { errors: { [f]: ['validation.prohibited'] } })
+      if ('name' in body && taken('name', body.name, terminal.id))
+        return problem(422, 'VALIDATION_FAILED', { errors: { name: ['validation.unique'] } })
+      if ('name' in body) terminal.name = body.name
+      if ('boundary_coordinates' in body) terminal.boundary_coordinates = body.boundary_coordinates
+      bumpVersion(terminal)
+      return HttpResponse.json(terminal)
+    }),
+
+    ...['activate', 'deactivate'].map((action) =>
+      http.post(`${API}/terminals/:terminal/${action}`, async ({ request, params }) => {
+        const { refused, terminal } = await write(request, params)
+        if (refused) return refused
+        const active = action === 'activate'
+        if (terminal.is_active !== active) {
+          terminal.is_active = active
+          bumpVersion(terminal)
+        }
+        return HttpResponse.json(terminal)
+      }),
+    ),
+  ]
+}
+
+// /berths (FE-049): list (filters status, terminal_id, q), detail, create, update and the
+// activate / maintenance / deactivate actions. Code is unique and fixed; status only changes
+// through the actions; new links must be to active terminals; the datum must be the channels'.
+function berthsHandlers() {
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const admin = () =>
+    signedIn() ?? (currentUser().role === 'PORT_GM' ? null : problem(403, 'FORBIDDEN'))
+  const find = (params) => db.berths.find((b) => b.id === Number(params.berth))
+  const bumpVersion = (b) => {
+    const [, n] = b.version.split('-')
+    b.version = `b${b.id}-${Number(n) + 1}`
+  }
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const link = (t) => ({
+    id: t.id,
+    code: t.code,
+    name: t.name,
+    terminal_type: t.terminal_type,
+    is_active: t.is_active,
+  })
+
+  // Rules both create and update check; `berth` is the stored one on update.
+  function rules(body, berth) {
+    const errors = {}
+    const length = body.length ?? berth?.length
+    const loa = body.max_vessel_loa ?? berth?.max_vessel_loa
+    if (loa != null && length != null && loa > length)
+      errors.max_vessel_loa = ['errors.berths.loa_exceeds_length']
+    if ('depth_datum' in body) {
+      const datums = db.channels.filter((c) => c.is_active).map((c) => c.depth_datum)
+      if (datums.some((d) => d !== body.depth_datum))
+        errors.depth_datum = ['errors.berths.datum_mismatch']
+    }
+    if ('terminal_ids' in body) {
+      const ids = body.terminal_ids ?? []
+      const old = new Set((berth?.terminals ?? []).map((t) => t.id))
+      if (!ids.length) errors.terminal_ids = ['validation.required']
+      for (const id of ids) {
+        const terminal = db.terminals.find((t) => t.id === id)
+        if (!terminal) errors.terminal_ids = ['validation.exists']
+        else if (!terminal.is_active && !old.has(id))
+          errors.terminal_ids = ['errors.berths.terminal_inactive']
+      }
+    }
+    return errors
+  }
+  const terminalsOf = (ids) => ids.map((id) => link(db.terminals.find((t) => t.id === id)))
+
+  async function write(request, params) {
+    const refused = admin()
+    if (refused) return { refused }
+    const berth = find(params)
+    if (!berth) return { refused: problem(404, 'NOT_FOUND') }
+    const body = await request.json()
+    if (body.version !== berth.version)
+      return {
+        refused: problem(409, 'VERSION_CONFLICT', {
+          current: { id: berth.id, version: berth.version },
+        }),
+      }
+    return { berth, body }
+  }
+
+  return [
+    http.get(`${API}/berths`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      let rows = [...db.berths].sort((a, b) => a.code.localeCompare(b.code))
+      if (query.get('status')) rows = rows.filter((b) => b.status === query.get('status'))
+      if (query.get('terminal_id'))
+        rows = rows.filter((b) =>
+          b.terminals.some((t) => t.id === Number(query.get('terminal_id'))),
+        )
+      if (query.get('q')) {
+        const text = query.get('q').toLowerCase()
+        rows = rows.filter((b) =>
+          [b.code, b.name ?? ''].some((v) => v.toLowerCase().includes(text)),
+        )
+      }
+      return HttpResponse.json({
+        data: rows,
+        meta: { page: 1, per_page: 100, total: rows.length },
+      })
+    }),
+
+    http.get(`${API}/berths/:berth`, ({ params }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const berth = find(params)
+      return berth ? HttpResponse.json(berth) : problem(404, 'NOT_FOUND')
+    }),
+
+    http.post(`${API}/berths`, async ({ request }) => {
+      const refused = admin()
+      if (refused) return refused
+      const body = await request.json()
+      const errors = {}
+      for (const f of ['code', 'length', 'water_depth', 'depth_datum', 'max_vessel_loa'])
+        if (body[f] == null || body[f] === '') errors[f] = ['validation.required']
+      if (!('terminal_ids' in body)) errors.terminal_ids = ['validation.required']
+      if (body.code && db.berths.some((b) => b.code.toLowerCase() === body.code.toLowerCase()))
+        errors.code = ['validation.unique']
+      Object.assign(errors, rules(body, null))
+      if (Object.keys(errors).length) return invalid(errors)
+      const berth = {
+        id: Math.max(0, ...db.berths.map((b) => b.id)) + 1,
+        code: body.code,
+        name: body.name ?? null,
+        length: body.length,
+        water_depth: body.water_depth,
+        depth_datum: body.depth_datum,
+        max_vessel_loa: body.max_vessel_loa,
+        status: 'ACTIVE',
+        latitude: body.latitude ?? null,
+        longitude: body.longitude ?? null,
+        terminals: terminalsOf(body.terminal_ids),
+      }
+      berth.version = `b${berth.id}-1`
+      db.berths.push(berth)
+      return HttpResponse.json(berth, { status: 201 })
+    }),
+
+    http.put(`${API}/berths/:berth`, async ({ request, params }) => {
+      const { refused, berth, body } = await write(request, params)
+      if (refused) return refused
+      for (const f of ['code', 'status'])
+        if (f in body) return invalid({ [f]: ['validation.prohibited'] })
+      const errors = rules(body, berth)
+      if (Object.keys(errors).length) return invalid(errors)
+      for (const f of [
+        'name',
+        'length',
+        'water_depth',
+        'depth_datum',
+        'max_vessel_loa',
+        'latitude',
+        'longitude',
+      ])
+        if (f in body) berth[f] = body[f]
+      if ('terminal_ids' in body) berth.terminals = terminalsOf(body.terminal_ids)
+      bumpVersion(berth)
+      return HttpResponse.json(berth)
+    }),
+
+    ...[
+      ['activate', 'ACTIVE'],
+      ['maintenance', 'MAINTENANCE'],
+      ['deactivate', 'INACTIVE'],
+    ].map(([action, status]) =>
+      http.post(`${API}/berths/:berth/${action}`, async ({ request, params }) => {
+        const { refused, berth } = await write(request, params)
+        if (refused) return refused
+        if (berth.status !== status) {
+          berth.status = status
+          bumpVersion(berth)
+        }
+        return HttpResponse.json(berth)
+      }),
+    ),
+  ]
+}
+
+// /port-settings and /port-shifts (FE-051). A setting changes only its value, within its type
+// and limits; active shifts never overlap.
+function settingsHandlers() {
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const admin = () =>
+    signedIn() ?? (currentUser().role === 'PORT_GM' ? null : problem(403, 'FORBIDDEN'))
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const bump = (record, prefix) => {
+    const n = Number(record.version.split('-').at(-1)) + 1
+    record.version = `${prefix}-${n}`
+  }
+  const conflictWith = (record, id) =>
+    problem(409, 'VERSION_CONFLICT', { current: { id, version: record.version } })
+
+  function settingRefusal(setting, value) {
+    const type = setting.value_type
+    const ok = {
+      INT: Number.isInteger(value) || /^-?\d+$/.test(String(value)),
+      DECIMAL: typeof value === 'number' || /^-?\d+(\.\d{1,6})?$/.test(String(value)),
+      BOOL: typeof value === 'boolean',
+      STRING: typeof value === 'string' && value !== '',
+      JSON: !!value && typeof value === 'object',
+    }[type]
+    if (!ok) return `invalid_${type.toLowerCase()}`
+    if (type === 'INT' || type === 'DECIMAL') {
+      if (setting.min != null && Number(value) < setting.min) return 'below_min'
+      if (setting.max != null && Number(value) > setting.max) return 'above_max'
+    }
+    if (setting.setting_key === 'min_app_version' && !/^\d+\.\d+\.\d+$/.test(value))
+      return 'app_version_format'
+    return null
+  }
+
+  // Minutes of the day an active shift covers, as [start, end) ranges (split at midnight).
+  const ranges = ({ start_time, end_time }) => {
+    const m = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
+    const [a, b] = [m(start_time), m(end_time)]
+    return a < b
+      ? [[a, b]]
+      : [
+          [a, 1440],
+          [0, b],
+        ]
+  }
+  const overlaps = (shift, others) =>
+    others.some((o) => ranges(shift).some(([a, b]) => ranges(o).some(([c, d]) => a < d && c < b)))
+  function shiftRefusal(shift, id) {
+    if (shift.start_time === shift.end_time) return invalid({ end_time: ['validation.different'] })
+    const others = db.portShifts.filter((s) => s.id !== id && s.is_active)
+    if (shift.is_active && overlaps(shift, others))
+      return invalid({ start_time: ['errors.port_shifts.overlap'] })
+    if (db.portShifts.some((s) => s.id !== id && s.code === shift.code))
+      return invalid({ code: ['validation.unique'] })
+    return null
+  }
+
+  return [
+    http.get(`${API}/port-settings`, () => {
+      const refused = admin()
+      if (refused) return refused
+      const rows = [...db.portSettings].sort((a, b) => a.setting_key.localeCompare(b.setting_key))
+      return HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+    }),
+
+    http.put(`${API}/port-settings/:key`, async ({ request, params }) => {
+      const refused = admin()
+      if (refused) return refused
+      const setting = db.portSettings.find((s) => s.setting_key === params.key)
+      if (!setting) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== setting.version) return conflictWith(setting, setting.setting_key)
+      const reason = settingRefusal(setting, body.value)
+      if (reason) return invalid({ value: [`errors.port_settings.${reason}`] })
+      const value =
+        setting.value_type === 'INT' || setting.value_type === 'DECIMAL'
+          ? Number(body.value)
+          : body.value
+      if (JSON.stringify(value) !== JSON.stringify(setting.value)) {
+        setting.value = value
+        setting.updated_by = db.currentUserId
+        bump(setting, setting.setting_key)
+      }
+      return HttpResponse.json(setting)
+    }),
+
+    http.get(`${API}/port-shifts`, () => {
+      const refused = signedIn()
+      if (refused) return refused
+      const rows = [...db.portShifts].sort((a, b) => a.start_time.localeCompare(b.start_time))
+      return HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+    }),
+
+    http.post(`${API}/port-shifts`, async ({ request }) => {
+      const refused = admin()
+      if (refused) return refused
+      const body = await request.json()
+      const shift = {
+        id: Math.max(0, ...db.portShifts.map((s) => s.id)) + 1,
+        code: body.code,
+        name: body.name,
+        start_time: body.start_time,
+        end_time: body.end_time,
+        is_active: body.is_active ?? true,
+      }
+      const refusal = shiftRefusal(shift, shift.id)
+      if (refusal) return refusal
+      shift.ends_next_day = shift.end_time < shift.start_time
+      shift.version = `s${shift.id}-1`
+      db.portShifts.push(shift)
+      return HttpResponse.json(shift, { status: 201 })
+    }),
+
+    http.patch(`${API}/port-shifts/:id`, async ({ request, params }) => {
+      const refused = admin()
+      if (refused) return refused
+      const shift = db.portShifts.find((s) => s.id === Number(params.id))
+      if (!shift) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== shift.version) return conflictWith(shift, shift.id)
+      const next = { ...shift }
+      for (const f of ['code', 'name', 'start_time', 'end_time', 'is_active'])
+        if (f in body) next[f] = body[f]
+      const refusal = shiftRefusal(next, shift.id)
+      if (refusal) return refusal
+      Object.assign(shift, next, { ends_next_day: next.end_time < next.start_time })
+      bump(shift, `s${shift.id}`)
+      return HttpResponse.json(shift)
+    }),
+  ]
+}
+
+// /pilots, /pilot-schedules and /pilot-rank-limits (FE-066). The Pilotage Manager changes them;
+// any signed-in user reads them. Schedule dates are compared as YYYY-MM-DD strings.
+function pilotsHandlers() {
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const manager = () =>
+    signedIn() ?? (currentUser().role === 'PILOTAGE_MANAGER' ? null : problem(403, 'FORBIDDEN'))
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const bump = (record, prefix) => {
+    record.version = `${prefix}-${Number(record.version.split('-').at(-1)) + 1}`
+  }
+  const stale = (record, id) =>
+    problem(409, 'VERSION_CONFLICT', { current: { id, version: record.version } })
+  const find = (params) => db.pilots.find((p) => p.id === Number(params.pilot))
+  const pad = (n) => String(n).padStart(2, '0')
+  const today = () => {
+    const d = new Date()
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  }
+  const RANKS = ['FIRST', 'SECOND', 'THIRD']
+  const page = (rows) =>
+    HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+
+  return [
+    http.get(`${API}/pilots`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      let rows = [...db.pilots].sort((a, b) => a.name.localeCompare(b.name))
+      if (query.get('pilot_rank'))
+        rows = rows.filter((p) => p.pilot_rank === query.get('pilot_rank'))
+      if (query.has('is_active'))
+        rows = rows.filter((p) => p.is_active === ['1', 'true'].includes(query.get('is_active')))
+      if (query.get('q')) {
+        const text = query.get('q').toLowerCase()
+        rows = rows.filter((p) => [p.name, p.username].some((v) => v.toLowerCase().includes(text)))
+      }
+      return page(rows)
+    }),
+
+    http.post(`${API}/pilots`, async ({ request }) => {
+      const refused = manager()
+      if (refused) return refused
+      const body = await request.json()
+      const errors = {}
+      if (!body.name) errors.name = ['validation.required']
+      if (!body.username) errors.username = ['validation.required']
+      if (!RANKS.includes(body.pilot_rank)) errors.pilot_rank = ['validation.required']
+      const taken = [...db.users, ...db.pilots].some((u) => u.username === body.username)
+      if (body.username && taken) errors.username = ['validation.unique']
+      if (Object.keys(errors).length) return invalid(errors)
+      const pilot = {
+        id: Math.max(100, ...db.pilots.map((p) => p.id)) + 1,
+        name: body.name,
+        username: body.username,
+        phone: body.phone ?? null,
+        is_active: true,
+        pilot_rank: body.pilot_rank,
+      }
+      pilot.version = `p${pilot.id}-1`
+      db.pilots.push(pilot)
+      return HttpResponse.json(
+        { ...pilot, one_time_password: 'Xy7-one-time-pass-20' },
+        { status: 201 },
+      )
+    }),
+
+    http.patch(`${API}/pilots/:pilot`, async ({ request, params }) => {
+      const refused = manager()
+      if (refused) return refused
+      const pilot = find(params)
+      if (!pilot) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== pilot.version) return stale(pilot, pilot.id)
+      for (const f of ['name', 'phone', 'pilot_rank']) if (f in body) pilot[f] = body[f]
+      bump(pilot, `p${pilot.id}`)
+      return HttpResponse.json(pilot)
+    }),
+
+    ...['activate', 'deactivate'].map((action) =>
+      http.post(`${API}/pilots/:pilot/${action}`, async ({ request, params }) => {
+        const refused = manager()
+        if (refused) return refused
+        const pilot = find(params)
+        if (!pilot) return problem(404, 'NOT_FOUND')
+        const body = await request.json()
+        if (body.version !== pilot.version) return stale(pilot, pilot.id)
+        const active = action === 'activate'
+        if (pilot.is_active !== active) {
+          pilot.is_active = active
+          bump(pilot, `p${pilot.id}`)
+        }
+        return HttpResponse.json(pilot)
+      }),
+    ),
+
+    http.get(`${API}/pilot-schedules`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      const [from, to] = [query.get('from'), query.get('to')]
+      if (!from || !to || to < from) return invalid({ to: ['validation.after_or_equal'] })
+      let rows = db.pilotSchedules.filter((e) => e.shift_date >= from && e.shift_date <= to)
+      if (query.get('user_id'))
+        rows = rows.filter((e) => e.user_id === Number(query.get('user_id')))
+      if (query.get('port_shift_id'))
+        rows = rows.filter((e) => e.port_shift.id === Number(query.get('port_shift_id')))
+      rows = rows
+        .map((e) => ({
+          ...e,
+          is_active: db.pilots.find((p) => p.id === e.user_id)?.is_active ?? false,
+        }))
+        .sort(
+          (a, b) =>
+            a.shift_date.localeCompare(b.shift_date) ||
+            a.port_shift.start_time.localeCompare(b.port_shift.start_time) ||
+            a.id - b.id,
+        )
+      return page(rows)
+    }),
+
+    http.post(`${API}/pilot-schedules`, async ({ request }) => {
+      const refused = manager()
+      if (refused) return refused
+      const { entries = [] } = await request.json()
+      const errors = {}
+      const seen = new Set()
+      entries.forEach((entry, i) => {
+        const pilot = db.pilots.find((p) => p.id === entry.user_id)
+        const shift = db.portShifts.find((s) => s.id === entry.port_shift_id)
+        const key = `${entry.user_id}|${entry.shift_date}|${entry.port_shift_id}`
+        const exists = db.pilotSchedules.some(
+          (e) =>
+            e.user_id === entry.user_id &&
+            e.shift_date === entry.shift_date &&
+            e.port_shift.id === entry.port_shift_id,
+        )
+        if (entry.shift_date < today())
+          errors[`entries.${i}.shift_date`] = ['errors.schedules.past_date']
+        else if (!pilot?.is_active)
+          errors[`entries.${i}.user_id`] = ['errors.schedules.person_unavailable']
+        else if (!shift?.is_active)
+          errors[`entries.${i}.port_shift_id`] = ['errors.schedules.shift_inactive']
+        else if (exists || seen.has(key))
+          errors[`entries.${i}.shift_date`] = ['errors.schedules.duplicate']
+        seen.add(key)
+      })
+      if (Object.keys(errors).length) return invalid(errors)
+      const added = entries.map((entry) => {
+        const pilot = db.pilots.find((p) => p.id === entry.user_id)
+        const shift = db.portShifts.find((s) => s.id === entry.port_shift_id)
+        const row = {
+          id: Math.max(0, ...db.pilotSchedules.map((e) => e.id)) + 1,
+          user_id: pilot.id,
+          name: pilot.name,
+          is_active: pilot.is_active,
+          shift_date: entry.shift_date,
+          port_shift: {
+            id: shift.id,
+            code: shift.code,
+            name: shift.name,
+            start_time: shift.start_time,
+            end_time: shift.end_time,
+          },
+        }
+        db.pilotSchedules.push(row)
+        return row
+      })
+      return HttpResponse.json({ data: added }, { status: 201 })
+    }),
+
+    http.delete(`${API}/pilot-schedules/:id`, ({ params }) => {
+      const refused = manager()
+      if (refused) return refused
+      const entry = db.pilotSchedules.find((e) => e.id === Number(params.id))
+      if (!entry) return problem(404, 'NOT_FOUND')
+      if (entry.shift_date < today()) return invalid({ shift_date: ['errors.schedules.past_date'] })
+      db.pilotSchedules = db.pilotSchedules.filter((e) => e !== entry)
+      return new HttpResponse(null, { status: 204 })
+    }),
+
+    http.get(`${API}/pilot-rank-limits`, () => {
+      const refused = signedIn()
+      if (refused) return refused
+      return page(db.rankLimits)
+    }),
+
+    http.patch(`${API}/pilot-rank-limits/:rank`, async ({ request, params }) => {
+      const refused = manager()
+      if (refused) return refused
+      const limit = db.rankLimits.find((l) => l.pilot_rank === params.rank)
+      if (!limit) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== limit.version) return stale(limit, limit.pilot_rank)
+      const size = (v) => (v == null ? Infinity : v)
+      const next = db.rankLimits.map((l) => (l === limit ? body.max_vessel_loa : l.max_vessel_loa))
+      if (next.some((v, i) => i > 0 && size(next[i - 1]) < size(v)))
+        return invalid({ max_vessel_loa: ['errors.pilot_rank_limits.order'] })
+      limit.max_vessel_loa = body.max_vessel_loa
+      bump(limit, `r${RANKS.indexOf(limit.pilot_rank) + 1}`)
+      return HttpResponse.json(limit)
+    }),
+  ]
+}
+
+// P-59 safety constraints and tide sets (FE-076). `state` is computed against now, as the API
+// does; writes follow the state rules and the overlap check of port-api.yaml.
+function safetyHandlers() {
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const officer = () =>
+    signedIn() ??
+    (currentUser().role === 'MARINE_SAFETY_OFFICER' ? null : problem(403, 'FORBIDDEN'))
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const page = (rows) =>
+    HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+  const stateOf = (c, now = Date.now()) =>
+    Date.parse(c.active_from) > now
+      ? 'UPCOMING'
+      : c.active_to && Date.parse(c.active_to) <= now
+        ? 'EXPIRED'
+        : 'ACTIVE'
+  const typeOf = (c) => db.constraintTypes.find((t) => t.id === c.constraint_type_id)
+  const out = (c) => ({ ...c, state: stateOf(c), constraint_type: typeOf(c) })
+  const SCOPE = ['terminal_id', 'berth_id', 'vessel_type_id', 'imdg_class', 'equipment_category_id']
+  const overlaps = (c) =>
+    db.safetyConstraints.some(
+      (o) =>
+        o.id !== c.id &&
+        o.constraint_type_id === c.constraint_type_id &&
+        SCOPE.every((k) => (o[k] ?? null) === (c[k] ?? null)) &&
+        Date.parse(o.active_from) < (c.active_to ? Date.parse(c.active_to) : Infinity) &&
+        Date.parse(c.active_from) < (o.active_to ? Date.parse(o.active_to) : Infinity),
+    )
+  const bump = (c) => {
+    c.version = `s${c.id}-${Number(c.version.split('-').at(-1)) + 1}`
+  }
+  const find = (params) => db.safetyConstraints.find((c) => c.id === Number(params.id))
+  function checks(c) {
+    const errors = {}
+    if (c.berth_id != null && c.terminal_id == null)
+      errors.terminal_id = ['errors.safety_constraints.terminal_required']
+    if (
+      c.berth_id != null &&
+      !db.berths.find((b) => b.id === c.berth_id)?.terminals.some((t) => t.id === c.terminal_id)
+    )
+      errors.berth_id = ['errors.safety_constraints.berth_terminal_mismatch']
+    if (c.active_to && Date.parse(c.active_to) <= Date.parse(c.active_from))
+      errors.active_to = ['errors.safety_constraints.period_invalid']
+    if (!Object.keys(errors).length && overlaps(c))
+      errors.active_from = ['errors.safety_constraints.overlap']
+    return errors
+  }
+
+  return [
+    http.get(`${API}/constraint-types`, () => {
+      const refused = signedIn()
+      if (refused) return refused
+      const now = Date.now()
+      return page(
+        db.constraintTypes.map((t) => ({
+          ...t,
+          has_active_port_wide: db.safetyConstraints.some(
+            (c) =>
+              c.constraint_type_id === t.id &&
+              SCOPE.every((k) => c[k] == null) &&
+              stateOf(c, now) === 'ACTIVE',
+          ),
+        })),
+      )
+    }),
+    http.get(`${API}/imdg-classes`, () => signedIn() ?? page(seedImdgClasses())),
+    http.get(`${API}/equipment-categories`, () => signedIn() ?? page(seedEquipmentCategories())),
+
+    http.get(`${API}/safety-constraints`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      const pageNo = Number(query.get('page') ?? 1)
+      const perPage = Number(query.get('per_page') ?? 25)
+      let rows = db.safetyConstraints.map(out)
+      if (query.get('state')) rows = rows.filter((c) => c.state === query.get('state'))
+      for (const key of ['constraint_type_id', 'terminal_id', 'berth_id'])
+        if (query.get(key)) rows = rows.filter((c) => c[key] === Number(query.get(key)))
+      rows.sort(
+        (a, b) =>
+          a.constraint_type_id - b.constraint_type_id || a.active_from.localeCompare(b.active_from),
+      )
+      return HttpResponse.json({
+        data: rows.slice((pageNo - 1) * perPage, pageNo * perPage),
+        meta: { page: pageNo, per_page: perPage, total: rows.length },
+      })
+    }),
+
+    http.post(`${API}/safety-constraints`, async ({ request }) => {
+      const refused = officer()
+      if (refused) return refused
+      const body = await request.json()
+      const errors = {}
+      if (!body.constraint_type_id) errors.constraint_type_id = ['validation.required']
+      if (body.value == null) errors.value = ['validation.required']
+      if (!body.active_from) errors.active_from = ['validation.required']
+      if (Object.keys(errors).length) return invalid(errors)
+      const record = {
+        id: Math.max(0, ...db.safetyConstraints.map((c) => c.id)) + 1,
+        constraint_type_id: body.constraint_type_id,
+        terminal_id: body.terminal_id ?? null,
+        berth_id: body.berth_id ?? null,
+        vessel_type_id: body.vessel_type_id ?? null,
+        imdg_class: body.imdg_class ?? null,
+        equipment_category_id: body.equipment_category_id ?? null,
+        value: body.value,
+        active_from: body.active_from,
+        active_to: body.active_to ?? null,
+        created_by: currentUser().id,
+        version: '',
+      }
+      record.version = `s${record.id}-1`
+      const found = checks(record)
+      if (Object.keys(found).length) return invalid(found)
+      db.safetyConstraints.push(record)
+      return HttpResponse.json(out(record), { status: 201 })
+    }),
+
+    http.put(`${API}/safety-constraints/:id`, async ({ request, params }) => {
+      const refused = officer()
+      if (refused) return refused
+      const record = find(params)
+      if (!record) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== record.version)
+        return problem(409, 'VERSION_CONFLICT', {
+          current: { id: record.id, version: record.version },
+        })
+      const state = stateOf(record)
+      if (state === 'EXPIRED')
+        return problem(409, 'CONFLICT', { message_key: 'errors.safety_constraints.closed' })
+      const { version, ...changes } = body
+      void version
+      if (state === 'ACTIVE' && Object.keys(changes).some((k) => k !== 'active_to'))
+        return invalid({ value: ['errors.safety_constraints.active_fields_only'] })
+      if (state === 'ACTIVE' && changes.active_to && Date.parse(changes.active_to) < Date.now())
+        return invalid({ active_to: ['errors.safety_constraints.end_in_past'] })
+      const next = { ...record, ...changes }
+      const found = checks(next)
+      if (Object.keys(found).length) return invalid(found)
+      Object.assign(record, changes)
+      bump(record)
+      return HttpResponse.json(out(record))
+    }),
+
+    http.post(`${API}/safety-constraints/:id/close`, async ({ request, params }) => {
+      const refused = officer()
+      if (refused) return refused
+      const record = find(params)
+      if (!record) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== record.version)
+        return problem(409, 'VERSION_CONFLICT', {
+          current: { id: record.id, version: record.version },
+        })
+      const state = stateOf(record)
+      if (state !== 'ACTIVE')
+        return problem(409, 'CONFLICT', {
+          message_key: `errors.safety_constraints.${state === 'EXPIRED' ? 'closed' : 'not_in_force'}`,
+        })
+      const end = body.active_to ? Date.parse(body.active_to) : Date.now()
+      if (end < Date.now() - 1000)
+        return invalid({ active_to: ['errors.safety_constraints.end_in_past'] })
+      if (record.active_to && end > Date.parse(record.active_to))
+        return invalid({ active_to: ['errors.safety_constraints.close_extends'] })
+      record.active_to = new Date(end).toISOString()
+      bump(record)
+      return HttpResponse.json(out(record))
+    }),
+
+    http.get(`${API}/tide-constituent-sets`, () => signedIn() ?? page(db.tideSets)),
+    http.post(`${API}/tide-constituent-sets/:id/activate`, ({ params }) => {
+      const refused = officer()
+      if (refused) return refused
+      const set = db.tideSets.find((s) => s.id === Number(params.id))
+      if (!set) return problem(404, 'NOT_FOUND')
+      const datums = [
+        ...db.berths.map((b) => b.depth_datum),
+        ...db.channels.map((c) => c.depth_datum),
+      ]
+      if (datums.some((d) => d && d !== set.datum_reference))
+        return invalid({ datum_reference: ['errors.tide_sets.datum_mismatch'] })
+      if (!set.constituents_count) return invalid({ id: ['errors.tide_sets.empty'] })
+      for (const other of db.tideSets) other.is_active = other.id === set.id
+      return HttpResponse.json(set)
     }),
   ]
 }
