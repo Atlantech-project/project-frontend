@@ -1,5 +1,6 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, provide, reactive, ref, watch } from 'vue'
+import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlIcon from '@/components/AtlIcon.vue'
@@ -22,11 +23,11 @@ import {
   auditLogs,
   auditParams,
 } from './audit'
+import { listAllUsers } from '@/features/users/users'
 import { useAuditLabels } from './useAuditLabels'
 
 const i18n = useI18n()
 const { t } = i18n
-const labels = useAuditLabels()
 
 const filters = reactive({ q: '', entityType: '', action: '', range: DEFAULT_RANGE })
 const page = ref(1)
@@ -54,6 +55,21 @@ const { items, meta, isPending, isError, error, isFetching, refetch } = useResou
   auditLogs,
   params,
 )
+
+// Audit rows name a user only by id; when the page shows user rows, load the users once
+// so the entity reads "User · Ahmed Ali" instead of "User #4".
+const hasUserRows = computed(() => items.value.some((row) => row.entity_type === 'users'))
+const { data: userRows } = useQuery({
+  queryKey: ['users', 'list', 'all', 'audit-names'],
+  queryFn: () => listAllUsers({}),
+  enabled: hasUserRows,
+  staleTime: 5 * 60_000,
+})
+const names = computed(
+  () => new Map((userRows.value ?? []).map((user) => [`users:${user.id}`, user.name])),
+)
+provide('auditNames', names)
+const labels = useAuditLabels({ names })
 
 const total = computed(() => meta.value?.total ?? 0)
 const lastPage = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
@@ -193,8 +209,12 @@ const selectClass = [...inputClasses(), 'appearance-none pe-8']
                   <td class="px-4 type-strong-s whitespace-nowrap text-fg">
                     {{ labels.time(entry.occurred_at) }}
                   </td>
-                  <td class="px-4 type-body-s text-fg">{{ labels.actor(entry) }}</td>
-                  <td class="px-4 type-body-s text-fg">{{ labels.entity(entry) }}</td>
+                  <td class="px-4 type-body-s whitespace-nowrap text-fg">
+                    <bdi>{{ labels.actor(entry) }}</bdi>
+                  </td>
+                  <td class="px-4 type-body-s whitespace-nowrap text-fg">
+                    <bdi>{{ labels.entity(entry) }}</bdi>
+                  </td>
                   <td
                     class="px-4 type-body-s whitespace-nowrap"
                     :class="
@@ -203,7 +223,7 @@ const selectClass = [...inputClasses(), 'appearance-none pe-8']
                   >
                     {{ labels.action(entry.action) }}
                   </td>
-                  <td class="max-w-[280px] truncate px-4 type-body-s text-fg">
+                  <td class="max-w-[280px] truncate px-4 type-body-s text-fg" dir="auto">
                     {{ labels.summary(entry) }}
                   </td>
                   <td class="px-4">

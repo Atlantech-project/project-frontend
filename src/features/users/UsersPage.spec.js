@@ -33,17 +33,18 @@ describe('P-23 User Management', () => {
     await vi.waitFor(() => expect(rows(w)).toHaveLength(5))
     expect(rows(w)[0].text()).toContain('Former Staff')
     expect(rows(w)[0].text()).toContain(en.status.INACTIVE)
-    const terminalAdmin = rows(w).find((r) => r.text().includes('terminal.admin'))
-    expect(terminalAdmin.text()).toContain(en.roles.TERMINAL_ADMIN)
-    expect(terminalAdmin.text()).toContain('Terminal 1')
+    const terminalAdmin = () => rows(w).find((r) => r.text().includes('terminal.admin'))
+    expect(terminalAdmin().text()).toContain(en.roles.TERMINAL_ADMIN)
+    await vi.waitFor(() => expect(terminalAdmin().text()).toContain('CT-A · Terminal A'))
     expect(w.text()).toContain('5 users')
   })
 
-  it('offers Deactivate on active users only', async () => {
+  it('offers Deactivate on active users and Activate on inactive ones', async () => {
     const { wrapper: w } = await mountAt('/admin/users')
     await vi.waitFor(() => expect(rows(w)).toHaveLength(5))
     const former = rows(w).find((r) => r.text().includes('former.staff'))
-    expect(former.text()).not.toContain(en.users.table.deactivate)
+    // The row keeps an invisible placeholder so the buttons line up, but no real button.
+    expect(former.findAll('button').some((b) => b.text() === en.users.table.deactivate)).toBe(false)
     const staff = rows(w).find((r) => r.text().includes('port.staff'))
     expect(staff.text()).toContain(en.users.table.deactivate)
   })

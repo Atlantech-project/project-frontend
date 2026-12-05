@@ -75,3 +75,12 @@ export function humanize(name) {
   const words = String(name).replaceAll('_', ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
+
+// The name a row's own data gives its record, if any (a created user, a renamed berth).
+export function recordName(entry) {
+  for (const state of [entry.after_state, entry.before_state]) {
+    const name = state?.name ?? state?.code ?? state?.username
+    if (typeof name === 'string' && name) return name
+  }
+  return ''
+}

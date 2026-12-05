@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { keepPreviousData, useQuery } from '@tanstack/vue-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlIcon from '@/components/AtlIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
@@ -16,6 +16,7 @@ import { inputClasses } from '@/components/ui/inputClasses'
 import { errorMessage } from '@/api/errors'
 import { resourceKeys, useResourceList } from '@/composables/useResource'
 import DeactivateUserDialog from './DeactivateUserDialog.vue'
+import { useTerminalOptions } from '@/features/terminals/useTerminalOptions'
 import { useDeactivate } from './useDeactivate'
 import { useUserLabels } from './useUserLabels'
 import {
@@ -23,6 +24,7 @@ import {
   PAGE_SIZE,
   STATUS_FILTERS,
   listAllUsers,
+  userActions,
   userParams,
   users,
   withRole,
@@ -30,7 +32,8 @@ import {
 
 const i18n = useI18n()
 const { t } = i18n
-const labels = useUserLabels()
+const { byId: terminalsById } = useTerminalOptions()
+const labels = useUserLabels({ terminals: terminalsById })
 
 const filters = reactive({ q: '', status: '', role: '' })
 const page = ref(1)
@@ -86,9 +89,26 @@ const lastRow = computed(() => firstRow.value + items.value.length - (items.valu
 
 const deactivate = useDeactivate()
 
+// Inactive rows get Activate in the same place, so every row has two buttons.
+const queryClient = useQueryClient()
+const activating = ref(null)
+const activateError = ref(null)
+async function activate(user) {
+  activating.value = user.id
+  activateError.value = null
+  try {
+    await userActions.activate(user.id, user.version)
+  } catch (err) {
+    activateError.value = err
+  } finally {
+    activating.value = null
+    queryClient.invalidateQueries({ queryKey: resourceKeys(users.path).all })
+  }
+}
+
 const selectClass = [...inputClasses(), 'appearance-none pe-8']
 const rowButton =
-  'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none'
+  'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-50'
 </script>
 
 <!-- P-23 User Management (FE-045), Figma "P-23 / User Management / Normal": the port's user
@@ -107,8 +127,8 @@ const rowButton =
       </RouterLink>
     </div>
 
-    <AtlAlert v-if="deactivate.error.value" tone="danger" live="assertive">
-      {{ errorMessage(deactivate.error.value, i18n) }}
+    <AtlAlert v-if="deactivate.error.value || activateError" tone="danger" live="assertive">
+      {{ errorMessage(deactivate.error.value || activateError, i18n) }}
     </AtlAlert>
 
     <form class="flex flex-wrap items-start gap-3" role="search" @submit.prevent>
@@ -211,8 +231,8 @@ const rowButton =
                 <td class="px-4 type-strong-s text-fg">{{ user.name }}</td>
                 <td class="px-4 type-body-s text-fg">{{ user.username }}</td>
                 <td class="px-4 type-body-s text-fg">{{ labels.role(user.active_role?.role) }}</td>
-                <td class="px-4 type-body-s text-fg">
-                  {{ labels.terminal(user.active_role?.terminal_id) }}
+                <td class="px-4 type-body-s whitespace-nowrap text-fg">
+                  <bdi>{{ labels.terminal(user.active_role?.terminal_id) }}</bdi>
                 </td>
                 <td class="px-4"><AtlStatusBadge :value="labels.status(user)" /></td>
                 <td class="px-4">
@@ -232,6 +252,16 @@ const rowButton =
                     >
                       <AppIcon name="ban" />
                       {{ t('users.table.deactivate') }}
+                    </button>
+                    <button
+                      v-else
+                      type="button"
+                      :class="rowButton"
+                      :disabled="activating === user.id"
+                      @click="activate(user)"
+                    >
+                      <AppIcon name="check" />
+                      {{ t('users.table.activate') }}
                     </button>
                   </div>
                 </td>

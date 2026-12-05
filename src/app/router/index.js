@@ -190,7 +190,7 @@ export const routes = [
   {
     path: '/access-denied',
     name: 'access-denied',
-    meta: { ownHeader: true, pageId: 'P-20' },
+    meta: { pageId: 'P-20' },
     component: () => import('@/features/auth/AccessDeniedPage.vue'),
   },
   {

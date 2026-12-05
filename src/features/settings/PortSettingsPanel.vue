@@ -202,9 +202,13 @@ const textClass = (s) => inputClasses({ invalid: !!errors.value[s.setting_key] }
         class="grid grid-cols-1 gap-3 border-t border-edge bg-card px-4 py-4 md:grid-cols-[minmax(0,1fr)_320px]"
       >
         <div class="flex flex-col gap-1">
-          <label :for="inputId(setting)" class="type-strong-s text-fg">{{ label(setting) }}</label>
+          <label
+            :for="inputId(setting)"
+            class="type-strong-s text-fg"
+            :title="setting.setting_key"
+            >{{ label(setting) }}</label
+          >
           <p class="type-body-s text-fg-muted">{{ description(setting) }}</p>
-          <p class="type-mono text-xs text-fg-muted">{{ setting.setting_key }}</p>
         </div>
         <div class="flex flex-col gap-1">
           <label

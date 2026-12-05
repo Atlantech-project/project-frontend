@@ -708,6 +708,50 @@
       "before": "Before",
       "after": "After",
       "none": "This entry has no field changes."
+    },
+    "fields": {
+      "name": "Name",
+      "username": "Username",
+      "status": "Status",
+      "role": "Role",
+      "active_role": "Role",
+      "terminal_ids": "Terminals",
+      "terminal_id": "Terminal",
+      "must_change_password": "Must change password",
+      "is_active": "Active",
+      "password": "Password",
+      "code": "Code",
+      "water_depth": "Water depth",
+      "depth_datum": "Depth datum",
+      "length": "Length",
+      "max_vessel_loa": "Max LOA",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "value": "Value",
+      "starts_at": "Starts",
+      "ends_at": "Ends",
+      "start_time": "Start time",
+      "end_time": "End time",
+      "active_from": "Active from",
+      "active_to": "Active to",
+      "rank": "Rank",
+      "revoked_at": "Revoked at",
+      "timezone": "Time zone",
+      "governorate": "Governorate"
+    },
+    "values": {
+      "true": "Yes",
+      "false": "No"
+    },
+    "reasons": {
+      "invalid_credentials": "Wrong username or password",
+      "account_disabled": "Account is deactivated",
+      "password_change_required": "Password change required first",
+      "too_many_attempts": "Too many attempts",
+      "forbidden": "No permission for this action",
+      "unauthenticated": "Not signed in",
+      "device_revoked": "Device access was revoked",
+      "license_read_only": "Licence is read-only"
     }
   },
   "users": {
@@ -743,6 +787,7 @@
       "shown": "Showing {from}–{to} of {total}",
       "open": "Open Details",
       "deactivate": "Deactivate",
+      "activate": "Activate",
       "page": "Page {page} of {pages}",
       "previous": "Previous",
       "next": "Next"
@@ -791,7 +836,8 @@
       "rolePlaceholder": "Select one role",
       "roleHint": "Assign exactly one project role.",
       "terminal": "Terminal Scope",
-      "terminalHint": "Terminal number. Required for this terminal-restricted role.",
+      "terminalHint": "The terminal this role works in.",
+      "terminalPlaceholder": "Choose a terminal",
       "terminalAppears": "Terminal Scope appears when a terminal-restricted role is selected.",
       "save": "Save",
       "cancel": "Cancel",
@@ -980,7 +1026,9 @@
       "status": "Status",
       "actions": "Actions",
       "edit": "Edit",
-      "editRow": "Edit {name}"
+      "editRow": "Edit {name}",
+      "activateRow": "Activate {name}",
+      "deactivateRow": "Deactivate {name}"
     },
     "empty": {
       "title": "No terminals yet",
@@ -1015,6 +1063,12 @@
       "code": "Code",
       "name": "Name",
       "status": "Status"
+    },
+    "status": {
+      "activated": "Terminal {code} is active again.",
+      "deactivated": "Terminal {code} was deactivated.",
+      "confirmTitle": "Deactivate terminal {code}?",
+      "confirmBody": "{name} will be marked inactive. Its berths and data stay as they are, and you can activate it again at any time."
     }
   },
   "berths": {
@@ -1046,7 +1100,6 @@
       "depth": "Water depth (m)",
       "loa": "Max LOA (m)",
       "status": "Status",
-      "location": "Location",
       "actions": "Actions",
       "edit": "Edit",
       "editRow": "Edit berth {code}",

@@ -1,7 +1,9 @@
+import { toValue } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 // Readable text for users: role names, terminal and the "role · terminal" line.
-export function useUserLabels() {
+// `terminals` (optional) maps a terminal id to its record, so it shows by code and name.
+export function useUserLabels({ terminals } = {}) {
   const { t, te, locale } = useI18n()
 
   const role = (code) => {
@@ -9,8 +11,12 @@ export function useUserLabels() {
     return te(`roles.${code}`) ? t(`roles.${code}`) : code
   }
 
-  // No terminals API yet (decided 2026-11-23), so a terminal shows by its number.
-  const terminal = (id) => (id == null ? '—' : t('users.terminalNumber', { id }))
+  // "CT-A · Terminal A"; until the terminals are loaded, "Terminal 1".
+  function terminal(id) {
+    if (id == null) return '—'
+    const record = toValue(terminals)?.get(id)
+    return record ? `${record.code} · ${record.name}` : t('users.terminalNumber', { id })
+  }
 
   const roleLine = (user) => {
     const active = user?.active_role

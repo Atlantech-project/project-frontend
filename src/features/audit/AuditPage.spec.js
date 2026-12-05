@@ -42,7 +42,7 @@ describe('P-29 Port Audit & Change History', () => {
     const w = mountPage()
     await vi.waitFor(() => expect(rows(w)).toHaveLength(25))
     expect(rows(w)[0].text()).toContain('Port General Manager')
-    expect(rows(w)[0].text()).toContain('User #1')
+    expect(rows(w)[0].text()).toContain('User · Port General Manager')
     expect(rows(w)[0].text()).toContain(en.audit.actions.CREATE)
     expect(w.text()).toContain('1–25 of 45 changes')
   })
@@ -67,7 +67,7 @@ describe('P-29 Port Audit & Change History', () => {
     await vi.waitFor(() => expect(rows(w)).toHaveLength(25))
     await w.find('#audit-entity').setValue('berths')
     await vi.waitFor(() => expect(w.text()).toContain('of 22 changes'))
-    expect(rows(w).every((row) => row.text().includes('Berth #'))).toBe(true)
+    expect(rows(w).every((row) => row.text().includes('Berth'))).toBe(true)
   })
 
   it('offers to clear the filters when nothing matches', async () => {
