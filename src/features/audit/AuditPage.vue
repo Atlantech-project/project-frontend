@@ -184,7 +184,7 @@ const selectClass = [...inputClasses(), 'appearance-none pe-8']
         </div>
         <template v-else>
           <div class="overflow-x-auto" :class="{ 'opacity-60': isFetching }">
-            <table class="w-full min-w-[900px] text-start">
+            <table class="w-full min-w-[860px] text-start">
               <thead class="border-y border-edge bg-subtle">
                 <tr class="h-11">
                   <th
@@ -213,7 +213,7 @@ const selectClass = [...inputClasses(), 'appearance-none pe-8']
                     <bdi>{{ labels.actor(entry) }}</bdi>
                   </td>
                   <td
-                    class="max-w-[220px] truncate px-4 type-body-s text-fg"
+                    class="max-w-[200px] truncate px-4 type-body-s text-fg"
                     :title="labels.entity(entry)"
                   >
                     <bdi>{{ labels.entity(entry) }}</bdi>
@@ -227,7 +227,7 @@ const selectClass = [...inputClasses(), 'appearance-none pe-8']
                     {{ labels.action(entry.action) }}
                   </td>
                   <td
-                    class="max-w-[240px] truncate px-4 type-body-s text-fg"
+                    class="max-w-[200px] truncate px-4 type-body-s text-fg"
                     dir="auto"
                     :title="labels.summary(entry)"
                   >
