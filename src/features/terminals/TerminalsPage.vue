@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlIcon from '@/components/AtlIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
@@ -9,12 +10,13 @@ import AtlErrorState from '@/components/states/AtlErrorState.vue'
 import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
 import AtlAlert from '@/components/ui/AtlAlert.vue'
 import AtlButton from '@/components/ui/AtlButton.vue'
+import AtlDialog from '@/components/ui/AtlDialog.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
 import { inputClasses } from '@/components/ui/inputClasses'
 import { errorMessage } from '@/api/errors'
-import { useResourceList } from '@/composables/useResource'
+import { invalidateResource, useResourceList } from '@/composables/useResource'
 import { STATUS_FILTERS, TYPE_FILTERS, terminalParams, terminals } from './terminals'
 
 const i18n = useI18n()
@@ -46,9 +48,49 @@ const { items, meta, isPending, isError, error, isFetching, refetch } = useResou
 )
 const total = computed(() => meta.value?.total ?? items.value.length)
 
+// Activate / Deactivate from the list, like Users and Berths. Activate runs at once;
+// Deactivate asks first.
+const queryClient = useQueryClient()
+const confirming = ref(null)
+const working = ref(null)
+const statusError = ref('')
+const notice = ref('')
+
+async function setActive(terminal, active) {
+  working.value = terminal.id
+  statusError.value = ''
+  notice.value = ''
+  try {
+    await terminals.setActive(terminal.id, active, terminal.version)
+    confirming.value = null
+    notice.value = t(active ? 'terminals.status.activated' : 'terminals.status.deactivated', {
+      code: terminal.code,
+    })
+    await invalidateResource(queryClient, terminals.path)
+  } catch (err) {
+    statusError.value = errorMessage(err, i18n)
+  } finally {
+    working.value = null
+  }
+}
+function act(terminal) {
+  if (terminal.is_active) {
+    statusError.value = ''
+    confirming.value = terminal
+  } else {
+    setActive(terminal, true)
+  }
+}
+const dialogOpen = computed({
+  get: () => !!confirming.value,
+  set: (open) => {
+    if (!open) confirming.value = null
+  },
+})
+
 const selectClass = [...inputClasses(), 'appearance-none pe-8']
 const rowButton =
-  'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none'
+  'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-50'
 </script>
 
 <!-- P-27 Terminal Management (FE-048), Figma "P-27 / Terminal Management": the port's terminals
@@ -67,7 +109,11 @@ const rowButton =
       </RouterLink>
     </div>
 
-    <AtlAlert v-if="savedCode" tone="success">
+    <AtlAlert v-if="statusError && !confirming" tone="danger" live="assertive">
+      {{ statusError }}
+    </AtlAlert>
+    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
+    <AtlAlert v-else-if="savedCode" tone="success">
       {{ t('terminals.saved', { code: savedCode }) }}
     </AtlAlert>
 
@@ -176,19 +222,65 @@ const rowButton =
                 <AtlStatusBadge :value="terminal.is_active ? 'ACTIVE' : 'INACTIVE'" />
               </td>
               <td class="px-4">
-                <RouterLink
-                  :to="{ name: 'terminal-edit', params: { id: terminal.id } }"
-                  :class="rowButton"
-                  :aria-label="t('terminals.table.editRow', { name: terminal.name })"
-                >
-                  <AppIcon name="pencil" />
-                  {{ t('terminals.table.edit') }}
-                </RouterLink>
+                <div class="flex items-center gap-2">
+                  <RouterLink
+                    :to="{ name: 'terminal-edit', params: { id: terminal.id } }"
+                    :class="rowButton"
+                    :aria-label="t('terminals.table.editRow', { name: terminal.name })"
+                  >
+                    <AppIcon name="pencil" />
+                    {{ t('terminals.table.edit') }}
+                  </RouterLink>
+                  <button
+                    type="button"
+                    :class="rowButton"
+                    :disabled="working === terminal.id"
+                    :aria-label="
+                      t(
+                        terminal.is_active
+                          ? 'terminals.table.deactivateRow'
+                          : 'terminals.table.activateRow',
+                        { name: terminal.name },
+                      )
+                    "
+                    @click="act(terminal)"
+                  >
+                    <AppIcon :name="terminal.is_active ? 'ban' : 'check'" />
+                    {{
+                      t(
+                        terminal.is_active
+                          ? 'terminals.form.deactivate'
+                          : 'terminals.form.activate',
+                      )
+                    }}
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
+
+    <AtlDialog
+      v-model:visible="dialogOpen"
+      :title="t('terminals.status.confirmTitle', { code: confirming?.code ?? '' })"
+    >
+      <p class="type-body-m text-fg">
+        {{ t('terminals.status.confirmBody', { name: confirming?.name ?? '' }) }}
+      </p>
+      <AtlAlert v-if="statusError" tone="danger" live="assertive">{{ statusError }}</AtlAlert>
+      <template #footer>
+        <AtlButton
+          variant="secondary"
+          :label="t('terminals.form.cancel')"
+          @click="confirming = null"
+        />
+        <AtlButton :loading="working != null" @click="setActive(confirming, false)">
+          <AppIcon name="ban" />
+          {{ t('terminals.form.deactivate') }}
+        </AtlButton>
+      </template>
+    </AtlDialog>
   </div>
 </template>

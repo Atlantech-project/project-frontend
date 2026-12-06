@@ -31,6 +31,7 @@ import {
   timeZones,
   waypointsBody,
 } from './portProfile'
+import { governorateName } from './governorates'
 
 const i18n = useI18n()
 const { t } = i18n
@@ -286,7 +287,7 @@ const tabClass = (active) => [
             {{
               t('portProfile.profile.codes', {
                 port: profile.port_code ?? '—',
-                governorate: profile.governorate_code,
+                governorate: governorateName(profile.governorate_code, i18n.locale.value),
               })
             }}
           </p>

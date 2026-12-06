@@ -42,7 +42,7 @@
     "safetyConstraints": "قيود السلامة",
     "users": "المستخدمون",
     "devices": "الأجهزة المسجلة",
-    "portProfile": "ملف الميناء والممر الملاحي",
+    "portProfile": "ملف الميناء",
     "terminals": "المحطات",
     "berths": "الأرصفة",
     "audit": "سجل التدقيق",
@@ -708,6 +708,50 @@
       "before": "قبل",
       "after": "بعد",
       "none": "لا توجد تغييرات حقول في هذا السجل."
+    },
+    "fields": {
+      "name": "الاسم",
+      "username": "اسم المستخدم",
+      "status": "الحالة",
+      "role": "الدور",
+      "active_role": "الدور",
+      "terminal_ids": "المحطات",
+      "terminal_id": "المحطة",
+      "must_change_password": "يجب تغيير كلمة المرور",
+      "is_active": "نشط",
+      "password": "كلمة المرور",
+      "code": "الرمز",
+      "water_depth": "عمق المياه",
+      "depth_datum": "مرجع العمق",
+      "length": "الطول",
+      "max_vessel_loa": "أقصى طول للسفينة",
+      "latitude": "خط العرض",
+      "longitude": "خط الطول",
+      "value": "القيمة",
+      "starts_at": "البداية",
+      "ends_at": "النهاية",
+      "start_time": "وقت البداية",
+      "end_time": "وقت النهاية",
+      "active_from": "ساري من",
+      "active_to": "ساري حتى",
+      "rank": "الرتبة",
+      "revoked_at": "وقت الإلغاء",
+      "timezone": "المنطقة الزمنية",
+      "governorate": "المحافظة"
+    },
+    "values": {
+      "true": "نعم",
+      "false": "لا"
+    },
+    "reasons": {
+      "invalid_credentials": "اسم المستخدم أو كلمة المرور غير صحيحة",
+      "account_disabled": "الحساب موقوف",
+      "password_change_required": "يجب تغيير كلمة المرور أولاً",
+      "too_many_attempts": "محاولات كثيرة جداً",
+      "forbidden": "لا توجد صلاحية لهذا الإجراء",
+      "unauthenticated": "لم يتم تسجيل الدخول",
+      "device_revoked": "تم إلغاء وصول الجهاز",
+      "license_read_only": "الترخيص للقراءة فقط"
     }
   },
   "users": {
@@ -743,6 +787,7 @@
       "shown": "عرض {from}–{to} من {total}",
       "open": "فتح التفاصيل",
       "deactivate": "إيقاف",
+      "activate": "تفعيل",
       "page": "صفحة {page} من {pages}",
       "previous": "السابق",
       "next": "التالي"
@@ -791,7 +836,8 @@
       "rolePlaceholder": "اختر دورًا واحدًا",
       "roleHint": "دور واحد فقط لكل مستخدم.",
       "terminal": "نطاق المحطة",
-      "terminalHint": "رقم المحطة. مطلوب لهذا الدور المرتبط بمحطة.",
+      "terminalHint": "المحطة التي يعمل بها هذا الدور.",
+      "terminalPlaceholder": "اختر المحطة",
       "terminalAppears": "يظهر نطاق المحطة عند اختيار دور مرتبط بمحطة.",
       "save": "حفظ",
       "cancel": "إلغاء",
@@ -980,7 +1026,9 @@
       "status": "الحالة",
       "actions": "الإجراءات",
       "edit": "تعديل",
-      "editRow": "تعديل {name}"
+      "editRow": "تعديل {name}",
+      "activateRow": "تفعيل {name}",
+      "deactivateRow": "إيقاف {name}"
     },
     "empty": {
       "title": "لا توجد محطات بعد",
@@ -1015,6 +1063,12 @@
       "code": "الكود",
       "name": "الاسم",
       "status": "الحالة"
+    },
+    "status": {
+      "activated": "تم تفعيل المحطة {code} مرة أخرى.",
+      "deactivated": "تم إيقاف المحطة {code}.",
+      "confirmTitle": "إيقاف المحطة {code}؟",
+      "confirmBody": "سيتم تعليم {name} كغير نشطة. تبقى أرصفتها وبياناتها كما هي، ويمكنك تفعيلها مرة أخرى في أي وقت."
     }
   },
   "berths": {
@@ -1046,7 +1100,6 @@
       "depth": "عمق المياه (م)",
       "loa": "أقصى طول للسفينة (م)",
       "status": "الحالة",
-      "location": "الموقع",
       "actions": "الإجراءات",
       "edit": "تعديل",
       "editRow": "تعديل الرصيف {code}",

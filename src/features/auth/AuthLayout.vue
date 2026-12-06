@@ -24,7 +24,9 @@ const portName = usePortName()
      with the logo, title, current port and the deployment note. The page content goes in the
      default slot and receives `portName`. -->
 <template>
-  <main class="relative grid min-h-screen place-items-center overflow-hidden bg-inverse px-4 py-10">
+  <main
+    class="relative grid min-h-screen place-items-center overflow-x-hidden bg-inverse px-4 py-6 sm:py-10"
+  >
     <img
       :src="background"
       alt=""
@@ -43,11 +45,11 @@ const portName = usePortName()
     </button>
 
     <section
-      class="relative flex w-full max-w-[480px] flex-col gap-5 rounded-card border border-edge bg-card p-8 shadow-[0_16px_48px_0_rgb(0_0_0/0.28)]"
+      class="relative flex w-full max-w-[480px] flex-col gap-4 rounded-card border border-edge bg-card p-7 shadow-[0_16px_48px_0_rgb(0_0_0/0.28)]"
       aria-labelledby="auth-title"
     >
       <header class="flex flex-col items-center gap-2 text-center">
-        <AtlantechLogo :height="103" :card-on-dark="false" />
+        <AtlantechLogo :height="80" :card-on-dark="false" />
         <h1 id="auth-title" class="type-h1 text-fg">{{ title }}</h1>
         <p v-if="subtitle" class="type-body-m text-fg-muted">{{ subtitle }}</p>
         <div v-if="portName" class="flex w-full flex-col gap-0.5 bg-subtle px-3 py-2.5 text-start">

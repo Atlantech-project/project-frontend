@@ -21,6 +21,7 @@ import { useSessionStore } from '@/stores/session'
 import DevicesCard from '@/features/devices/DevicesCard.vue'
 import DeactivateUserDialog from './DeactivateUserDialog.vue'
 import { useDeactivate } from './useDeactivate'
+import { useTerminalOptions } from '@/features/terminals/useTerminalOptions'
 import { useUserLabels } from './useUserLabels'
 import {
   ASSIGNABLE_ROLES,
@@ -34,7 +35,8 @@ import {
 
 const i18n = useI18n()
 const { t } = i18n
-const labels = useUserLabels()
+const { options: terminalOptions, byId: terminalsById } = useTerminalOptions()
+const labels = useUserLabels({ terminals: terminalsById })
 const route = useRoute()
 const router = useRouter()
 const queryClient = useQueryClient()
@@ -76,15 +78,6 @@ watch(
   () => user.value?.id,
   () => fill(user.value),
   { immediate: true },
-)
-
-// Terminal Scope takes digits only; the browser's number spinner is left out on purpose.
-watch(
-  () => form.terminalId,
-  (value) => {
-    const digits = String(value).replace(/\D/g, '')
-    if (digits !== value) form.terminalId = digits
-  },
 )
 
 const isSelf = computed(() => !!user.value && user.value.id === session.user?.id)
@@ -358,16 +351,40 @@ const selectClass = (field) => [
               </AtlField>
 
               <div v-if="needsTerminal(form.role)" class="md:col-span-2">
-                <AtlInput
+                <AtlField
                   id="user-terminal"
-                  v-model="form.terminalId"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  maxlength="9"
                   :label="`${t('users.form.terminal')} *`"
                   :hint="t('users.form.terminalHint')"
                   :error="errors.terminal_id"
-                />
+                >
+                  <div class="relative">
+                    <select
+                      id="user-terminal"
+                      v-model="form.terminalId"
+                      :class="selectClass('terminal_id')"
+                      :aria-describedby="
+                        describedBy('user-terminal', {
+                          error: errors.terminal_id,
+                          hint: t('users.form.terminalHint'),
+                        })
+                      "
+                    >
+                      <option value="">{{ t('users.form.terminalPlaceholder') }}</option>
+                      <option
+                        v-for="terminal in terminalOptions"
+                        :key="terminal.id"
+                        :value="String(terminal.id)"
+                      >
+                        {{ terminal.code }} · {{ terminal.name }}
+                      </option>
+                    </select>
+                    <AtlIcon
+                      name="chevron"
+                      :size="16"
+                      class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
+                    />
+                  </div>
+                </AtlField>
               </div>
               <p v-else class="type-caption text-fg-muted md:col-span-2">
                 {{ t('users.form.terminalAppears') }}

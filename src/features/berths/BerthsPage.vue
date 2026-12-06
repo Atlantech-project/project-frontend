@@ -18,14 +18,7 @@ import { errorMessage, toApiError } from '@/api/errors'
 import { resourceKeys, useResourceList } from '@/composables/useResource'
 import BerthStatusDialog from './BerthStatusDialog.vue'
 import { useBerthStatus } from './useBerthStatus'
-import {
-  STATUS_FILTERS,
-  berthParams,
-  berths,
-  listTerminals,
-  location,
-  terminalNames,
-} from './berths'
+import { STATUS_FILTERS, berthParams, berths, listTerminals, terminalNames } from './berths'
 
 const i18n = useI18n()
 const { t } = i18n
@@ -200,7 +193,7 @@ const rowButton =
         </AtlEmptyState>
       </div>
       <div v-else class="overflow-x-auto" :class="{ 'opacity-60': isFetching }">
-        <table class="w-full min-w-[1040px] text-start">
+        <table class="w-full min-w-[880px] text-start">
           <thead class="border-y border-edge bg-subtle">
             <tr class="h-11">
               <th
@@ -211,12 +204,11 @@ const rowButton =
                   'depth',
                   'loa',
                   'status',
-                  'location',
                   'actions',
                 ]"
                 :key="column"
                 scope="col"
-                class="px-4 text-start type-strong-s text-fg"
+                class="px-4 text-start type-strong-s whitespace-nowrap text-fg"
               >
                 {{ t(`berths.table.${column}`) }}
               </th>
@@ -229,21 +221,21 @@ const rowButton =
               class="h-14 border-b border-edge last:border-0"
             >
               <td class="px-4">
-                <p class="type-mono text-fg">{{ berth.code }}</p>
-                <p v-if="berth.name" class="type-caption text-fg-muted">{{ berth.name }}</p>
+                <p class="type-mono whitespace-nowrap text-fg">{{ berth.code }}</p>
+                <p v-if="berth.name" class="type-caption whitespace-nowrap text-fg-muted">
+                  {{ berth.name }}
+                </p>
               </td>
               <td class="px-4 type-body-s text-fg">{{ terminalNames(berth) }}</td>
               <td class="px-4 type-body-s text-fg" dir="ltr">{{ berth.length }}</td>
-              <td class="px-4 type-body-s text-fg">
-                <span dir="ltr">{{ berth.water_depth }}</span>
-                <span class="text-fg-muted"> · {{ berth.depth_datum }}</span>
+              <td class="px-4 type-body-s whitespace-nowrap text-fg">
+                <bdi dir="ltr"
+                  >{{ berth.water_depth
+                  }}<span class="text-fg-muted"> · {{ berth.depth_datum }}</span></bdi
+                >
               </td>
               <td class="px-4 type-body-s text-fg" dir="ltr">{{ berth.max_vessel_loa }}</td>
               <td class="px-4"><AtlStatusBadge :value="berth.status" /></td>
-              <td class="px-4 type-body-s text-fg">
-                <span v-if="location(berth)" dir="ltr">{{ location(berth) }}</span>
-                <span v-else class="text-fg-muted">—</span>
-              </td>
               <td class="px-4">
                 <div class="flex items-center gap-2">
                   <RouterLink

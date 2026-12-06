@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { i18n, setLocale } from './index'
+import { i18n, setLocale, storedLocale } from './index'
 import en from './en.json'
 import ar from './ar.json'
 
@@ -20,5 +20,15 @@ describe('i18n', () => {
     expect(i18n.global.t('notFound.back')).toBe(ar.notFound.back)
     setLocale('en')
     expect(document.documentElement.dir).toBe('ltr')
+  })
+  it('remembers the language the visitor picks, but not the startup default', () => {
+    localStorage.clear()
+    setLocale('ar', { remember: false })
+    expect(storedLocale()).toBeNull()
+    setLocale('ar')
+    expect(storedLocale()).toBe('ar')
+    setLocale('en')
+    expect(storedLocale()).toBe('en')
+    localStorage.clear()
   })
 })
