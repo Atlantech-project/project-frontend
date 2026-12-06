@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
@@ -60,7 +61,7 @@ function fill(list) {
 watch(limits, (list, before) => list && !before && fill(list), { immediate: true })
 
 const errors = ref({})
-const notice = ref('')
+const toast = useToast()
 const formError = ref('')
 const readOnly = ref(false)
 const saving = ref(null)
@@ -68,7 +69,6 @@ const changed = (limit) => String(form.value[limit.pilot_rank] ?? '').trim() !==
 
 async function save(limit) {
   const rank = limit.pilot_rank
-  notice.value = ''
   formError.value = ''
   const key = limitError(form.value[rank])
   errors.value = key ? { [rank]: t(key) } : {}
@@ -87,7 +87,7 @@ async function save(limit) {
       (list ?? []).map((l) => (l.pilot_rank === rank ? record : l)),
     )
     form.value = { ...form.value, [rank]: text(record) }
-    notice.value = t('pilots.ranks.saved', { rank: t(`pilots.ranks.${rank}`) })
+    toast.success(t('pilots.ranks.saved', { rank: t(`pilots.ranks.${rank}`) }))
   } catch (err) {
     const problem = toApiError(err)
     if (problem.isConflict) conflict.value = true
@@ -126,7 +126,6 @@ async function reload() {
       {{ t('form.readOnly.body') }}
     </AtlAlert>
     <AtlAlert v-else-if="formError" tone="danger" live="assertive">{{ formError }}</AtlAlert>
-    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
 
     <AtlLoadingState v-if="isPending" />
     <AtlErrorState

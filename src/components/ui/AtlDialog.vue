@@ -19,6 +19,13 @@ const pt = {
   title: { class: 'type-h3 text-fg' },
   content: { class: 'flex flex-col gap-4 type-body-m text-fg' },
   footer: { class: 'flex justify-end gap-3' },
+  // Opens with a short fade and lift instead of appearing at once (none when motion is reduced).
+  transition: {
+    enterFromClass: 'opacity-0 scale-95',
+    enterActiveClass: 'transition duration-150 ease-out motion-reduce:transition-none',
+    leaveActiveClass: 'transition duration-100 ease-in motion-reduce:transition-none',
+    leaveToClass: 'opacity-0 scale-95',
+  },
 }
 </script>
 

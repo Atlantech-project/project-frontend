@@ -15,6 +15,7 @@ import { server } from '@/mocks/server'
 import { useSessionStore } from '@/stores/session'
 import { boundaryPoints, boundaryPolygon, moveRow } from '@/components/points/points'
 import { channelErrors, channelForm, profileErrors, profileForm } from './portProfile'
+import { toastText } from '@/mocks/toast'
 
 afterEach(() => (document.body.innerHTML = ''))
 
@@ -148,7 +149,7 @@ describe('P-26 Port Profile & Navigation Channel', () => {
       .at(-1)
     await button(waypoints, en.points.moveDown).trigger('click')
     await w.find('form').trigger('submit')
-    await vi.waitFor(() => expect(w.text()).toContain(en.portProfile.saved.title))
+    await vi.waitFor(() => expect(toastText()).toContain(en.portProfile.saved.title))
     expect(db.portProfile.name).toBe('Alexandria Main Port')
     expect(db.channels[0].width).toBe(240)
     expect(db.channels[0].waypoints.map((p) => p.label)).toEqual([
@@ -173,7 +174,7 @@ describe('P-26 Port Profile & Navigation Channel', () => {
     await w.find('#waypoints-0-latitude').setValue('31.3')
     await w.find('#waypoints-0-longitude').setValue('29.95')
     await w.find('form').trigger('submit')
-    await vi.waitFor(() => expect(w.text()).toContain(en.portProfile.saved.title))
+    await vi.waitFor(() => expect(toastText()).toContain(en.portProfile.saved.title))
     const added = db.channels.find((c) => c.name === 'East channel')
     expect(added).toMatchObject({ depth: 12, is_active: true })
     expect(added.waypoints).toEqual([

@@ -25,6 +25,8 @@ import {
   pilotParams,
   rangeError,
 } from './pilots'
+import { choose, hasOption, selectValue } from '@/mocks/select'
+import { toastText } from '@/mocks/toast'
 
 afterEach(() => (document.body.innerHTML = ''))
 
@@ -142,7 +144,7 @@ describe('P-43 Pilot Roster', () => {
     expect(w.text()).toContain('4 pilots')
     expect(w.text()).toContain(en.pilots.ranks.FIRST)
     await vi.waitFor(() => expect(w.text()).toContain('Morning · 06:00–14:00'))
-    await w.find('#pilots-rank').setValue('SECOND')
+    await choose(w, '#pilots-rank', 'SECOND')
     await vi.waitFor(() => expect(w.text()).not.toContain('Mahmoud Farid'))
     expect(w.text()).toContain('Sara Amin')
   })
@@ -154,7 +156,7 @@ describe('P-43 Pilot Roster', () => {
     await vi.waitFor(() => expect(document.querySelector('#pilot-name')).toBeTruthy())
     set('#pilot-name', 'Omar Hany')
     set('#pilot-username', 'o.hany')
-    set('#pilot-rank', 'THIRD')
+    await choose(w, '#pilot-rank', 'THIRD')
     bodyButton(en.pilots.form.create).click()
     await vi.waitFor(() => expect(document.body.textContent).toContain(en.pilots.created.title))
     expect(document.querySelector('[data-testid="one-time-password"]').textContent).toBe(
@@ -167,11 +169,11 @@ describe('P-43 Pilot Roster', () => {
     const { wrapper: w } = await mountAt('/pilotage/roster')
     await ready(w)
     await w.find('[aria-label="Edit Laila Mansour"]').trigger('click')
-    await vi.waitFor(() => expect(document.querySelector('#pilot-rank')).toBeTruthy())
+    await vi.waitFor(() => expect(selectValue(w, '#pilot-rank')).toBeTruthy())
     expect(document.querySelector('#pilot-username').disabled).toBe(true)
-    set('#pilot-rank', 'SECOND')
+    await choose(w, '#pilot-rank', 'SECOND')
     bodyButton(en.pilots.form.save).click()
-    await vi.waitFor(() => expect(w.text()).toContain('Laila Mansour saved.'))
+    await vi.waitFor(() => expect(toastText()).toContain('Laila Mansour saved.'))
     expect(db.pilots.find((p) => p.id === 23).pilot_rank).toBe('SECOND')
   })
 
@@ -199,19 +201,15 @@ describe('P-43 Pilot Roster', () => {
     const { wrapper: w } = await mountAt('/pilotage/roster?tab=schedule')
     await vi.waitFor(() => expect(w.text()).toContain(en.pilots.schedule.empty.title))
     await button(w, en.pilots.schedule.add).trigger('click')
-    await vi.waitFor(() =>
-      expect(document.querySelector('#entry-pilot option[value="21"]')).toBeTruthy(),
-    )
-    await vi.waitFor(() =>
-      expect(document.querySelector('#entry-shift option[value="3"]')).toBeTruthy(),
-    )
+    await vi.waitFor(() => expect(hasOption(w, '#entry-pilot', 21)).toBe(true))
+    await vi.waitFor(() => expect(hasOption(w, '#entry-shift', 3)).toBe(true))
     // An inactive pilot can't be picked.
-    expect(document.querySelector('#entry-pilot option[value="24"]')).toBeNull()
-    set('#entry-pilot', '21')
-    set('#entry-shift', '3')
+    expect(hasOption(w, '#entry-pilot', 24)).toBe(false)
+    await choose(w, '#entry-pilot', 21)
+    await choose(w, '#entry-shift', 3)
     set('#entry-days', '3')
     bodyButton(en.pilots.schedule.save).click()
-    await vi.waitFor(() => expect(w.text()).toContain('3 schedule entries added.'))
+    await vi.waitFor(() => expect(toastText()).toContain('3 schedule entries added.'))
     expect(db.pilotSchedules.map((e) => e.shift_date)).toEqual([
       today,
       addDays(today, 1),
@@ -234,11 +232,9 @@ describe('P-43 Pilot Roster', () => {
     const { wrapper: w } = await mountAt('/pilotage/roster?tab=schedule')
     await vi.waitFor(() => expect(w.text()).toContain('Mahmoud Farid'))
     await button(w, en.pilots.schedule.add).trigger('click')
-    await vi.waitFor(() =>
-      expect(document.querySelector('#entry-shift option[value="1"]')).toBeTruthy(),
-    )
-    set('#entry-pilot', '21')
-    set('#entry-shift', '1')
+    await vi.waitFor(() => expect(hasOption(w, '#entry-shift', 1)).toBe(true))
+    await choose(w, '#entry-pilot', 21)
+    await choose(w, '#entry-shift', 1)
     bodyButton(en.pilots.schedule.save).click()
     await vi.waitFor(() =>
       expect(document.body.textContent).toContain(en.errors.schedules.duplicate),

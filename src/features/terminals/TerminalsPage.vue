@@ -1,10 +1,9 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
 import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
@@ -14,16 +13,13 @@ import AtlDialog from '@/components/ui/AtlDialog.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
-import { inputClasses } from '@/components/ui/inputClasses'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage } from '@/api/errors'
 import { invalidateResource, useResourceList } from '@/composables/useResource'
 import { STATUS_FILTERS, TYPE_FILTERS, terminalParams, terminals } from './terminals'
 
 const i18n = useI18n()
 const { t } = i18n
-const route = useRoute()
-// Back from create or edit: ?saved=<code> shows which terminal was saved.
-const savedCode = computed(() => route.query.saved ?? '')
 
 const filters = reactive({ q: '', type: '', status: '' })
 
@@ -54,18 +50,19 @@ const queryClient = useQueryClient()
 const confirming = ref(null)
 const working = ref(null)
 const statusError = ref('')
-const notice = ref('')
+const toast = useToast()
 
 async function setActive(terminal, active) {
   working.value = terminal.id
   statusError.value = ''
-  notice.value = ''
   try {
     await terminals.setActive(terminal.id, active, terminal.version)
     confirming.value = null
-    notice.value = t(active ? 'terminals.status.activated' : 'terminals.status.deactivated', {
-      code: terminal.code,
-    })
+    toast.success(
+      t(active ? 'terminals.status.activated' : 'terminals.status.deactivated', {
+        code: terminal.code,
+      }),
+    )
     await invalidateResource(queryClient, terminals.path)
   } catch (err) {
     statusError.value = errorMessage(err, i18n)
@@ -88,7 +85,6 @@ const dialogOpen = computed({
   },
 })
 
-const selectClass = [...inputClasses(), 'appearance-none pe-8']
 const rowButton =
   'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-50'
 </script>
@@ -112,10 +108,6 @@ const rowButton =
     <AtlAlert v-if="statusError && !confirming" tone="danger" live="assertive">
       {{ statusError }}
     </AtlAlert>
-    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
-    <AtlAlert v-else-if="savedCode" tone="success">
-      {{ t('terminals.saved', { code: savedCode }) }}
-    </AtlAlert>
 
     <form class="flex flex-wrap items-start gap-3" role="search" @submit.prevent>
       <div class="w-[340px]">
@@ -128,34 +120,30 @@ const rowButton =
       </div>
       <div class="w-[220px]">
         <AtlField id="terminals-type" :label="t('terminals.filters.type')">
-          <div class="relative">
-            <select id="terminals-type" v-model="filters.type" :class="selectClass">
-              <option v-for="value in TYPE_FILTERS" :key="value" :value="value">
-                {{ value ? t(`terminals.types.${value}`) : t('terminals.filters.allTypes') }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="terminals-type"
+            v-model="filters.type"
+            :options="
+              TYPE_FILTERS.map((value) => ({
+                value,
+                label: value ? t(`terminals.types.${value}`) : t('terminals.filters.allTypes'),
+              }))
+            "
+          />
         </AtlField>
       </div>
       <div class="w-[220px]">
         <AtlField id="terminals-status" :label="t('terminals.filters.status')">
-          <div class="relative">
-            <select id="terminals-status" v-model="filters.status" :class="selectClass">
-              <option v-for="value in STATUS_FILTERS" :key="value" :value="value">
-                {{ t(`terminals.filters.statuses.${value || 'all'}`) }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="terminals-status"
+            v-model="filters.status"
+            :options="
+              STATUS_FILTERS.map((value) => ({
+                value,
+                label: t(`terminals.filters.statuses.${value || 'all'}`),
+              }))
+            "
+          />
         </AtlField>
       </div>
     </form>
@@ -169,7 +157,7 @@ const rowButton =
       </header>
 
       <div v-if="isPending" class="border-t border-edge">
-        <AtlLoadingState />
+        <AtlLoadingState :rows="6" />
       </div>
       <div v-else-if="isError" class="border-t border-edge">
         <AtlErrorState

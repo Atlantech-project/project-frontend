@@ -14,6 +14,8 @@ import { db, problem, signInAs } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
 import { useSessionStore } from '@/stores/session'
 import { berthErrors, berthForm, berthParams, createBody, updateBody } from './berths'
+import { choose, hasOption } from '@/mocks/select'
+import { toastText } from '@/mocks/toast'
 
 afterEach(() => (document.body.innerHTML = ''))
 
@@ -143,8 +145,8 @@ describe('P-28 Berth Management', () => {
     expect(w.text()).not.toContain('31.2102, 29.857')
     expect(w.text()).toContain('14.5 · CD')
     expect(w.find('[data-status="MAINTENANCE"]').exists()).toBe(true)
-    await vi.waitFor(() => expect(w.findAll('#berths-terminal option')).toHaveLength(4))
-    await w.find('#berths-terminal').setValue('2')
+    await vi.waitFor(() => expect(hasOption(w, '#berths-terminal', 3)).toBe(true))
+    await choose(w, '#berths-terminal', 2)
     await vi.waitFor(() => expect(w.text()).not.toContain('A-01'))
     expect(w.text()).toContain('A-02')
     expect(w.text()).toContain('B-01')
@@ -153,8 +155,8 @@ describe('P-28 Berth Management', () => {
   it('shows the filtered empty state and clears it', async () => {
     const { wrapper: w } = await mountAt('/admin/berths')
     await vi.waitFor(() => expect(w.text()).toContain('A-01'))
-    await w.find('#berths-status').setValue('INACTIVE')
-    await w.find('#berths-terminal').setValue('1')
+    await choose(w, '#berths-status', 'INACTIVE')
+    await choose(w, '#berths-terminal', 1)
     await vi.waitFor(() => expect(w.text()).toContain(en.berths.empty.filteredTitle))
     await button(w, en.berths.empty.clear).trigger('click')
     await vi.waitFor(() => expect(w.text()).toContain('A-01'))
@@ -168,7 +170,7 @@ describe('P-28 Berth Management', () => {
     expect(db.berths[0].status).toBe('ACTIVE')
     bodyButton(en.berths.confirm.deactivate.button).click()
     await vi.waitFor(() => expect(db.berths[0].status).toBe('INACTIVE'))
-    await vi.waitFor(() => expect(w.text()).toContain('Berth A-01 is inactive.'))
+    await vi.waitFor(() => expect(toastText()).toContain('Berth A-01 is inactive.'))
   })
 
   it('activates a berth from the list at once', async () => {
@@ -189,7 +191,7 @@ describe('P-28 Berth Management', () => {
     await w.find('#berth-longitude').setValue('29.859')
     await w.find('form').trigger('submit')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('berths'))
-    expect(router.currentRoute.value.query.saved).toBe('A-05')
+    expect(toastText()).toContain('A-05')
     const added = db.berths.find((b) => b.code === 'A-05')
     expect(added).toMatchObject({
       name: 'Quay A5',

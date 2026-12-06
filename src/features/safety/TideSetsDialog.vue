@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
@@ -35,12 +36,11 @@ const { data, isPending, isError, error, refetch } = useQuery({
 const asking = ref(null)
 const busy = ref(false)
 const refusal = ref('')
-const notice = ref('')
+const toast = useToast()
 watch(visible, (open) => {
   if (open) {
     asking.value = null
     refusal.value = ''
-    notice.value = ''
   }
 })
 
@@ -50,7 +50,7 @@ async function activate(set) {
   try {
     const record = await tideSets.activate(set.id)
     asking.value = null
-    notice.value = t('safety.tide.activated', { name: record.version_label })
+    toast.success(t('safety.tide.activated', { name: record.version_label }))
     queryClient.invalidateQueries({ queryKey: [TIDE_SETS_PATH] })
   } catch (err) {
     const problem = toApiError(err)
@@ -80,7 +80,6 @@ const rowButton =
     <AtlAlert v-if="refusal" tone="danger" live="assertive" :title="t('safety.tide.refused')">
       {{ refusal }}
     </AtlAlert>
-    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
 
     <AtlLoadingState v-if="isPending" />
     <AtlErrorState
@@ -112,7 +111,7 @@ const rowButton =
             type="button"
             :class="rowButton"
             :disabled="readOnly || busy"
-            @click="((asking = set), (refusal = ''), (notice = ''))"
+            @click="((asking = set), (refusal = ''))"
           >
             <AppIcon name="check" />
             {{ t('safety.tide.activate') }}

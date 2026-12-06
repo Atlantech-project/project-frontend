@@ -25,7 +25,7 @@ const facts = [
 <template>
   <section
     id="security"
-    class="scroll-mt-16 bg-[var(--atl-band)] px-4 py-24 text-navy sm:py-28 dark:text-offwhite"
+    class="atl-lux-band scroll-mt-16 px-4 py-24 text-navy sm:py-28 dark:text-offwhite"
   >
     <div class="mx-auto max-w-6xl">
       <div class="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
@@ -63,7 +63,7 @@ const facts = [
         v-reveal
         v-spotlight
         v-tilt
-        class="mt-14 grid gap-6 rounded-[var(--atl-radius-lg)] bg-navy p-7 text-offwhite md:grid-cols-[1.2fr_2fr] md:items-center"
+        class="mt-14 grid gap-6 rounded-[var(--atl-radius-lg)] atl-lux-card p-7 text-offwhite md:grid-cols-[1.2fr_2fr] md:items-center"
       >
         <p class="font-display text-lg font-semibold">{{ t('landing.security.reference') }}</p>
         <dl class="grid grid-cols-3 gap-3">

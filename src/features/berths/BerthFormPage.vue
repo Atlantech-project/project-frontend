@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
@@ -29,6 +30,7 @@ const i18n = useI18n()
 const { t } = i18n
 const route = useRoute()
 const router = useRouter()
+const toast = useToast()
 const queryClient = useQueryClient()
 const keys = resourceKeys(berths.path)
 
@@ -114,7 +116,8 @@ async function save() {
       ? await berths.create(createBody(form))
       : await berths.update(berth.value.id, updateBody(form, berth.value.version))
     keep(record)
-    router.push({ name: 'berths', query: { saved: record.code } })
+    toast.success(t('berths.saved', { code: record.code }))
+    router.push({ name: 'berths' })
   } catch (err) {
     showError(err)
   } finally {
