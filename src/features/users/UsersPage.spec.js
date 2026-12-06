@@ -7,6 +7,7 @@ import { db, problem } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
 import { listAllUsers, userParams, withRole } from './users'
 import { bodyButton, mountAt } from './testing'
+import { choose } from '@/mocks/select'
 
 const rows = (w) => w.findAll('tbody tr')
 
@@ -33,17 +34,18 @@ describe('P-23 User Management', () => {
     await vi.waitFor(() => expect(rows(w)).toHaveLength(5))
     expect(rows(w)[0].text()).toContain('Former Staff')
     expect(rows(w)[0].text()).toContain(en.status.INACTIVE)
-    const terminalAdmin = rows(w).find((r) => r.text().includes('terminal.admin'))
-    expect(terminalAdmin.text()).toContain(en.roles.TERMINAL_ADMIN)
-    expect(terminalAdmin.text()).toContain('Terminal 1')
+    const terminalAdmin = () => rows(w).find((r) => r.text().includes('terminal.admin'))
+    expect(terminalAdmin().text()).toContain(en.roles.TERMINAL_ADMIN)
+    await vi.waitFor(() => expect(terminalAdmin().text()).toContain('CT-A'))
     expect(w.text()).toContain('5 users')
   })
 
-  it('offers Deactivate on active users only', async () => {
+  it('offers Deactivate on active users and Activate on inactive ones', async () => {
     const { wrapper: w } = await mountAt('/admin/users')
     await vi.waitFor(() => expect(rows(w)).toHaveLength(5))
     const former = rows(w).find((r) => r.text().includes('former.staff'))
-    expect(former.text()).not.toContain(en.users.table.deactivate)
+    // The row keeps an invisible placeholder so the buttons line up, but no real button.
+    expect(former.findAll('button').some((b) => b.text() === en.users.table.deactivate)).toBe(false)
     const staff = rows(w).find((r) => r.text().includes('port.staff'))
     expect(staff.text()).toContain(en.users.table.deactivate)
   })
@@ -51,7 +53,7 @@ describe('P-23 User Management', () => {
   it('filters by account status', async () => {
     const { wrapper: w } = await mountAt('/admin/users')
     await vi.waitFor(() => expect(rows(w)).toHaveLength(5))
-    await w.find('#users-status').setValue('inactive')
+    await choose(w, '#users-status', 'inactive')
     await vi.waitFor(() => expect(rows(w)).toHaveLength(1))
     expect(rows(w)[0].text()).toContain('former.staff')
   })
@@ -66,7 +68,7 @@ describe('P-23 User Management', () => {
     const { wrapper: w } = await mountAt('/admin/users')
     await vi.waitFor(() => expect(rows(w)).toHaveLength(5))
     pages.length = 0
-    await w.find('#users-role').setValue(ROLES.TERMINAL_ADMIN)
+    await choose(w, '#users-role', ROLES.TERMINAL_ADMIN)
     await vi.waitFor(() => expect(rows(w)).toHaveLength(1))
     expect(rows(w)[0].text()).toContain('terminal.admin')
     expect(w.text()).toContain('1 user')

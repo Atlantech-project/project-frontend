@@ -6,6 +6,7 @@ import { ROLES } from '@/app/roles'
 import { db } from '@/mocks/handlers'
 import { createErrors } from './users'
 import { bodyButton, mountAt } from './testing'
+import { choose, hasOption, selectDisabled, selectOptions, selectValue } from '@/mocks/select'
 
 afterEach(() => (document.body.innerHTML = ''))
 
@@ -37,10 +38,10 @@ describe('P-24 User Details', () => {
     expect(w.text()).toContain(en.users.form.createTitle)
     await w.find('#user-name').setValue('Omar Hassan')
     await w.find('#user-username').setValue('omar.hassan')
-    await w.find('#user-role').setValue('TERMINAL_OFFICER')
-    await w.find('#user-terminal').setValue('2a')
-    await flushPromises()
-    expect(w.find('#user-terminal').element.value).toBe('2')
+    await choose(w, '#user-role', 'TERMINAL_OFFICER')
+    await vi.waitFor(() => expect(hasOption(w, '#user-terminal', '3')).toBe(true))
+    expect(selectOptions(w, '#user-terminal').map((o) => o.label)).toContain('CT-B · Terminal B')
+    await choose(w, '#user-terminal', '2')
     await w.find('form').trigger('submit')
     await vi.waitFor(() => expect(document.body.textContent).toContain(en.users.created.title))
     expect(document.querySelector('[data-testid="one-time-password"]').textContent).toBe(
@@ -68,8 +69,8 @@ describe('P-24 User Details', () => {
     expect(w.find('#user-name').element.value).toBe('Terminal Admin')
     expect(w.find('#user-name').attributes('disabled')).toBeDefined()
     expect(w.find('#user-username').attributes('disabled')).toBeDefined()
-    expect(w.find('#user-role').element.value).toBe('TERMINAL_ADMIN')
-    expect(w.find('#user-terminal').element.value).toBe('1')
+    expect(selectValue(w, '#user-role')).toBe('TERMINAL_ADMIN')
+    expect(selectValue(w, '#user-terminal')).toBe('1')
     expect(w.text()).toContain(en.users.history.title)
     expect(w.text()).toContain(en.users.history.current)
   })
@@ -84,8 +85,8 @@ describe('P-24 User Details', () => {
 
   it('changes the role and goes back to the list', async () => {
     const { wrapper: w, router } = await mountAt('/admin/users/2')
-    await vi.waitFor(() => expect(w.find('#user-role').exists()).toBe(true))
-    await w.find('#user-role').setValue('PILOTAGE_OFFICER')
+    await vi.waitFor(() => expect(selectValue(w, '#user-role')).toBeTruthy())
+    await choose(w, '#user-role', 'PILOTAGE_OFFICER')
     await w.find('form').trigger('submit')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('users'))
     expect(byUsername('port.staff').role).toBe('PILOTAGE_OFFICER')
@@ -93,9 +94,9 @@ describe('P-24 User Details', () => {
 
   it('activates an inactive user from the status field', async () => {
     const { wrapper: w, router } = await mountAt('/admin/users/5')
-    await vi.waitFor(() => expect(w.find('#user-status').exists()).toBe(true))
-    expect(w.find('#user-status').element.value).toBe('inactive')
-    await w.find('#user-status').setValue('active')
+    await vi.waitFor(() => expect(selectValue(w, '#user-status')).toBeTruthy())
+    expect(selectValue(w, '#user-status')).toBe('inactive')
+    await choose(w, '#user-status', 'active')
     await w.find('form').trigger('submit')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('users'))
     expect(byUsername('former.staff').active).toBe(true)
@@ -103,22 +104,22 @@ describe('P-24 User Details', () => {
 
   it("won't let the Port Admin switch off their own account", async () => {
     const { wrapper: w } = await mountAt('/admin/users/1')
-    await vi.waitFor(() => expect(w.find('#user-status').exists()).toBe(true))
-    expect(w.find('#user-status').attributes('disabled')).toBeDefined()
+    await vi.waitFor(() => expect(selectValue(w, '#user-status')).toBeTruthy())
+    expect(selectDisabled(w, '#user-status')).toBe(true)
     expect(w.text()).toContain(en.users.form.selfHint)
   })
 
   it('tells the user when someone else changed the record first', async () => {
     const { wrapper: w } = await mountAt('/admin/users/2')
-    await vi.waitFor(() => expect(w.find('#user-role').exists()).toBe(true))
+    await vi.waitFor(() => expect(selectValue(w, '#user-role')).toBeTruthy())
     byUsername('port.staff').version = 'v2-9'
-    await w.find('#user-role').setValue('TUG_OFFICER')
+    await choose(w, '#user-role', 'TUG_OFFICER')
     await w.find('form').trigger('submit')
     await vi.waitFor(() => expect(document.body.textContent).toContain(en.conflict.body))
     bodyButton(en.conflict.reload).click()
     await vi.waitFor(() => expect(document.body.textContent).not.toContain(en.conflict.body))
     await flushPromises()
-    expect(w.find('#user-role').element.value).toBe('PORT_STAFF')
+    expect(selectValue(w, '#user-role')).toBe('PORT_STAFF')
     expect(byUsername('port.staff').role).toBe('PORT_STAFF')
   })
 })

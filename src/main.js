@@ -8,14 +8,14 @@ import { loadConfig } from './app/config'
 import { createQueryClient } from './app/queryClient'
 import { router } from './app/router'
 import { redirectOnSignOut } from './app/router/guard'
-import { i18n, setLocale } from './i18n'
+import { i18n, setLocale, storedLocale } from './i18n'
 import { installSessionHandling } from './stores/session'
 import './styles/main.css'
 
 const queryClient = createQueryClient()
 
 const config = await loadConfig()
-setLocale(config.defaultLocale)
+setLocale(storedLocale() ?? config.defaultLocale, { remember: false })
 
 const pinia = createPinia()
 // Signing out drops the previous user's cached data.

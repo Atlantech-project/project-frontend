@@ -52,8 +52,8 @@ onBeforeUnmount(() => {
   <header
     class="atl-nav fixed inset-x-0 top-0 z-50 text-offwhite transition-[background-color,box-shadow] duration-500"
     :class="{
-      'bg-navy': open,
-      'bg-navy/80 shadow-[0_12px_32px_-24px_rgb(0_0_0/0.7)] backdrop-blur-lg': scrolled && !open,
+      'bg-[var(--lux-night-2)]': open,
+      'atl-lux-nav backdrop-blur-lg': scrolled && !open,
     }"
   >
     <nav
@@ -106,7 +106,7 @@ onBeforeUnmount(() => {
         </button>
         <a
           href="#contact"
-          class="atl-glass atl-glass-btn rounded-full bg-[#8c7552] px-4 py-2 text-sm font-semibold whitespace-nowrap text-navy hover:bg-[#9a8160] sm:px-5"
+          class="atl-glass atl-glass-btn atl-lux-gold rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap sm:px-5"
           @click="open = false"
         >
           {{ t('landing.nav.contact') }}

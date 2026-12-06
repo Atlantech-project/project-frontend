@@ -11,19 +11,19 @@ const layers = [
   {
     d: 'M0 38 C 200 10, 400 10, 600 32 S 1000 56, 1200 38',
     fill: 'var(--color-teal-200)',
-    opacity: 0.55,
+    opacity: 0.35,
     speed: 18,
   },
   {
     d: 'M0 46 C 220 22, 420 24, 640 40 S 1010 58, 1200 46',
-    fill: 'var(--color-gold-500)',
-    opacity: 1,
+    fill: 'var(--atl-wave-gold, var(--color-gold-500))',
+    opacity: 0.55,
     speed: 14,
   },
   {
     d: 'M0 52 C 240 34, 460 36, 680 48 S 1030 62, 1200 52',
     fill: 'var(--color-teal-500)',
-    opacity: 1,
+    opacity: 0.7,
     speed: 11,
   },
   {

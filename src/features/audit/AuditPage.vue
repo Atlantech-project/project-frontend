@@ -1,15 +1,15 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, provide, reactive, ref, watch } from 'vue'
+import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
 import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
 import AtlButton from '@/components/ui/AtlButton.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
-import { inputClasses } from '@/components/ui/inputClasses'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage } from '@/api/errors'
 import { useResourceList } from '@/composables/useResource'
 import AuditDetails from './AuditDetails.vue'
@@ -22,11 +22,11 @@ import {
   auditLogs,
   auditParams,
 } from './audit'
+import { listAllUsers } from '@/features/users/users'
 import { useAuditLabels } from './useAuditLabels'
 
 const i18n = useI18n()
 const { t } = i18n
-const labels = useAuditLabels()
 
 const filters = reactive({ q: '', entityType: '', action: '', range: DEFAULT_RANGE })
 const page = ref(1)
@@ -55,13 +55,27 @@ const { items, meta, isPending, isError, error, isFetching, refetch } = useResou
   params,
 )
 
+// Audit rows name a user only by id; when the page shows user rows, load the users once
+// so the entity reads "User · Ahmed Ali" instead of "User #4".
+const hasUserRows = computed(() => items.value.some((row) => row.entity_type === 'users'))
+const { data: userRows } = useQuery({
+  queryKey: ['users', 'list', 'all', 'audit-names'],
+  queryFn: () => listAllUsers({}),
+  enabled: hasUserRows,
+  staleTime: 5 * 60_000,
+})
+const names = computed(
+  () => new Map((userRows.value ?? []).map((user) => [`users:${user.id}`, user.name])),
+)
+provide('auditNames', names)
+const labels = useAuditLabels({ names })
+
 const total = computed(() => meta.value?.total ?? 0)
 const lastPage = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
 const firstRow = computed(() => (total.value ? (page.value - 1) * PAGE_SIZE + 1 : 0))
 const lastRow = computed(() => firstRow.value + items.value.length - (items.value.length ? 1 : 0))
 
 const selected = ref(null)
-const selectClass = [...inputClasses(), 'appearance-none pe-8']
 </script>
 
 <!-- P-29 Port Audit & Change History (FE-050), Figma "P-29 / Port Audit & Change History":
@@ -84,52 +98,35 @@ const selectClass = [...inputClasses(), 'appearance-none pe-8']
         </div>
         <div class="w-[220px]">
           <AtlField id="audit-entity" :label="t('audit.filters.entity')">
-            <div class="relative">
-              <select id="audit-entity" v-model="filters.entityType" :class="selectClass">
-                <option value="">{{ t('audit.filters.allEntities') }}</option>
-                <option v-for="type in ENTITY_TYPES" :key="type" :value="type">
-                  {{ labels.entityType(type) }}
-                </option>
-              </select>
-              <AtlIcon
-                name="chevron"
-                :size="16"
-                class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-              />
-            </div>
+            <AtlSelect
+              id="audit-entity"
+              v-model="filters.entityType"
+              :options="[
+                { value: '', label: t('audit.filters.allEntities') },
+                ...ENTITY_TYPES.map((type) => ({ value: type, label: labels.entityType(type) })),
+              ]"
+            />
           </AtlField>
         </div>
         <div class="w-[200px]">
           <AtlField id="audit-action" :label="t('audit.filters.action')">
-            <div class="relative">
-              <select id="audit-action" v-model="filters.action" :class="selectClass">
-                <option value="">{{ t('audit.filters.allActions') }}</option>
-                <option v-for="code in AUDIT_ACTIONS" :key="code" :value="code">
-                  {{ labels.action(code) }}
-                </option>
-              </select>
-              <AtlIcon
-                name="chevron"
-                :size="16"
-                class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-              />
-            </div>
+            <AtlSelect
+              id="audit-action"
+              v-model="filters.action"
+              :options="[
+                { value: '', label: t('audit.filters.allActions') },
+                ...AUDIT_ACTIONS.map((code) => ({ value: code, label: labels.action(code) })),
+              ]"
+            />
           </AtlField>
         </div>
         <div class="w-[200px]">
           <AtlField id="audit-range" :label="t('audit.filters.range')">
-            <div class="relative">
-              <select id="audit-range" v-model.number="filters.range" :class="selectClass">
-                <option v-for="days in RANGES" :key="days" :value="days">
-                  {{ t(`audit.ranges.${days}`) }}
-                </option>
-              </select>
-              <AtlIcon
-                name="chevron"
-                :size="16"
-                class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-              />
-            </div>
+            <AtlSelect
+              id="audit-range"
+              v-model="filters.range"
+              :options="RANGES.map((days) => ({ value: days, label: t(`audit.ranges.${days}`) }))"
+            />
           </AtlField>
         </div>
       </form>
@@ -143,7 +140,7 @@ const selectClass = [...inputClasses(), 'appearance-none pe-8']
         </header>
 
         <div v-if="isPending" class="border-t border-edge">
-          <AtlLoadingState />
+          <AtlLoadingState :rows="6" />
         </div>
         <div v-else-if="isError" class="border-t border-edge">
           <AtlErrorState
@@ -168,7 +165,7 @@ const selectClass = [...inputClasses(), 'appearance-none pe-8']
         </div>
         <template v-else>
           <div class="overflow-x-auto" :class="{ 'opacity-60': isFetching }">
-            <table class="w-full min-w-[900px] text-start">
+            <table class="w-full min-w-[860px] text-start">
               <thead class="border-y border-edge bg-subtle">
                 <tr class="h-11">
                   <th
@@ -193,8 +190,15 @@ const selectClass = [...inputClasses(), 'appearance-none pe-8']
                   <td class="px-4 type-strong-s whitespace-nowrap text-fg">
                     {{ labels.time(entry.occurred_at) }}
                   </td>
-                  <td class="px-4 type-body-s text-fg">{{ labels.actor(entry) }}</td>
-                  <td class="px-4 type-body-s text-fg">{{ labels.entity(entry) }}</td>
+                  <td class="px-4 type-body-s whitespace-nowrap text-fg">
+                    <bdi>{{ labels.actor(entry) }}</bdi>
+                  </td>
+                  <td
+                    class="max-w-[200px] truncate px-4 type-body-s text-fg"
+                    :title="labels.entity(entry)"
+                  >
+                    <bdi>{{ labels.entity(entry) }}</bdi>
+                  </td>
                   <td
                     class="px-4 type-body-s whitespace-nowrap"
                     :class="
@@ -203,7 +207,11 @@ const selectClass = [...inputClasses(), 'appearance-none pe-8']
                   >
                     {{ labels.action(entry.action) }}
                   </td>
-                  <td class="max-w-[280px] truncate px-4 type-body-s text-fg">
+                  <td
+                    class="max-w-[200px] truncate px-4 type-body-s text-fg"
+                    dir="auto"
+                    :title="labels.summary(entry)"
+                  >
                     {{ labels.summary(entry) }}
                   </td>
                   <td class="px-4">

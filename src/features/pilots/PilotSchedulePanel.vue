@@ -1,9 +1,9 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
 import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
@@ -12,7 +12,7 @@ import AtlButton from '@/components/ui/AtlButton.vue'
 import AtlDialog from '@/components/ui/AtlDialog.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
-import { inputClasses } from '@/components/ui/inputClasses'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage, toApiError } from '@/api/errors'
 import {
   SCHEDULES_PATH,
@@ -84,7 +84,7 @@ const dayLabel = (iso) => {
   }).format(new Date(y, m - 1, d))
 }
 
-const notice = ref('')
+const toast = useToast()
 const pageError = ref('')
 const readOnly = ref(false)
 const invalidate = () => queryClient.invalidateQueries({ queryKey: [SCHEDULES_PATH] })
@@ -101,7 +101,6 @@ function start() {
   Object.assign(form, entryForm(), { shift_date: today })
   errors.value = {}
   formError.value = ''
-  notice.value = ''
   open.value = true
 }
 
@@ -125,7 +124,7 @@ async function save() {
   try {
     const added = await schedules.add(entriesBody(form))
     open.value = false
-    notice.value = t('pilots.schedule.added', added.length)
+    toast.success(t('pilots.schedule.added', added.length))
     invalidate()
   } catch (err) {
     const problem = toApiError(err)
@@ -144,12 +143,11 @@ async function save() {
 // ---- Remove one future entry ----
 const removing = ref(null)
 async function remove(entry) {
-  notice.value = ''
   pageError.value = ''
   removing.value = entry.id
   try {
     await schedules.remove(entry.id)
-    notice.value = t('pilots.schedule.removed', { name: entry.name, date: entry.shift_date })
+    toast.success(t('pilots.schedule.removed', { name: entry.name, date: entry.shift_date }))
     invalidate()
   } catch (err) {
     const problem = toApiError(err)
@@ -163,7 +161,6 @@ async function remove(entry) {
   }
 }
 
-const selectClass = (invalid = false) => [...inputClasses({ invalid }), 'appearance-none pe-8']
 const rowButton =
   'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-50'
 </script>
@@ -185,7 +182,6 @@ const rowButton =
       {{ t('form.readOnly.body') }}
     </AtlAlert>
     <AtlAlert v-else-if="pageError" tone="danger" live="assertive">{{ pageError }}</AtlAlert>
-    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
 
     <form class="flex flex-wrap items-start gap-3" @submit.prevent>
       <div class="w-[180px]">
@@ -207,36 +203,26 @@ const rowButton =
       </div>
       <div class="w-[240px]">
         <AtlField id="schedule-pilot" :label="t('pilots.schedule.pilot')">
-          <div class="relative">
-            <select id="schedule-pilot" v-model="range.pilot" :class="selectClass()">
-              <option value="">{{ t('pilots.schedule.allPilots') }}</option>
-              <option v-for="p in roster?.items ?? []" :key="p.id" :value="p.id">
-                {{ p.name }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="schedule-pilot"
+            v-model="range.pilot"
+            :options="[
+              { value: '', label: t('pilots.schedule.allPilots') },
+              ...(roster?.items ?? []).map((p) => ({ value: p.id, label: p.name })),
+            ]"
+          />
         </AtlField>
       </div>
       <div class="w-[220px]">
         <AtlField id="schedule-shift" :label="t('pilots.schedule.shift')">
-          <div class="relative">
-            <select id="schedule-shift" v-model="range.shift" :class="selectClass()">
-              <option value="">{{ t('pilots.schedule.allShifts') }}</option>
-              <option v-for="s in shifts ?? []" :key="s.id" :value="s.id">
-                {{ shiftLabel(s) }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="schedule-shift"
+            v-model="range.shift"
+            :options="[
+              { value: '', label: t('pilots.schedule.allShifts') },
+              ...(shifts ?? []).map((s) => ({ value: s.id, label: shiftLabel(s) })),
+            ]"
+          />
         </AtlField>
       </div>
     </form>
@@ -248,7 +234,7 @@ const rowButton =
       <div v-if="badRange" class="border-t border-edge px-4 py-5 text-fg-muted">
         {{ t('pilots.schedule.fixRange') }}
       </div>
-      <div v-else-if="isPending" class="border-t border-edge"><AtlLoadingState /></div>
+      <div v-else-if="isPending" class="border-t border-edge"><AtlLoadingState :rows="4" /></div>
       <div v-else-if="isError" class="border-t border-edge">
         <AtlErrorState
           :title="t('pilots.schedule.error')"
@@ -338,42 +324,31 @@ const rowButton =
         </AtlAlert>
         <AtlAlert v-else-if="formError" tone="danger" live="assertive">{{ formError }}</AtlAlert>
         <AtlField id="entry-pilot" :label="t('pilots.schedule.pilot')" :error="errors.user_id">
-          <div class="relative">
-            <select id="entry-pilot" v-model="form.user_id" :class="selectClass(!!errors.user_id)">
-              <option value="" disabled>{{ t('pilots.schedule.choosePilot') }}</option>
-              <option v-for="p in activePilots" :key="p.id" :value="p.id">
-                {{ p.name }} · {{ t(`pilots.ranks.${p.pilot_rank}`) }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="entry-pilot"
+            v-model="form.user_id"
+            :options="
+              activePilots.map((p) => ({
+                value: p.id,
+                label: `${p.name} · ${t(`pilots.ranks.${p.pilot_rank}`)}`,
+              }))
+            "
+            :placeholder="t('pilots.schedule.choosePilot')"
+            :invalid="!!errors.user_id"
+          />
         </AtlField>
         <AtlField
           id="entry-shift"
           :label="t('pilots.schedule.shift')"
           :error="errors.port_shift_id"
         >
-          <div class="relative">
-            <select
-              id="entry-shift"
-              v-model="form.port_shift_id"
-              :class="selectClass(!!errors.port_shift_id)"
-            >
-              <option value="" disabled>{{ t('pilots.schedule.chooseShift') }}</option>
-              <option v-for="s in activeShifts" :key="s.id" :value="s.id">
-                {{ shiftLabel(s) }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="entry-shift"
+            v-model="form.port_shift_id"
+            :options="activeShifts.map((s) => ({ value: s.id, label: shiftLabel(s) }))"
+            :placeholder="t('pilots.schedule.chooseShift')"
+            :invalid="!!errors.port_shift_id"
+          />
         </AtlField>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AtlInput

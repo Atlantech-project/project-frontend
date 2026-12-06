@@ -6,6 +6,7 @@ import { ROLES } from '@/app/roles'
 import { db, problem } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
 import { bodyButton, mountAt } from '@/features/users/testing'
+import { toastText } from '@/mocks/toast'
 
 const rows = (w) => w.findAll('tbody tr')
 const device = (id) => db.devices.find((d) => d.id === id)
@@ -38,7 +39,7 @@ describe('P-25 Registered Devices', () => {
     await rows(w)[1].find('button').trigger('click')
     await vi.waitFor(() => expect(document.body.textContent).toContain(en.devices.confirm.title))
     bodyButton(en.devices.revoke, { last: true }).click()
-    await vi.waitFor(() => expect(w.text()).toContain(en.devices.done.revokeTitle))
+    await vi.waitFor(() => expect(toastText()).toContain(en.devices.done.revokeTitle))
     expect(device(2).revoked_at).not.toBeNull()
     expect(device(1).revoked_at).toBeNull()
     await vi.waitFor(() => expect(rows(w)[1].text()).toContain(en.status.REVOKED))
@@ -50,7 +51,7 @@ describe('P-25 Registered Devices', () => {
     bodyButton(en.devices.revokeAll).click()
     await vi.waitFor(() => expect(document.body.textContent).toContain(en.devices.confirm.allTitle))
     bodyButton(en.devices.revokeAll, { last: true }).click()
-    await vi.waitFor(() => expect(w.text()).toContain('2 devices were signed out.'))
+    await vi.waitFor(() => expect(toastText()).toContain('2 devices were signed out.'))
     expect(db.devices.every((d) => d.revoked_at)).toBe(true)
   })
 
@@ -58,7 +59,7 @@ describe('P-25 Registered Devices', () => {
     const { wrapper: w } = await mountAt('/admin/users/4/devices')
     await vi.waitFor(() => expect(rows(w)).toHaveLength(3))
     await rows(w)[0].find('button').trigger('click')
-    await vi.waitFor(() => expect(w.text()).toContain(en.devices.done.restoreTitle))
+    await vi.waitFor(() => expect(toastText()).toContain(en.devices.done.restoreTitle))
     expect(device(3).revoked_at).toBeNull()
   })
 

@@ -8,7 +8,7 @@ const questions = ['accounts', 'offline', 'languages', 'data', 'decisions']
 </script>
 
 <template>
-  <section id="faq" class="scroll-mt-16 bg-bg px-4 py-24 sm:py-28">
+  <section id="faq" class="atl-lux-paper scroll-mt-16 px-4 py-24 sm:py-28">
     <div class="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1.7fr]">
       <h2
         v-reveal

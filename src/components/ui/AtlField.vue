@@ -13,7 +13,9 @@ defineProps({
 <!-- Label, control and help/error text for one form field (FE-016). The control goes in the slot. -->
 <template>
   <div class="flex w-full flex-col gap-2">
-    <label v-if="label" :for="id" class="type-strong-m text-fg">{{ label }}</label>
+    <label v-if="label" :id="`${id}-label`" :for="id" class="type-strong-m text-fg">
+      {{ label }}
+    </label>
     <slot />
     <p v-if="error" :id="`${id}-error`" class="type-caption text-status-danger-fg">{{ error }}</p>
     <p v-else-if="hint" :id="`${id}-hint`" class="type-caption text-fg-muted">{{ hint }}</p>

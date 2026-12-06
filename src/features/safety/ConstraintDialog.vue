@@ -2,13 +2,13 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlAlert from '@/components/ui/AtlAlert.vue'
 import AtlButton from '@/components/ui/AtlButton.vue'
 import AtlDialog from '@/components/ui/AtlDialog.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
-import { describedBy, inputClasses } from '@/components/ui/inputClasses'
+import { describedBy } from '@/components/ui/inputClasses'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage, fieldMessages, toApiError } from '@/api/errors'
 import {
   berthsOf,
@@ -96,11 +96,6 @@ async function save() {
     saving.value = false
   }
 }
-
-const select = (field) => [
-  ...inputClasses({ invalid: !!errors.value[field] }),
-  'appearance-none pe-8',
-]
 </script>
 
 <!-- P-59 add / edit constraint (FE-076), Figma "P-59 / Safety Constraints / Create constraint":
@@ -133,30 +128,20 @@ const select = (field) => [
         :hint="row ? t('safety.form.typeFixed') : ''"
         :error="errors.constraint_type_id"
       >
-        <div class="relative">
-          <select
-            id="constraint-type"
-            v-model="form.constraint_type_id"
-            :class="select('constraint_type_id')"
-            :disabled="!!row"
-            :aria-describedby="
-              describedBy('constraint-type', {
-                error: errors.constraint_type_id,
-                hint: row ? t('safety.form.typeFixed') : '',
-              })
-            "
-          >
-            <option value="" disabled>{{ t('safety.form.typePlaceholder') }}</option>
-            <option v-for="item in types" :key="item.id" :value="String(item.id)">
-              {{ labels.typeName(item) }}
-            </option>
-          </select>
-          <AtlIcon
-            name="chevron"
-            :size="16"
-            class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-          />
-        </div>
+        <AtlSelect
+          id="constraint-type"
+          v-model="form.constraint_type_id"
+          :options="types.map((item) => ({ value: String(item.id), label: labels.typeName(item) }))"
+          :placeholder="t('safety.form.typePlaceholder')"
+          :disabled="!!row"
+          :invalid="!!errors.constraint_type_id"
+          :described-by="
+            describedBy('constraint-type', {
+              error: errors.constraint_type_id,
+              hint: row ? t('safety.form.typeFixed') : '',
+            })
+          "
+        />
       </AtlField>
       <p v-if="type" class="-mt-2 type-caption text-fg-muted">
         {{ t(`safety.categories.${type.category}`) }} ·
@@ -181,88 +166,62 @@ const select = (field) => [
           :label="t('safety.form.terminal')"
           :error="errors.terminal_id"
         >
-          <div class="relative">
-            <select
-              id="constraint-terminal"
-              v-model="form.terminal_id"
-              :class="select('terminal_id')"
-              :disabled="onlyEnd"
-            >
-              <option value="">{{ t('safety.scope.portWide') }}</option>
-              <option v-for="item in terminalOptions" :key="item.id" :value="String(item.id)">
-                {{ item.name }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="constraint-terminal"
+            v-model="form.terminal_id"
+            :options="[
+              { value: '', label: t('safety.scope.portWide') },
+              ...terminalOptions.map((item) => ({ value: String(item.id), label: item.name })),
+            ]"
+            :disabled="onlyEnd"
+            :invalid="!!errors.terminal_id"
+          />
         </AtlField>
         <AtlField id="constraint-berth" :label="t('safety.form.berth')" :error="errors.berth_id">
-          <div class="relative">
-            <select
-              id="constraint-berth"
-              v-model="form.berth_id"
-              :class="select('berth_id')"
-              :disabled="onlyEnd || !form.terminal_id"
-            >
-              <option value="">{{ t('safety.form.allBerths') }}</option>
-              <option v-for="item in berthOptions" :key="item.id" :value="String(item.id)">
-                {{ item.code }}{{ item.name ? ` · ${item.name}` : '' }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="constraint-berth"
+            v-model="form.berth_id"
+            :options="[
+              { value: '', label: t('safety.form.allBerths') },
+              ...berthOptions.map((item) => ({
+                value: String(item.id),
+                label: item.name ? `${item.code} · ${item.name}` : item.code,
+              })),
+            ]"
+            :disabled="onlyEnd || !form.terminal_id"
+            :invalid="!!errors.berth_id"
+          />
         </AtlField>
         <AtlField id="constraint-imdg" :label="t('safety.form.imdg')" :error="errors.imdg_class">
-          <div class="relative">
-            <select
-              id="constraint-imdg"
-              v-model="form.imdg_class"
-              :class="select('imdg_class')"
-              :disabled="onlyEnd"
-            >
-              <option value="">{{ t('safety.form.anyCargo') }}</option>
-              <option v-for="item in imdgClasses" :key="item.code" :value="item.code">
-                {{ item.code }} · {{ item.name }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="constraint-imdg"
+            v-model="form.imdg_class"
+            :options="[
+              { value: '', label: t('safety.form.anyCargo') },
+              ...imdgClasses.map((item) => ({
+                value: item.code,
+                label: `${item.code} · ${item.name}`,
+              })),
+            ]"
+            :disabled="onlyEnd"
+            :invalid="!!errors.imdg_class"
+          />
         </AtlField>
         <AtlField
           id="constraint-equipment"
           :label="t('safety.form.equipment')"
           :error="errors.equipment_category_id"
         >
-          <div class="relative">
-            <select
-              id="constraint-equipment"
-              v-model="form.equipment_category_id"
-              :class="select('equipment_category_id')"
-              :disabled="onlyEnd"
-            >
-              <option value="">{{ t('safety.form.anyEquipment') }}</option>
-              <option v-for="item in categories" :key="item.id" :value="String(item.id)">
-                {{ item.name }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="constraint-equipment"
+            v-model="form.equipment_category_id"
+            :options="[
+              { value: '', label: t('safety.form.anyEquipment') },
+              ...categories.map((item) => ({ value: String(item.id), label: item.name })),
+            ]"
+            :disabled="onlyEnd"
+            :invalid="!!errors.equipment_category_id"
+          />
         </AtlField>
         <AtlInput
           id="constraint-from"

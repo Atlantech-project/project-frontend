@@ -21,7 +21,7 @@ const channels = [
 
 <!-- How to reach the team: email, phone and social accounts. -->
 <template>
-  <section id="contact" class="scroll-mt-16 bg-surface px-4 py-24 sm:py-28">
+  <section id="contact" class="atl-lux-paper-2 scroll-mt-16 px-4 py-24 sm:py-28">
     <div class="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-[1fr_1.2fr]">
       <div>
         <h2
@@ -55,7 +55,7 @@ const channels = [
           class="atl-glass atl-glass--light group flex items-center gap-5 rounded-[var(--atl-radius-lg)] p-6"
         >
           <span
-            class="grid size-14 shrink-0 place-items-center rounded-full bg-gold text-navy transition-colors duration-300 group-hover:bg-navy group-hover:text-gold"
+            class="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--lux-champ)] text-navy transition-colors duration-300 group-hover:bg-navy group-hover:text-gold"
           >
             <AtlIcon :name="c.icon" :size="24" />
           </span>

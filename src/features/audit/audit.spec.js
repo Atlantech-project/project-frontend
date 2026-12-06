@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { auditParams, fieldChanges, formatValue, humanize, PAGE_SIZE } from './audit'
+import { auditParams, fieldChanges, formatValue, humanize, PAGE_SIZE, recordName } from './audit'
 
 describe('auditParams', () => {
   const now = new Date('2026-11-10T12:00:00.000Z')
@@ -56,5 +56,13 @@ describe('formatValue and humanize', () => {
 
   it('makes table and column names readable', () => {
     expect(humanize('yard_blocks')).toBe('Yard blocks')
+  })
+})
+
+describe('recordName', () => {
+  it('takes the name, code or username the row carries', () => {
+    expect(recordName({ after_state: { name: 'Quay A1' } })).toBe('Quay A1')
+    expect(recordName({ before_state: { code: 'B01' }, after_state: { status: 'X' } })).toBe('B01')
+    expect(recordName({ after_state: { must_change_password: false } })).toBe('')
   })
 })

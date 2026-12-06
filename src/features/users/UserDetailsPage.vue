@@ -2,9 +2,9 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
 import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
@@ -14,13 +14,15 @@ import AtlDialog from '@/components/ui/AtlDialog.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
-import { describedBy, inputClasses } from '@/components/ui/inputClasses'
+import { describedBy } from '@/components/ui/inputClasses'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage, fieldMessages } from '@/api/errors'
 import { resourceKeys, useResourceItem } from '@/composables/useResource'
 import { useSessionStore } from '@/stores/session'
 import DevicesCard from '@/features/devices/DevicesCard.vue'
 import DeactivateUserDialog from './DeactivateUserDialog.vue'
 import { useDeactivate } from './useDeactivate'
+import { useTerminalOptions } from '@/features/terminals/useTerminalOptions'
 import { useUserLabels } from './useUserLabels'
 import {
   ASSIGNABLE_ROLES,
@@ -34,9 +36,11 @@ import {
 
 const i18n = useI18n()
 const { t } = i18n
-const labels = useUserLabels()
+const { options: terminalOptions, byId: terminalsById } = useTerminalOptions()
+const labels = useUserLabels({ terminals: terminalsById })
 const route = useRoute()
 const router = useRouter()
+const toast = useToast()
 const queryClient = useQueryClient()
 const session = useSessionStore()
 const keys = resourceKeys(users.path)
@@ -76,15 +80,6 @@ watch(
   () => user.value?.id,
   () => fill(user.value),
   { immediate: true },
-)
-
-// Terminal Scope takes digits only; the browser's number spinner is left out on purpose.
-watch(
-  () => form.terminalId,
-  (value) => {
-    const digits = String(value).replace(/\D/g, '')
-    if (digits !== value) form.terminalId = digits
-  },
 )
 
 const isSelf = computed(() => !!user.value && user.value.id === session.user?.id)
@@ -174,6 +169,7 @@ async function updateUser() {
   }
   if (saved) queryClient.setQueryData(keys.detail(user.value.id), (old) => ({ ...old, ...saved }))
   await queryClient.invalidateQueries({ queryKey: keys.all })
+  toast.success(t('users.saved', { name: user.value.name }))
   router.push({ name: 'users' })
 }
 
@@ -196,11 +192,6 @@ function finishCreate() {
 }
 
 const deactivate = useDeactivate({ onDone: (saved) => fill({ ...user.value, ...saved }) })
-
-const selectClass = (field) => [
-  ...inputClasses({ invalid: !!errors.value[field] }),
-  'appearance-none pe-8',
-]
 </script>
 
 <!-- P-24 User Details (FE-045), Figma "P-24 / User Details": create a user (the one-time
@@ -303,25 +294,18 @@ const selectClass = (field) => [
                 :label="`${t('users.form.status')} *`"
                 :hint="isSelf ? t('users.form.selfHint') : ''"
               >
-                <div class="relative">
-                  <select
-                    id="user-status"
-                    v-model="form.status"
-                    :class="selectClass('status')"
-                    :disabled="isSelf"
-                    :aria-describedby="
-                      describedBy('user-status', { hint: isSelf ? t('users.form.selfHint') : '' })
-                    "
-                  >
-                    <option value="active">{{ t('status.ACTIVE') }}</option>
-                    <option value="inactive">{{ t('status.INACTIVE') }}</option>
-                  </select>
-                  <AtlIcon
-                    name="chevron"
-                    :size="16"
-                    class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-                  />
-                </div>
+                <AtlSelect
+                  id="user-status"
+                  v-model="form.status"
+                  :options="[
+                    { value: 'active', label: t('status.ACTIVE') },
+                    { value: 'inactive', label: t('status.INACTIVE') },
+                  ]"
+                  :disabled="isSelf"
+                  :described-by="
+                    describedBy('user-status', { hint: isSelf ? t('users.form.selfHint') : '' })
+                  "
+                />
               </AtlField>
 
               <AtlField
@@ -330,44 +314,46 @@ const selectClass = (field) => [
                 :hint="t('users.form.roleHint')"
                 :error="errors.role"
               >
-                <div class="relative">
-                  <select
-                    id="user-role"
-                    v-model="form.role"
-                    :class="selectClass('role')"
-                    :aria-describedby="
-                      describedBy('user-role', {
-                        error: errors.role,
-                        hint: t('users.form.roleHint'),
-                      })
-                    "
-                  >
-                    <option value="">
-                      {{ t(isNew ? 'users.form.rolePlaceholder' : 'users.noRole') }}
-                    </option>
-                    <option v-for="code in ASSIGNABLE_ROLES" :key="code" :value="code">
-                      {{ labels.role(code) }}
-                    </option>
-                  </select>
-                  <AtlIcon
-                    name="chevron"
-                    :size="16"
-                    class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-                  />
-                </div>
+                <AtlSelect
+                  id="user-role"
+                  v-model="form.role"
+                  :options="[
+                    { value: '', label: t(isNew ? 'users.form.rolePlaceholder' : 'users.noRole') },
+                    ...ASSIGNABLE_ROLES.map((code) => ({ value: code, label: labels.role(code) })),
+                  ]"
+                  :invalid="!!errors.role"
+                  :described-by="
+                    describedBy('user-role', { error: errors.role, hint: t('users.form.roleHint') })
+                  "
+                />
               </AtlField>
 
               <div v-if="needsTerminal(form.role)" class="md:col-span-2">
-                <AtlInput
+                <AtlField
                   id="user-terminal"
-                  v-model="form.terminalId"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  maxlength="9"
                   :label="`${t('users.form.terminal')} *`"
                   :hint="t('users.form.terminalHint')"
                   :error="errors.terminal_id"
-                />
+                >
+                  <AtlSelect
+                    id="user-terminal"
+                    v-model="form.terminalId"
+                    :options="
+                      terminalOptions.map((item) => ({
+                        value: String(item.id),
+                        label: `${item.code} · ${item.name}`,
+                      }))
+                    "
+                    :placeholder="t('users.form.terminalPlaceholder')"
+                    :invalid="!!errors.terminal_id"
+                    :described-by="
+                      describedBy('user-terminal', {
+                        error: errors.terminal_id,
+                        hint: t('users.form.terminalHint'),
+                      })
+                    "
+                  />
+                </AtlField>
               </div>
               <p v-else class="type-caption text-fg-muted md:col-span-2">
                 {{ t('users.form.terminalAppears') }}

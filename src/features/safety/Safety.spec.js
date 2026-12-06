@@ -22,6 +22,8 @@ import {
   toLocalInput,
   updateBody,
 } from './safety'
+import { choose, hasOption, selectDisabled } from '@/mocks/select'
+import { toastText } from '@/mocks/toast'
 
 afterEach(() => (document.body.innerHTML = ''))
 
@@ -179,7 +181,7 @@ describe('P-59 Safety Constraints', () => {
   it('filters by state on the server', async () => {
     const { wrapper: w } = await mountAt('/safety/constraints')
     await ready(w)
-    await w.find('#safety-state').setValue('EXPIRED')
+    await choose(w, '#safety-state', 'EXPIRED')
     await vi.waitFor(() => expect(rows(w)).toHaveLength(1))
     expect(rows(w)[0].text()).toContain('At most 30 kn')
   })
@@ -191,12 +193,12 @@ describe('P-59 Safety Constraints', () => {
       .findAll('button')
       .find((b) => b.text().includes(en.safety.create))
       .trigger('click')
-    await vi.waitFor(() => expect(document.querySelector('#constraint-type')).toBeTruthy())
-    set('#constraint-type', '3')
+    await vi.waitFor(() => expect(hasOption(w, '#constraint-type', '3')).toBe(true))
+    await choose(w, '#constraint-type', '3')
     set('#constraint-value', '1.2')
     await vi.waitFor(() => expect(document.body.textContent).toContain(en.safety.form.strictTitle))
     bodyButton(en.safety.form.create).click()
-    await vi.waitFor(() => expect(w.text()).toContain('constraint added'))
+    await vi.waitFor(() => expect(toastText()).toContain('constraint added'))
     expect(db.safetyConstraints.at(-1)).toMatchObject({ constraint_type_id: 3, value: 1.2 })
     await vi.waitFor(() => expect(w.text()).not.toContain(en.safety.missing.title))
 
@@ -205,8 +207,8 @@ describe('P-59 Safety Constraints', () => {
       .findAll('button')
       .find((b) => b.text().includes(en.safety.create))
       .trigger('click')
-    await vi.waitFor(() => expect(document.querySelector('#constraint-type')).toBeTruthy())
-    set('#constraint-type', '3')
+    await vi.waitFor(() => expect(hasOption(w, '#constraint-type', '3')).toBe(true))
+    await choose(w, '#constraint-type', '3')
     set('#constraint-value', '2')
     bodyButton(en.safety.form.create).click()
     await vi.waitFor(() =>
@@ -223,10 +225,10 @@ describe('P-59 Safety Constraints', () => {
       .trigger('click')
     await vi.waitFor(() => expect(document.body.textContent).toContain(en.safety.form.inForceTitle))
     expect(document.querySelector('#constraint-value').disabled).toBe(true)
-    expect(document.querySelector('#constraint-type').disabled).toBe(true)
+    expect(selectDisabled(w, '#constraint-type')).toBe(true)
     set('#constraint-to', later(10))
     bodyButton(en.safety.form.save).click()
-    await vi.waitFor(() => expect(w.text()).toContain('constraint saved'))
+    await vi.waitFor(() => expect(toastText()).toContain('constraint saved'))
     expect(db.safetyConstraints.find((c) => c.id === 2).version).toBe('s2-2')
   })
 
@@ -239,7 +241,7 @@ describe('P-59 Safety Constraints', () => {
       .trigger('click')
     await vi.waitFor(() => expect(document.body.textContent).toContain(en.safety.close.impact))
     bodyButton(en.safety.close.confirm).click()
-    await vi.waitFor(() => expect(w.text()).toContain('constraint closed'))
+    await vi.waitFor(() => expect(toastText()).toContain('constraint closed'))
     await vi.waitFor(() =>
       expect(rowOf(w, 'At most 25 kn').text()).toContain(en.safety.states.EXPIRED),
     )
@@ -283,9 +285,7 @@ describe('P-59 Safety Constraints', () => {
     buttonIn('EG-ALX-V3', en.safety.tide.activate).click()
     await vi.waitFor(() => expect(bodyButton(en.safety.tide.confirm)).toBeTruthy())
     bodyButton(en.safety.tide.confirm).click()
-    await vi.waitFor(() =>
-      expect(document.body.textContent).toContain('EG-ALX-V3 is now the active tide set'),
-    )
+    await vi.waitFor(() => expect(toastText()).toContain('EG-ALX-V3 is now the active tide set'))
     expect(db.tideSets.find((s) => s.id === 2).is_active).toBe(true)
   })
 

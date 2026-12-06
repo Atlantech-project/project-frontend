@@ -106,7 +106,7 @@ const status = computed(() => {
 
 <!-- How it works, told as one vessel call while the reader scrolls. -->
 <template>
-  <section id="how" ref="section" class="atl-journey relative h-[640svh] bg-bg">
+  <section id="how" ref="section" class="atl-journey relative h-[640svh] atl-lux-paper">
     <div class="atl-journey__stage sticky top-0 flex h-svh items-center overflow-hidden pt-16">
       <div
         class="mx-auto grid w-full max-w-6xl items-center gap-8 px-4 md:grid-cols-[0.7fr_1.3fr] md:gap-14"
@@ -159,7 +159,7 @@ const status = computed(() => {
         <div
           v-tilt
           data-ui
-          class="atl-harbour relative w-full max-w-[calc((100svh-8rem)*1.38)] justify-self-center overflow-hidden rounded-[var(--atl-radius-lg)] bg-navy p-1.5 text-offwhite"
+          class="atl-harbour relative w-full max-w-[calc((100svh-8rem)*1.38)] justify-self-center overflow-hidden rounded-[var(--atl-radius-lg)] atl-lux-card p-1.5 text-offwhite"
         >
           <Transition name="atl-chip" mode="out-in">
             <p
