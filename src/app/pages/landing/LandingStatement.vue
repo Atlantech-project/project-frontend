@@ -20,9 +20,9 @@ const water = (extra) =>
 <template>
   <section
     ref="section"
-    class="atl-statement relative h-[240svh] bg-[var(--atl-band)] text-navy dark:text-offwhite"
+    class="atl-statement relative h-[240svh] atl-lux-band text-navy dark:text-offwhite"
   >
-    <div class="sticky top-0 grid h-svh place-items-center px-4 pt-16">
+    <div class="atl-grain sticky top-0 grid h-svh place-items-center px-4 pt-16">
       <div
         class="relative max-w-5xl font-display text-[clamp(1.5rem,min(3.4vw,4.4svh),2.25rem)] leading-snug font-semibold tracking-tight"
       >
@@ -43,7 +43,7 @@ const water = (extra) =>
         </div>
       </div>
     </div>
-    <AtlWave animated base="var(--atl-surface)" class="absolute inset-x-0 bottom-0 h-16" />
+    <AtlWave animated base="var(--lux-paper-top)" class="absolute inset-x-0 bottom-0 h-16" />
   </section>
 </template>
 

@@ -1,10 +1,9 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
 import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
@@ -13,27 +12,17 @@ import AtlButton from '@/components/ui/AtlButton.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
-import { inputClasses } from '@/components/ui/inputClasses'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage, toApiError } from '@/api/errors'
 import { resourceKeys, useResourceList } from '@/composables/useResource'
 import BerthStatusDialog from './BerthStatusDialog.vue'
 import { useBerthStatus } from './useBerthStatus'
-import {
-  STATUS_FILTERS,
-  berthParams,
-  berths,
-  listTerminals,
-  location,
-  terminalNames,
-} from './berths'
+import { STATUS_FILTERS, berthParams, berths, listTerminals, terminalNames } from './berths'
 
 const i18n = useI18n()
 const { t } = i18n
-const route = useRoute()
 const queryClient = useQueryClient()
 const keys = resourceKeys(berths.path)
-// Back from create or edit: ?saved=<code> shows which berth was saved.
-const savedCode = computed(() => route.query.saved ?? '')
 
 const filters = reactive({ q: '', terminal: '', status: '' })
 
@@ -64,13 +53,13 @@ const { items, meta, isPending, isError, error, isFetching, refetch } = useResou
 const total = computed(() => meta.value?.total ?? items.value.length)
 
 // Row actions: Deactivate for an active berth, Activate otherwise (maintenance is on Edit).
-const notice = ref('')
+const toast = useToast()
 const readOnly = ref(false)
 const status = useBerthStatus({
   onSaved(record) {
     queryClient.setQueryData(keys.detail(record.id), record)
     queryClient.invalidateQueries({ queryKey: keys.lists })
-    notice.value = t(`berths.statusSaved.${record.status}`, { code: record.code })
+    toast.success(t(`berths.statusSaved.${record.status}`, { code: record.code }))
   },
   onError(err) {
     const problem = toApiError(err)
@@ -86,11 +75,9 @@ const status = useBerthStatus({
 })
 const rowAction = (berth) => (berth.status === 'ACTIVE' ? 'deactivate' : 'activate')
 function act(berth) {
-  notice.value = ''
   status.ask(berth, rowAction(berth))
 }
 
-const selectClass = [...inputClasses(), 'appearance-none pe-8']
 const rowButton =
   'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-50'
 </script>
@@ -118,10 +105,6 @@ const rowButton =
     <AtlAlert v-else-if="status.error.value && !status.dialog.value" tone="danger" live="assertive">
       {{ status.error.value }}
     </AtlAlert>
-    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
-    <AtlAlert v-else-if="savedCode" tone="success">
-      {{ t('berths.saved', { code: savedCode }) }}
-    </AtlAlert>
 
     <form class="flex flex-wrap items-start gap-3" role="search" @submit.prevent>
       <div class="w-[300px]">
@@ -134,35 +117,31 @@ const rowButton =
       </div>
       <div class="w-[240px]">
         <AtlField id="berths-terminal" :label="t('berths.filters.terminal')">
-          <div class="relative">
-            <select id="berths-terminal" v-model="filters.terminal" :class="selectClass">
-              <option value="">{{ t('berths.filters.allTerminals') }}</option>
-              <option v-for="terminal in terminalOptions" :key="terminal.id" :value="terminal.id">
-                {{ terminal.code }} · {{ terminal.name }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="berths-terminal"
+            v-model="filters.terminal"
+            :options="[
+              { value: '', label: t('berths.filters.allTerminals') },
+              ...(terminalOptions ?? []).map((item) => ({
+                value: item.id,
+                label: `${item.code} · ${item.name}`,
+              })),
+            ]"
+          />
         </AtlField>
       </div>
       <div class="w-[220px]">
         <AtlField id="berths-status" :label="t('berths.filters.status')">
-          <div class="relative">
-            <select id="berths-status" v-model="filters.status" :class="selectClass">
-              <option v-for="value in STATUS_FILTERS" :key="value" :value="value">
-                {{ value ? t(`status.${value}`) : t('berths.filters.allStatuses') }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="berths-status"
+            v-model="filters.status"
+            :options="
+              STATUS_FILTERS.map((value) => ({
+                value,
+                label: value ? t(`status.${value}`) : t('berths.filters.allStatuses'),
+              }))
+            "
+          />
         </AtlField>
       </div>
     </form>
@@ -176,7 +155,7 @@ const rowButton =
       </header>
 
       <div v-if="isPending" class="border-t border-edge">
-        <AtlLoadingState />
+        <AtlLoadingState :rows="6" />
       </div>
       <div v-else-if="isError" class="border-t border-edge">
         <AtlErrorState
@@ -200,7 +179,7 @@ const rowButton =
         </AtlEmptyState>
       </div>
       <div v-else class="overflow-x-auto" :class="{ 'opacity-60': isFetching }">
-        <table class="w-full min-w-[1040px] text-start">
+        <table class="w-full min-w-[880px] text-start">
           <thead class="border-y border-edge bg-subtle">
             <tr class="h-11">
               <th
@@ -211,12 +190,11 @@ const rowButton =
                   'depth',
                   'loa',
                   'status',
-                  'location',
                   'actions',
                 ]"
                 :key="column"
                 scope="col"
-                class="px-4 text-start type-strong-s text-fg"
+                class="px-4 text-start type-strong-s whitespace-nowrap text-fg"
               >
                 {{ t(`berths.table.${column}`) }}
               </th>
@@ -229,21 +207,21 @@ const rowButton =
               class="h-14 border-b border-edge last:border-0"
             >
               <td class="px-4">
-                <p class="type-mono text-fg">{{ berth.code }}</p>
-                <p v-if="berth.name" class="type-caption text-fg-muted">{{ berth.name }}</p>
+                <p class="type-mono whitespace-nowrap text-fg">{{ berth.code }}</p>
+                <p v-if="berth.name" class="type-caption whitespace-nowrap text-fg-muted">
+                  {{ berth.name }}
+                </p>
               </td>
               <td class="px-4 type-body-s text-fg">{{ terminalNames(berth) }}</td>
               <td class="px-4 type-body-s text-fg" dir="ltr">{{ berth.length }}</td>
-              <td class="px-4 type-body-s text-fg">
-                <span dir="ltr">{{ berth.water_depth }}</span>
-                <span class="text-fg-muted"> · {{ berth.depth_datum }}</span>
+              <td class="px-4 type-body-s whitespace-nowrap text-fg">
+                <bdi dir="ltr"
+                  >{{ berth.water_depth
+                  }}<span class="text-fg-muted"> · {{ berth.depth_datum }}</span></bdi
+                >
               </td>
               <td class="px-4 type-body-s text-fg" dir="ltr">{{ berth.max_vessel_loa }}</td>
               <td class="px-4"><AtlStatusBadge :value="berth.status" /></td>
-              <td class="px-4 type-body-s text-fg">
-                <span v-if="location(berth)" dir="ltr">{{ location(berth) }}</span>
-                <span v-else class="text-fg-muted">—</span>
-              </td>
               <td class="px-4">
                 <div class="flex items-center gap-2">
                   <RouterLink

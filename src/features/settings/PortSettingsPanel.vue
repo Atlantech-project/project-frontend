@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
@@ -41,7 +42,7 @@ const {
 const form = ref({})
 const errors = ref({})
 const formError = ref('')
-const saved = ref(0)
+const toast = useToast()
 const saving = ref(false)
 const readOnly = ref(false)
 
@@ -60,6 +61,8 @@ watch(
 )
 
 const changed = computed(() => changedSettings(settings.value, form.value))
+// Shown on hover over Save and Discard while they are disabled.
+const saveHint = computed(() => t(readOnly.value ? 'form.readOnly.title' : 'form.noChanges'))
 const errorCount = computed(() => Object.keys(errors.value).length)
 
 const label = (s) =>
@@ -86,7 +89,6 @@ function storeRecord(record) {
 // user sees which value the server refused. The ones saved before it stay saved.
 async function save() {
   formError.value = ''
-  saved.value = 0
   const found = {}
   for (const s of changed.value) {
     const key = settingError(s, form.value[s.setting_key])
@@ -109,7 +111,7 @@ async function save() {
       count += 1
     }
     fill(queryClient.getQueryData(queryKey))
-    saved.value = count
+    toast.success(t('settings.saved.body', count), { title: t('settings.saved.title') })
   } catch (err) {
     // Keep what the user typed for the settings that were not saved.
     form.value = { ...settingsForm(queryClient.getQueryData(queryKey)), ...drafts }
@@ -137,7 +139,6 @@ function showError(err, setting) {
 
 function discard() {
   fill(settings.value)
-  saved.value = 0
 }
 
 // 409: someone else changed a setting first. Reload shows the latest values.
@@ -187,9 +188,6 @@ const textClass = (s) => inputClasses({ invalid: !!errors.value[s.setting_key] }
       {{ t('settings.invalidBody') }}
     </AtlAlert>
     <AtlAlert v-else-if="formError" tone="danger" live="assertive">{{ formError }}</AtlAlert>
-    <AtlAlert v-else-if="saved" tone="success" :title="t('settings.saved.title')">
-      {{ t('settings.saved.body', saved) }}
-    </AtlAlert>
 
     <section class="overflow-hidden rounded-control border border-edge bg-subtle">
       <header class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
@@ -202,9 +200,13 @@ const textClass = (s) => inputClasses({ invalid: !!errors.value[s.setting_key] }
         class="grid grid-cols-1 gap-3 border-t border-edge bg-card px-4 py-4 md:grid-cols-[minmax(0,1fr)_320px]"
       >
         <div class="flex flex-col gap-1">
-          <label :for="inputId(setting)" class="type-strong-s text-fg">{{ label(setting) }}</label>
+          <label
+            :for="inputId(setting)"
+            class="type-strong-s text-fg"
+            :title="setting.setting_key"
+            >{{ label(setting) }}</label
+          >
           <p class="type-body-s text-fg-muted">{{ description(setting) }}</p>
-          <p class="type-mono text-xs text-fg-muted">{{ setting.setting_key }}</p>
         </div>
         <div class="flex flex-col gap-1">
           <label
@@ -277,11 +279,21 @@ const textClass = (s) => inputClasses({ invalid: !!errors.value[s.setting_key] }
       <p v-if="changed.length && !readOnly" class="me-auto type-caption text-fg-muted">
         {{ t('settings.changed', changed.length) }}
       </p>
-      <AtlButton variant="secondary" :disabled="!changed.length || saving" @click="discard">
+      <AtlButton
+        variant="secondary"
+        :disabled="!changed.length || saving"
+        :disabled-hint="saveHint"
+        @click="discard"
+      >
         <AppIcon name="x" />
         {{ t('settings.discard') }}
       </AtlButton>
-      <AtlButton type="submit" :loading="saving" :disabled="readOnly || !changed.length">
+      <AtlButton
+        type="submit"
+        :loading="saving"
+        :disabled="readOnly || !changed.length"
+        :disabled-hint="saveHint"
+      >
         <AppIcon name="save" />
         {{ t('settings.save') }}
       </AtlButton>

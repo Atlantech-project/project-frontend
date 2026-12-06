@@ -18,7 +18,12 @@ const props = defineProps({
   /** Shows a spinner, blocks clicks and keeps the label for screen readers */
   loading: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
+  /** Why the button is disabled, shown on hover while it is (e.g. "Nothing changed yet") */
+  disabledHint: { type: String, default: '' },
 })
+
+// A disabled button gets no hover events, so the hint sits on a wrapper around it.
+const hint = computed(() => (props.disabled && props.disabledHint ? props.disabledHint : undefined))
 
 const variants = {
   primary: 'bg-brand text-fg-inverse hover:bg-brand-hover active:bg-brand-pressed',
@@ -39,6 +44,7 @@ const pt = computed(() => ({
       'inline-flex cursor-pointer items-center justify-center gap-2 rounded-control whitespace-nowrap transition-colors',
       'focus-visible:shadow-focus focus-visible:outline-none',
       'disabled:cursor-not-allowed disabled:opacity-50',
+      { 'disabled:pointer-events-none': !!hint.value },
       variants[props.variant],
       sizes[props.size],
       { 'w-full': props.block },
@@ -50,7 +56,27 @@ const pt = computed(() => ({
 
 <!-- The app's button (FE-016): PrimeVue Button, unstyled, dressed in the FE-015 tokens. -->
 <template>
+  <span
+    v-if="hint"
+    class="inline-flex cursor-not-allowed"
+    :class="{ 'w-full': block }"
+    :title="hint"
+  >
+    <Button
+      :type="type"
+      :label="label"
+      :loading="loading"
+      :disabled="disabled || loading"
+      :aria-busy="loading || undefined"
+      :pt="pt"
+    >
+      <template v-if="$slots.default" #default>
+        <slot />
+      </template>
+    </Button>
+  </span>
   <Button
+    v-else
     :type="type"
     :label="label"
     :loading="loading"

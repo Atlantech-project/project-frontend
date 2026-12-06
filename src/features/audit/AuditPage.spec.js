@@ -12,6 +12,7 @@ import { server } from '@/mocks/server'
 import { routes } from '@/app/router'
 import { ROLES } from '@/app/roles'
 import AuditPage from './AuditPage.vue'
+import { choose } from '@/mocks/select'
 
 function mountPage() {
   const pinia = createPinia()
@@ -42,7 +43,7 @@ describe('P-29 Port Audit & Change History', () => {
     const w = mountPage()
     await vi.waitFor(() => expect(rows(w)).toHaveLength(25))
     expect(rows(w)[0].text()).toContain('Port General Manager')
-    expect(rows(w)[0].text()).toContain('User #1')
+    expect(rows(w)[0].text()).toContain('User · Port General Manager')
     expect(rows(w)[0].text()).toContain(en.audit.actions.CREATE)
     expect(w.text()).toContain('1–25 of 45 changes')
   })
@@ -65,9 +66,9 @@ describe('P-29 Port Audit & Change History', () => {
     db.auditLogs.forEach((row) => (row.occurred_at = new Date().toISOString()))
     const w = mountPage()
     await vi.waitFor(() => expect(rows(w)).toHaveLength(25))
-    await w.find('#audit-entity').setValue('berths')
+    await choose(w, '#audit-entity', 'berths')
     await vi.waitFor(() => expect(w.text()).toContain('of 22 changes'))
-    expect(rows(w).every((row) => row.text().includes('Berth #'))).toBe(true)
+    expect(rows(w).every((row) => row.text().includes('Berth'))).toBe(true)
   })
 
   it('offers to clear the filters when nothing matches', async () => {
@@ -87,7 +88,7 @@ describe('P-29 Port Audit & Change History', () => {
     db.auditLogs = []
     const w = mountPage()
     await vi.waitFor(() => expect(w.text()).toContain(en.audit.empty.filteredTitle))
-    await w.find('#audit-range').setValue('0')
+    await choose(w, '#audit-range', 0)
     await vi.waitFor(() => expect(w.text()).toContain(en.audit.empty.title))
   })
 
@@ -133,7 +134,7 @@ describe('P-29 Port Audit & Change History', () => {
     expect(rows(w)[0].text()).toContain('Draft depth: 13.5 → 14 (+1 more)')
     expect(rows(w)[1].text()).toContain(en.audit.system)
     expect(rows(w)[1].text()).toContain(en.audit.actions.REJECTED_ATTEMPT)
-    expect(rows(w)[1].text()).toContain('Wrong password')
+    expect(rows(w)[1].text()).toContain(en.audit.reasons.invalid_credentials)
 
     await rows(w)[0].find('button').trigger('click')
     await flushPromises()

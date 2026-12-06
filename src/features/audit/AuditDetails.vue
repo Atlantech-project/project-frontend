@@ -1,9 +1,9 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlButton from '@/components/ui/AtlButton.vue'
-import { fieldChanges, humanize } from './audit'
+import { fieldChanges } from './audit'
 import { useAuditLabels } from './useAuditLabels'
 
 const props = defineProps({
@@ -12,7 +12,7 @@ const props = defineProps({
 const emit = defineEmits(['back'])
 
 const { t } = useI18n()
-const labels = useAuditLabels()
+const labels = useAuditLabels({ names: inject('auditNames', null) })
 
 const changes = computed(() => fieldChanges(props.entry))
 const facts = computed(() => [
@@ -74,10 +74,14 @@ const facts = computed(() => [
             class="border-b border-edge last:border-0"
           >
             <th scope="row" class="px-4 py-3.5 text-start type-strong-s text-fg">
-              {{ humanize(change.field) }}
+              {{ labels.field(change.field) }}
             </th>
-            <td class="px-4 py-3.5 type-body-s break-words text-fg">{{ change.before }}</td>
-            <td class="px-4 py-3.5 type-body-s break-words text-fg">{{ change.after }}</td>
+            <td class="px-4 py-3.5 type-body-s break-words text-fg" dir="auto">
+              {{ labels.value(change.before) }}
+            </td>
+            <td class="px-4 py-3.5 type-body-s break-words text-fg" dir="auto">
+              {{ labels.value(change.after) }}
+            </td>
           </tr>
         </tbody>
       </table>

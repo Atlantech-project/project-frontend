@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
@@ -42,7 +43,7 @@ const appVersion = (device) => device.app_version || '—'
 // One confirmation dialog for "revoke this device" and "revoke all".
 const pending = ref(null) // { kind: 'one' | 'all', device? }
 const busy = ref(false)
-const result = ref(null) // { tone, title, body }
+const toast = useToast()
 const actionError = ref(null)
 
 function ask(kind, device = null) {
@@ -53,10 +54,10 @@ function ask(kind, device = null) {
 async function run(action, success) {
   busy.value = true
   actionError.value = null
-  result.value = null
   try {
     const answer = await action()
-    result.value = success(answer)
+    const done = success(answer)
+    toast.success(done.body, { title: done.title })
   } catch (err) {
     actionError.value = err
   } finally {
@@ -135,7 +136,6 @@ const rowButton =
       </span>
     </div>
 
-    <AtlAlert v-if="result" tone="success" :title="result.title">{{ result.body }}</AtlAlert>
     <AtlAlert v-if="actionError" tone="danger" live="assertive" :title="t('devices.failed')">
       {{ errorMessage(actionError, i18n) }}
     </AtlAlert>
@@ -164,7 +164,7 @@ const rowButton =
       </header>
 
       <div v-if="isPending" class="border-t border-edge">
-        <AtlLoadingState />
+        <AtlLoadingState :rows="6" />
       </div>
       <div v-else-if="isError" class="border-t border-edge">
         <AtlErrorState

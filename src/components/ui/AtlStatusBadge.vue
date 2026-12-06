@@ -34,10 +34,11 @@ const label = computed(() => {
      Danger. Tone and label come from the status registry (src/app/statuses.js). -->
 <template>
   <span
-    class="inline-flex h-6 items-center rounded-control border px-2 type-body-s whitespace-nowrap"
+    class="inline-flex h-6 items-center gap-1.5 rounded-control border px-2 type-body-s whitespace-nowrap"
     :class="TONES[statusTone(value)]"
     :data-status="value"
   >
+    <span class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
     {{ label }}
   </span>
 </template>

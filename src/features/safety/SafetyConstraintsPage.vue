@@ -1,9 +1,9 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlConflictDialog from '@/components/AtlConflictDialog.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
@@ -14,7 +14,7 @@ import AtlDialog from '@/components/ui/AtlDialog.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
-import { inputClasses } from '@/components/ui/inputClasses'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage, fieldMessages, toApiError } from '@/api/errors'
 import { ROLES } from '@/app/roles'
 import { resourceKeys, useResourceList } from '@/composables/useResource'
@@ -76,7 +76,7 @@ const lastPage = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
 const typeOf = (row) =>
   row.constraint_type ?? (types.value ?? []).find((x) => x.id === row.constraint_type_id)
 
-const notice = ref('')
+const toast = useToast()
 const pageError = ref('')
 const readOnly = ref(false)
 
@@ -89,14 +89,13 @@ function changed() {
 const formOpen = ref(false)
 const editing = ref(null)
 function start(row) {
-  notice.value = ''
   pageError.value = ''
   editing.value = row
   formOpen.value = true
 }
 function saved(record, isNew) {
   const name = labels.typeName(typeOf(record))
-  notice.value = t(isNew ? 'safety.created' : 'safety.saved', { name })
+  toast.success(t(isNew ? 'safety.created' : 'safety.saved', { name }))
   changed()
 }
 
@@ -106,7 +105,6 @@ const closeAt = ref('')
 const closeError = ref('')
 const closeBusy = ref(false)
 function askClose(row) {
-  notice.value = ''
   pageError.value = ''
   closing.value = row
   closeAt.value = ''
@@ -121,7 +119,7 @@ async function close() {
       version: closing.value.version,
     })
     closing.value = null
-    notice.value = t('safety.closed', { name: labels.typeName(typeOf(record)) })
+    toast.success(t('safety.closed', { name: labels.typeName(typeOf(record)) }))
     changed()
   } catch (err) {
     const problem = toApiError(err)
@@ -162,7 +160,6 @@ async function reload() {
   }
 }
 
-const selectClass = [...inputClasses(), 'appearance-none pe-8']
 const rowButton =
   'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-50'
 const columns = computed(() => [
@@ -201,58 +198,48 @@ const columns = computed(() => [
       {{ t('form.readOnly.body') }}
     </AtlAlert>
     <AtlAlert v-else-if="pageError" tone="danger" live="assertive">{{ pageError }}</AtlAlert>
-    <AtlAlert v-else-if="notice" tone="success">{{ notice }}</AtlAlert>
 
     <div class="flex flex-wrap items-end justify-between gap-3">
       <form class="flex flex-wrap items-start gap-3" role="search" @submit.prevent>
         <div class="w-[220px]">
           <AtlField id="safety-state" :label="t('safety.filters.state')">
-            <div class="relative">
-              <select id="safety-state" v-model="filters.state" :class="selectClass">
-                <option v-for="value in STATE_FILTERS" :key="value" :value="value">
-                  {{ value ? t(`safety.states.${value}`) : t('safety.filters.allStates') }}
-                </option>
-              </select>
-              <AtlIcon
-                name="chevron"
-                :size="16"
-                class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-              />
-            </div>
+            <AtlSelect
+              id="safety-state"
+              v-model="filters.state"
+              :options="
+                STATE_FILTERS.map((value) => ({
+                  value,
+                  label: value ? t(`safety.states.${value}`) : t('safety.filters.allStates'),
+                }))
+              "
+            />
           </AtlField>
         </div>
         <div class="w-[260px]">
           <AtlField id="safety-type" :label="t('safety.filters.type')">
-            <div class="relative">
-              <select id="safety-type" v-model="filters.type" :class="selectClass">
-                <option value="">{{ t('safety.filters.allTypes') }}</option>
-                <option v-for="type in types ?? []" :key="type.id" :value="String(type.id)">
-                  {{ labels.typeName(type) }}
-                </option>
-              </select>
-              <AtlIcon
-                name="chevron"
-                :size="16"
-                class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-              />
-            </div>
+            <AtlSelect
+              id="safety-type"
+              v-model="filters.type"
+              :options="[
+                { value: '', label: t('safety.filters.allTypes') },
+                ...(types ?? []).map((type) => ({
+                  value: String(type.id),
+                  label: labels.typeName(type),
+                })),
+              ]"
+            />
           </AtlField>
         </div>
         <div class="w-[220px]">
           <AtlField id="safety-terminal" :label="t('safety.filters.terminal')">
-            <div class="relative">
-              <select id="safety-terminal" v-model="filters.terminal" :class="selectClass">
-                <option value="">{{ t('safety.filters.allAreas') }}</option>
-                <option v-for="item in terminals ?? []" :key="item.id" :value="String(item.id)">
-                  {{ item.name }}
-                </option>
-              </select>
-              <AtlIcon
-                name="chevron"
-                :size="16"
-                class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-              />
-            </div>
+            <AtlSelect
+              id="safety-terminal"
+              v-model="filters.terminal"
+              :options="[
+                { value: '', label: t('safety.filters.allAreas') },
+                ...(terminals ?? []).map((item) => ({ value: String(item.id), label: item.name })),
+              ]"
+            />
           </AtlField>
         </div>
       </form>
@@ -269,7 +256,7 @@ const columns = computed(() => [
           {{ t('safety.table.count', total) }}
         </p>
       </header>
-      <div v-if="isPending" class="border-t border-edge"><AtlLoadingState /></div>
+      <div v-if="isPending" class="border-t border-edge"><AtlLoadingState :rows="4" /></div>
       <div v-else-if="isError" class="border-t border-edge">
         <AtlErrorState
           :title="t('safety.error')"

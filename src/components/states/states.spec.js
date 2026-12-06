@@ -16,6 +16,13 @@ describe('screen states', () => {
     expect(w.text()).toContain(en.states.loading)
   })
 
+  it('loading can show placeholder table rows, still announced', () => {
+    const w = mount(AtlLoadingState, { ...opts, props: { rows: 3 } })
+    expect(w.attributes('role')).toBe('status')
+    expect(w.text()).toContain(en.states.loading)
+    expect(w.findAll('[aria-hidden="true"]')).toHaveLength(3)
+  })
+
   it('empty shows its own title and the actions slot', () => {
     const w = mount(AtlEmptyState, {
       ...opts,

@@ -1,9 +1,8 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { keepPreviousData, useQuery } from '@tanstack/vue-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
-import AtlIcon from '@/components/AtlIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
 import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
@@ -12,10 +11,11 @@ import AtlButton from '@/components/ui/AtlButton.vue'
 import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
-import { inputClasses } from '@/components/ui/inputClasses'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage } from '@/api/errors'
 import { resourceKeys, useResourceList } from '@/composables/useResource'
 import DeactivateUserDialog from './DeactivateUserDialog.vue'
+import { useTerminalOptions } from '@/features/terminals/useTerminalOptions'
 import { useDeactivate } from './useDeactivate'
 import { useUserLabels } from './useUserLabels'
 import {
@@ -23,6 +23,7 @@ import {
   PAGE_SIZE,
   STATUS_FILTERS,
   listAllUsers,
+  userActions,
   userParams,
   users,
   withRole,
@@ -30,7 +31,8 @@ import {
 
 const i18n = useI18n()
 const { t } = i18n
-const labels = useUserLabels()
+const { byId: terminalsById } = useTerminalOptions()
+const labels = useUserLabels({ terminals: terminalsById })
 
 const filters = reactive({ q: '', status: '', role: '' })
 const page = ref(1)
@@ -86,9 +88,25 @@ const lastRow = computed(() => firstRow.value + items.value.length - (items.valu
 
 const deactivate = useDeactivate()
 
-const selectClass = [...inputClasses(), 'appearance-none pe-8']
+// Inactive rows get Activate in the same place, so every row has two buttons.
+const queryClient = useQueryClient()
+const activating = ref(null)
+const activateError = ref(null)
+async function activate(user) {
+  activating.value = user.id
+  activateError.value = null
+  try {
+    await userActions.activate(user.id, user.version)
+  } catch (err) {
+    activateError.value = err
+  } finally {
+    activating.value = null
+    queryClient.invalidateQueries({ queryKey: resourceKeys(users.path).all })
+  }
+}
+
 const rowButton =
-  'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none'
+  'inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg transition-colors hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none disabled:opacity-50'
 </script>
 
 <!-- P-23 User Management (FE-045), Figma "P-23 / User Management / Normal": the port's user
@@ -107,8 +125,8 @@ const rowButton =
       </RouterLink>
     </div>
 
-    <AtlAlert v-if="deactivate.error.value" tone="danger" live="assertive">
-      {{ errorMessage(deactivate.error.value, i18n) }}
+    <AtlAlert v-if="deactivate.error.value || activateError" tone="danger" live="assertive">
+      {{ errorMessage(deactivate.error.value || activateError, i18n) }}
     </AtlAlert>
 
     <form class="flex flex-wrap items-start gap-3" role="search" @submit.prevent>
@@ -122,35 +140,28 @@ const rowButton =
       </div>
       <div class="w-[220px]">
         <AtlField id="users-role" :label="t('users.filters.role')">
-          <div class="relative">
-            <select id="users-role" v-model="filters.role" :class="selectClass">
-              <option value="">{{ t('users.filters.allRoles') }}</option>
-              <option v-for="role in ASSIGNABLE_ROLES" :key="role" :value="role">
-                {{ labels.role(role) }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="users-role"
+            v-model="filters.role"
+            :options="[
+              { value: '', label: t('users.filters.allRoles') },
+              ...ASSIGNABLE_ROLES.map((role) => ({ value: role, label: labels.role(role) })),
+            ]"
+          />
         </AtlField>
       </div>
       <div class="w-[220px]">
         <AtlField id="users-status" :label="t('users.filters.status')">
-          <div class="relative">
-            <select id="users-status" v-model="filters.status" :class="selectClass">
-              <option v-for="value in STATUS_FILTERS" :key="value" :value="value">
-                {{ t(`users.filters.statuses.${value || 'all'}`) }}
-              </option>
-            </select>
-            <AtlIcon
-              name="chevron"
-              :size="16"
-              class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-muted"
-            />
-          </div>
+          <AtlSelect
+            id="users-status"
+            v-model="filters.status"
+            :options="
+              STATUS_FILTERS.map((value) => ({
+                value,
+                label: t(`users.filters.statuses.${value || 'all'}`),
+              }))
+            "
+          />
         </AtlField>
       </div>
     </form>
@@ -164,7 +175,7 @@ const rowButton =
       </header>
 
       <div v-if="isPending" class="border-t border-edge">
-        <AtlLoadingState />
+        <AtlLoadingState :rows="6" />
       </div>
       <div v-else-if="isError" class="border-t border-edge">
         <AtlErrorState
@@ -208,11 +219,14 @@ const rowButton =
                 :key="user.id"
                 class="h-16 border-b border-edge last:border-0"
               >
-                <td class="px-4 type-strong-s text-fg">{{ user.name }}</td>
+                <td class="px-4 type-strong-s whitespace-nowrap text-fg">{{ user.name }}</td>
                 <td class="px-4 type-body-s text-fg">{{ user.username }}</td>
                 <td class="px-4 type-body-s text-fg">{{ labels.role(user.active_role?.role) }}</td>
-                <td class="px-4 type-body-s text-fg">
-                  {{ labels.terminal(user.active_role?.terminal_id) }}
+                <td
+                  class="px-4 type-body-s whitespace-nowrap text-fg"
+                  :title="labels.terminal(user.active_role?.terminal_id)"
+                >
+                  <bdi>{{ labels.terminal(user.active_role?.terminal_id, { short: true }) }}</bdi>
                 </td>
                 <td class="px-4"><AtlStatusBadge :value="labels.status(user)" /></td>
                 <td class="px-4">
@@ -232,6 +246,16 @@ const rowButton =
                     >
                       <AppIcon name="ban" />
                       {{ t('users.table.deactivate') }}
+                    </button>
+                    <button
+                      v-else
+                      type="button"
+                      :class="rowButton"
+                      :disabled="activating === user.id"
+                      @click="activate(user)"
+                    >
+                      <AppIcon name="check" />
+                      {{ t('users.table.activate') }}
                     </button>
                   </div>
                 </td>
