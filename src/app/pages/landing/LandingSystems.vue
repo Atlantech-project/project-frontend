@@ -64,12 +64,12 @@ const executors = [
               v-reveal="3 + i"
               v-spotlight
               v-tilt
-              class="atl-glass atl-glass--light rounded-[var(--atl-radius)] p-4"
+              class="atl-glass atl-glass--light flex flex-col items-start rounded-[var(--atl-radius)] p-4"
             >
               <p class="font-semibold text-text">{{ t(`landing.systems.${e.key}`) }}</p>
-              <p class="mt-1 text-sm text-muted">{{ t(`landing.systems.${e.example}`) }}</p>
+              <p class="mt-1 mb-3 text-sm text-muted">{{ t(`landing.systems.${e.example}`) }}</p>
               <span
-                class="mt-3 inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-text"
+                class="mt-auto inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-text"
               >
                 {{ t('landing.systems.execute') }}
               </span>
