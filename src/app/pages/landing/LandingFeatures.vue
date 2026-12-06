@@ -69,15 +69,15 @@ const shift = computed(() => {
   <section
     id="features"
     ref="section"
-    class="atl-feat relative scroll-mt-16 bg-surface"
+    class="atl-feat atl-lux-paper-2 relative scroll-mt-16"
     :class="{ 'atl-feat--pinned': pinned }"
     :style="pinned ? { height: `calc(100svh + ${overflow}px)` } : null"
   >
     <div class="atl-feat__stage relative overflow-hidden">
       <AtlWave
         animated
-        base="var(--atl-bg)"
-        class="absolute inset-x-0 bottom-0 h-[44%] opacity-60"
+        base="var(--lux-paper-top)"
+        class="absolute inset-x-0 bottom-0 h-[44%] opacity-30"
       />
 
       <div
@@ -98,7 +98,7 @@ const shift = computed(() => {
           aria-hidden="true"
         >
           <span
-            class="block h-full origin-left rounded-full bg-gold rtl:origin-right"
+            class="block h-full origin-left rounded-full atl-lux-gold rtl:origin-right"
             :style="{ transform: `scaleX(${progress})` }"
           />
         </div>
@@ -115,7 +115,7 @@ const shift = computed(() => {
             v-tilt
             v-reveal
             data-ui
-            class="atl-feat__card atl-feat__card--wide rounded-[var(--atl-radius-lg)] bg-navy p-8 text-offwhite"
+            class="atl-feat__card atl-feat__card--wide rounded-[var(--atl-radius-lg)] atl-lux-card p-8 text-offwhite"
           >
             <h3 class="font-display text-2xl font-semibold">
               {{ t('landing.features.items.windows.title') }}

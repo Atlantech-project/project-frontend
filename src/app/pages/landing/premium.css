@@ -1,0 +1,115 @@
+/* The landing page's premium palette: the brand colours in deeper shades, smooth gradients
+   with a faint grain, and champagne gold kept for a few accents. Scoped to .atl-landing, so the
+   app's own pages are untouched. In the components layer, after glass.css, so these surfaces
+   win over the glass tint while Tailwind utilities can still override them. */
+@layer components {
+  .atl-landing {
+    --lux-night: #03141c;
+    --lux-night-2: #062433;
+    --lux-champ: #c9a96e;
+    --lux-champ-hi: #e3cd9f;
+    --lux-ink: #062433;
+
+    --lux-band-top: #e4ebe9;
+    --lux-band-bottom: #c9dbdb;
+    --lux-band-glow: rgb(201 169 110 / 0.12);
+    --lux-paper-top: #faf8f5;
+    --lux-paper-bottom: #f3efe9;
+    --lux-paper-2-top: #fefdfb;
+    --lux-paper-2-bottom: #f5f1eb;
+    --lux-teal-top: #36717f;
+    --lux-teal-bottom: #2a6573;
+
+    /* The band's top colour, where the skyline's wave meets it. */
+    --atl-band: var(--lux-band-top);
+    --atl-wave-gold: var(--lux-champ);
+
+    --lux-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  [data-theme='dark'] .atl-landing {
+    --lux-band-top: #05202b;
+    --lux-band-bottom: #041821;
+    --lux-band-glow: rgb(64 126 140 / 0.22);
+    --lux-paper-top: #04161f;
+    --lux-paper-bottom: #03121a;
+    --lux-paper-2-top: #061b25;
+    --lux-paper-2-bottom: #04141c;
+    --lux-teal-top: #2f6a78;
+    --lux-teal-bottom: #1a4f5c;
+  }
+
+  /* Section grounds */
+  .atl-lux-band {
+    background:
+      radial-gradient(60% 50% at 80% 20%, var(--lux-band-glow), transparent 70%),
+      linear-gradient(180deg, var(--lux-band-top), var(--lux-band-bottom));
+  }
+
+  .atl-lux-paper {
+    background: linear-gradient(180deg, var(--lux-paper-top), var(--lux-paper-bottom));
+  }
+
+  .atl-lux-paper-2 {
+    background: linear-gradient(180deg, var(--lux-paper-2-top), var(--lux-paper-2-bottom));
+  }
+
+  [data-theme='dark'] .atl-lux-paper-2 {
+    background:
+      radial-gradient(70% 50% at 15% 0%, rgb(64 126 140 / 0.16), transparent 70%),
+      linear-gradient(180deg, var(--lux-paper-2-top), var(--lux-paper-2-bottom));
+  }
+
+  .atl-lux-night {
+    background:
+      radial-gradient(70% 60% at 85% 10%, rgb(64 126 140 / 0.28), transparent 70%),
+      radial-gradient(50% 50% at 10% 100%, rgb(201 169 110 / 0.08), transparent 70%),
+      linear-gradient(180deg, #072a3a, var(--lux-night));
+  }
+
+  .atl-lux-teal {
+    background:
+      radial-gradient(60% 70% at 50% 0%, rgb(227 205 159 / 0.1), transparent 70%),
+      linear-gradient(180deg, var(--lux-teal-top), var(--lux-teal-bottom));
+  }
+
+  .atl-lux-footer {
+    background: linear-gradient(180deg, var(--lux-night-2), var(--lux-night));
+  }
+
+  /* Deep navy cards: a slow diagonal fall-off and a thin champagne rim of light on top. */
+  .atl-lux-card {
+    background: linear-gradient(160deg, #0d4459 0%, #072a3a 55%, #041b26 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(227 205 159 / 0.22),
+      0 30px 60px -30px rgb(3 20 28 / 0.6);
+  }
+
+  /* Champagne gold, for the few things that should catch the eye. It sets no transition of its
+     own: on a glass button, .atl-glass-btn's lift, shadow and sheen animate as before. */
+  .atl-lux-gold {
+    background: linear-gradient(135deg, var(--lux-champ-hi), var(--lux-champ));
+    color: var(--lux-ink);
+    border-color: rgb(255 255 255 / 0.35);
+  }
+
+  /* The scrolled navigation bar: a darker glass with a hairline of gold underneath. */
+  .atl-lux-nav {
+    background: rgb(3 20 28 / 0.72);
+    box-shadow:
+      inset 0 -1px 0 rgb(201 169 110 / 0.18),
+      0 12px 32px -24px rgb(0 0 0 / 0.7);
+  }
+
+  /* A faint film grain over a section; the section must be positioned. */
+  .atl-grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background-image: var(--lux-grain);
+    opacity: 0.06;
+    mix-blend-mode: overlay;
+  }
+}

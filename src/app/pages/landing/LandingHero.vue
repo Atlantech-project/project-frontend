@@ -38,7 +38,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 <!-- Hero: a tall section whose stage stays pinned while the scroll sails the ship. -->
 <template>
   <section id="top" ref="section" class="atl-hero relative h-[320svh] text-offwhite">
-    <div class="atl-hero__stage atl-sky sticky top-0 h-svh overflow-hidden">
+    <div class="atl-hero__stage atl-sky atl-grain sticky top-0 h-svh overflow-hidden">
       <div
         class="atl-hero__moonlight absolute inset-0"
         :style="{ opacity: moon }"
@@ -72,7 +72,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
         >
           <a
             href="#how"
-            class="atl-glass atl-glass-btn rounded-full bg-offwhite/85 px-6 py-3 font-semibold text-navy hover:bg-offwhite"
+            class="atl-glass atl-glass-btn atl-lux-gold rounded-full px-6 py-3 font-semibold"
           >
             {{ t('landing.hero.ctaHow') }}
           </a>
@@ -89,20 +89,33 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 </template>
 
 <style scoped>
-/* Dusk over the port: flat deep navy sky, the sun drawn flat in the skyline scene. */
+/* Night over the port: a deep navy sky (premium.css sets --lux-night). */
 .atl-sky {
-  background: var(--atl-deep-navy);
+  background: var(--lux-night);
 }
 
-/* Moonlight: the sky lifts to a cool teal towards the horizon; the top stays deep navy. */
+/* Moonlight: the sky falls off slowly to a teal horizon, with a faint champagne glow near
+   the moon. */
 .atl-hero__moonlight {
-  background: linear-gradient(
-    180deg,
-    var(--atl-deep-navy) 0%,
-    #0c4459 40%,
-    #1b5a6d 70%,
-    #2c6b78 100%
-  );
+  background:
+    radial-gradient(55% 45% at 78% 6%, rgb(201 169 110 / 0.13), transparent 65%),
+    radial-gradient(90% 55% at 50% 105%, rgb(64 126 140 / 0.55), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--lux-night) 0%,
+      #05202c 30%,
+      #082d3b 55%,
+      #0f4252 78%,
+      #1a5666 100%
+    );
+}
+
+/* The headline: warm white, settling into champagne at the foot of the letters. */
+.atl-hero__title h1 > span {
+  background: linear-gradient(180deg, #fdfbf7 35%, #e8d9bd 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .atl-hero__stars {

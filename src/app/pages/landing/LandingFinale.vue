@@ -18,8 +18,12 @@ function toggleLocale() {
 </script>
 
 <template>
-  <section class="relative bg-teal px-4 pt-36 pb-40 text-center text-offwhite">
-    <AtlWave animated base="var(--atl-bg)" class="absolute inset-x-0 top-0 h-14 rotate-180" />
+  <section class="atl-lux-teal atl-grain relative px-4 pt-36 pb-40 text-center text-offwhite">
+    <AtlWave
+      animated
+      base="var(--lux-paper-2-bottom)"
+      class="absolute inset-x-0 top-0 h-14 rotate-180"
+    />
     <div class="mx-auto grid max-w-4xl justify-items-center gap-10">
       <h2
         class="font-display text-3xl leading-[1.05] font-semibold tracking-tight sm:text-5xl lg:text-7xl"
@@ -37,11 +41,11 @@ function toggleLocale() {
         </a>
       </div>
     </div>
-    <AtlWave animated class="absolute inset-x-0 bottom-0 h-16" />
+    <AtlWave animated base="var(--lux-night-2)" class="absolute inset-x-0 bottom-0 h-16" />
   </section>
 
   <!-- The full lockup sits large here so its tagline stays readable. -->
-  <footer class="bg-navy text-offwhite">
+  <footer class="atl-lux-footer text-offwhite">
     <div class="mx-auto grid max-w-6xl gap-14 px-4 pt-16 pb-14 lg:grid-cols-[1.25fr_1fr] lg:pt-20">
       <div v-reveal>
         <AtlantechLogo shape="lockup" tone="reversed" :height="168" class="-ms-2" />

@@ -15,7 +15,7 @@ const executors = [
 
 <!-- ATLANTECH is an advisory layer above the port's execution systems (Master Context, section 2). -->
 <template>
-  <section class="bg-bg px-4 py-24 sm:py-28">
+  <section class="atl-lux-paper px-4 py-24 sm:py-28">
     <div class="mx-auto max-w-6xl">
       <div class="max-w-2xl">
         <h2
@@ -40,7 +40,7 @@ const executors = [
             v-reveal
             v-spotlight
             v-tilt
-            class="flex items-center gap-4 rounded-[var(--atl-radius-lg)] bg-navy p-5 text-offwhite"
+            class="flex items-center gap-4 rounded-[var(--atl-radius-lg)] atl-lux-card p-5 text-offwhite"
           >
             <AtlantechLogo shape="symbol" tone="reversed" :height="44" />
             <div>

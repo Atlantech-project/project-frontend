@@ -53,7 +53,10 @@ const lit = (i) => (hovered.value ?? active.value) === i
 </script>
 
 <template>
-  <section id="roles" class="scroll-mt-16 overflow-hidden bg-navy px-4 py-24 text-offwhite">
+  <section
+    id="roles"
+    class="atl-lux-night atl-grain relative scroll-mt-16 overflow-hidden px-4 py-24 text-offwhite"
+  >
     <div class="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.3fr] lg:items-center">
       <div>
         <h2
@@ -73,7 +76,9 @@ const lit = (i) => (hovered.value ?? active.value) === i
           v-reveal="i"
           class="atl-glass flex items-center gap-4 rounded-[var(--atl-radius)] px-5 py-4 text-lg"
         >
-          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-gold text-navy">
+          <span
+            class="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--lux-champ)] text-navy"
+          >
             <AtlIcon :name="role.icon" :size="20" />
           </span>
           {{ t(`landing.roles.items.${role.key}`) }}
@@ -122,7 +127,9 @@ const lit = (i) => (hovered.value ?? active.value) === i
               @focus="hovered = i"
               @blur="hovered = null"
             >
-              <span class="grid size-9 shrink-0 place-items-center rounded-full bg-gold text-navy">
+              <span
+                class="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--lux-champ)] text-navy"
+              >
                 <AtlIcon :name="n.icon" :size="18" />
               </span>
               {{ t(`landing.roles.items.${n.key}`) }}
