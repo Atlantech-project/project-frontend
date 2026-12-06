@@ -31,7 +31,7 @@ const portName = usePortName()
       :src="background"
       alt=""
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 size-full scale-105 object-cover opacity-60 blur-[2px]"
+      class="pointer-events-none absolute inset-0 size-full object-cover opacity-60"
     />
 
     <!-- Language switch: shows the other language's name, like the sidebar and the landing nav. -->
