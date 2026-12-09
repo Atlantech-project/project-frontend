@@ -20,19 +20,23 @@ function toggleLocale() {
 const portName = usePortName()
 </script>
 
-<!-- Frame shared by the P-16 sign-in states (Figma "P-16 / Port Login / *"): port photo, white card
-     with the logo, title, current port and the deployment note. The page content goes in the
-     default slot and receives `portName`. -->
+<!-- Frame shared by the P-16 sign-in states (Figma "P-16 / Port Login / *"): aerial photo of a
+     container ship under a navy tint, white card with the logo, title, current port and the
+     deployment note. On wide screens the card sits on the end side and the ship shows on the start
+     side: the photo is mirrored in English so the bow points at the card, and shown as is in
+     Arabic, where the card is on the left. The page content goes in the default slot and receives
+     `portName`. -->
 <template>
   <main
-    class="relative grid min-h-screen place-items-center overflow-x-hidden bg-inverse px-4 py-6 sm:py-10"
+    class="relative grid min-h-screen place-items-center overflow-x-hidden bg-inverse px-4 py-6 sm:py-10 lg:justify-items-end lg:pe-[8vw]"
   >
     <img
       :src="background"
       alt=""
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 size-full object-cover opacity-60"
+      class="pointer-events-none absolute inset-0 size-full -scale-x-100 object-cover object-[66%_50%] rtl:scale-x-100 rtl:object-[34%_50%]"
     />
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-navy-700/50" />
 
     <!-- Language switch: shows the other language's name, like the sidebar and the landing nav. -->
     <button
