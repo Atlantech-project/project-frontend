@@ -16,6 +16,7 @@ import {
   seedPortShifts,
   seedPilots,
   seedRankLimits,
+  seedTugboats,
   seedUsers,
   seedConstraintTypes,
   seedSafetyConstraints,
@@ -40,6 +41,7 @@ export const db = {
   pilots: [],
   pilotSchedules: [],
   rankLimits: [],
+  tugboats: [],
   constraintTypes: [],
   safetyConstraints: [],
   tideSets: [],
@@ -58,6 +60,7 @@ export function resetMockDb() {
   db.pilots = seedPilots()
   db.pilotSchedules = []
   db.rankLimits = seedRankLimits()
+  db.tugboats = seedTugboats()
   db.constraintTypes = seedConstraintTypes()
   db.safetyConstraints = seedSafetyConstraints()
   db.tideSets = seedTideSets()
@@ -170,6 +173,7 @@ export const handlers = [
   ...berthsHandlers(),
   ...settingsHandlers(),
   ...pilotsHandlers(),
+  ...tugboatsHandlers(),
   ...safetyHandlers(),
 ]
 
@@ -1107,6 +1111,81 @@ function pilotsHandlers() {
 
 // P-59 safety constraints and tide sets (FE-076). `state` is computed against now, as the API
 // does; writes follow the state rules and the overlap check of port-api.yaml.
+// /tugboats (FE-068). The Tug Manager changes the fleet; any signed-in user reads it. BUSY is the
+// tablet's: the Tug Manager may set AVAILABLE, MAINTENANCE or INACTIVE.
+function tugboatsHandlers() {
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const manager = () =>
+    signedIn() ?? (currentUser().role === 'TUG_MANAGER' ? null : problem(403, 'FORBIDDEN'))
+  const SETTABLE = ['AVAILABLE', 'MAINTENANCE', 'INACTIVE']
+  const DECIMAL = /^\d+(\.\d{1,2})?$/
+  const two = (v) => Number(v).toFixed(2)
+  const find = (params) => db.tugboats.find((t) => t.id === Number(params.tugboat))
+  function check(body, partial) {
+    const errors = {}
+    if (!partial || 'name' in body) {
+      if (!body.name) errors.name = ['validation.required']
+      else if (db.tugboats.some((t) => t.name === body.name && t.id !== body.id))
+        errors.name = ['validation.unique']
+    }
+    if ((!partial || 'tug_power' in body) && !DECIMAL.test(String(body.tug_power ?? '')))
+      errors.tug_power = ['validation.numeric']
+    if (body.capacity != null && !DECIMAL.test(String(body.capacity)))
+      errors.capacity = ['validation.numeric']
+    if ('status' in body && !SETTABLE.includes(body.status)) errors.status = ['validation.invalid']
+    return errors
+  }
+
+  return [
+    http.get(`${API}/tugboats`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const status = new URL(request.url).searchParams.get('status')
+      let rows = [...db.tugboats].sort((a, b) => a.name.localeCompare(b.name))
+      if (status) rows = rows.filter((t) => t.status === status)
+      return HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+    }),
+
+    http.post(`${API}/tugboats`, async ({ request }) => {
+      const refused = manager()
+      if (refused) return refused
+      const body = await request.json()
+      const errors = check(body, false)
+      if (Object.keys(errors).length) return problem(422, 'VALIDATION_FAILED', { errors })
+      const id = Math.max(0, ...db.tugboats.map((t) => t.id)) + 1
+      const tug = {
+        id,
+        name: body.name,
+        tug_power: two(body.tug_power),
+        tug_power_unit: body.tug_power_unit,
+        capacity: body.capacity == null ? null : two(body.capacity),
+        status: body.status ?? 'AVAILABLE',
+        tug_master: null,
+        version: `t${id}-1`,
+      }
+      db.tugboats.push(tug)
+      return HttpResponse.json(tug, { status: 201 })
+    }),
+
+    http.patch(`${API}/tugboats/:tugboat`, async ({ request, params }) => {
+      const refused = manager()
+      if (refused) return refused
+      const tug = find(params)
+      if (!tug) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== tug.version)
+        return problem(409, 'VERSION_CONFLICT', { current: { id: tug.id, version: tug.version } })
+      const errors = check({ ...body, id: tug.id }, true)
+      if (Object.keys(errors).length) return problem(422, 'VALIDATION_FAILED', { errors })
+      for (const f of ['name', 'tug_power_unit', 'status']) if (f in body) tug[f] = body[f]
+      if ('tug_power' in body) tug.tug_power = two(body.tug_power)
+      if ('capacity' in body) tug.capacity = body.capacity == null ? null : two(body.capacity)
+      tug.version = `t${tug.id}-${Number(tug.version.split('-').at(-1)) + 1}`
+      return HttpResponse.json(tug)
+    }),
+  ]
+}
+
 function safetyHandlers() {
   const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
   const officer = () =>

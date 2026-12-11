@@ -171,6 +171,17 @@ export const routes = [
     component: () => import('@/features/pilots/PilotRosterPage.vue'),
   },
   {
+    path: '/tugs/fleet',
+    name: 'tug-fleet',
+    meta: {
+      layout: 'app',
+      pageId: 'P-45',
+      titleKey: 'tugs.title',
+      roles: [ROLES.TUG_MANAGER, ROLES.TUG_OFFICER],
+    },
+    component: () => import('@/features/tugs/TugFleetPage.vue'),
+  },
+  {
     path: '/safety/constraints',
     name: 'safety-constraints',
     meta: {
