@@ -47,9 +47,9 @@ export function userParams({ q, status, page }) {
   return params
 }
 
-// The API has no role filter on GET /users, so with a role chosen the page loads every user
+// The API has no role or terminal filter on GET /users, so with a role chosen the page loads every user
 // that matches the other filters, 100 a page (the API's largest page), and keeps the users
-// whose current role is that role.
+// whose current role matches.
 export const MAX_PAGE_SIZE = 100
 
 export async function listAllUsers({ q, status }) {
@@ -63,6 +63,19 @@ export async function listAllUsers({ q, status }) {
 }
 
 export const withRole = (rows, role) => rows.filter((user) => user.active_role?.role === role)
+
+// No terminal filter on GET /users either: the same full list, keeping the users whose current
+// role belongs to that terminal (only the three terminal roles carry a terminal_id).
+export const withTerminal = (rows, terminalId) =>
+  rows.filter((user) => user.active_role?.terminal_id === Number(terminalId))
+
+// Role and terminal filters, each applied only when chosen.
+export function inBrowser(rows, { role, terminal }) {
+  let result = rows
+  if (role) result = withRole(result, role)
+  if (terminal) result = withTerminal(result, terminal)
+  return result
+}
 
 // Username rule of CreateUserRequest: 3 to 50 of a-z, 0-9, dot, underscore, dash.
 export const USERNAME_PATTERN = /^[a-z0-9._-]{3,50}$/

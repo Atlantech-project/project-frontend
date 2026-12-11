@@ -26,15 +26,15 @@ import {
   userActions,
   userParams,
   users,
-  withRole,
+  inBrowser,
 } from './users'
 
 const i18n = useI18n()
 const { t } = i18n
-const { byId: terminalsById } = useTerminalOptions()
+const { options: terminalOptions, byId: terminalsById } = useTerminalOptions()
 const labels = useUserLabels({ terminals: terminalsById })
 
-const filters = reactive({ q: '', status: '', role: '' })
+const filters = reactive({ q: '', status: '', role: '', terminal: '' })
 const page = ref(1)
 
 // The search box waits for a pause in typing before asking the server.
@@ -46,15 +46,17 @@ watch(search, (value) => {
 })
 watch(filters, () => (page.value = 1))
 
-const filtered = computed(() => !!filters.q.trim() || !!filters.status || !!filters.role)
+const filtered = computed(
+  () => !!filters.q.trim() || !!filters.status || !!filters.role || !!filters.terminal,
+)
 function clearFilters() {
   search.value = ''
-  Object.assign(filters, { q: '', status: '', role: '' })
+  Object.assign(filters, { q: '', status: '', role: '', terminal: '' })
 }
 
-// Without a role the server pages the list. With a role every matching user is loaded once
-// (listAllUsers) and filtered and paged here, since GET /users has no role filter.
-const byRole = computed(() => !!filters.role)
+// Without a role or terminal the server pages the list. With either, every matching user is
+// loaded once (listAllUsers) and filtered and paged here, since GET /users has neither filter.
+const byRole = computed(() => !!filters.role || !!filters.terminal)
 const params = computed(() => userParams({ ...filters, page: page.value }))
 const serverPage = useResourceList(users, params, { enabled: () => !byRole.value })
 
@@ -65,7 +67,7 @@ const everyone = useQuery({
   enabled: byRole,
   placeholderData: keepPreviousData,
 })
-const roleRows = computed(() => withRole(everyone.data.value ?? [], filters.role))
+const roleRows = computed(() => inBrowser(everyone.data.value ?? [], filters))
 
 const active = computed(() => (byRole.value ? everyone : serverPage))
 const isPending = computed(() => active.value.isPending.value)
@@ -111,7 +113,8 @@ const rowButton =
 
 <!-- P-23 User Management (FE-045), Figma "P-23 / User Management / Normal": the port's user
      accounts with search, role and status filters, Create User, and Deactivate. The role filter
-     works in the browser (decided 2026-12-04); the terminal filter waits for its API. -->
+     and terminal filters work in the browser (decided 2026-12-04 and 2026-12-09) until GET /users
+     has them. -->
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -130,7 +133,7 @@ const rowButton =
     </AtlAlert>
 
     <form class="flex flex-wrap items-start gap-3" role="search" @submit.prevent>
-      <div class="w-[340px]">
+      <div class="w-[280px]">
         <AtlInput
           v-model="search"
           type="search"
@@ -138,7 +141,7 @@ const rowButton =
           :placeholder="t('users.filters.searchPlaceholder')"
         />
       </div>
-      <div class="w-[220px]">
+      <div class="w-[200px]">
         <AtlField id="users-role" :label="t('users.filters.role')">
           <AtlSelect
             id="users-role"
@@ -150,7 +153,23 @@ const rowButton =
           />
         </AtlField>
       </div>
-      <div class="w-[220px]">
+      <div class="w-[200px]">
+        <AtlField id="users-terminal" :label="t('users.filters.terminal')">
+          <AtlSelect
+            id="users-terminal"
+            v-model="filters.terminal"
+            auto-dir
+            :options="[
+              { value: '', label: t('users.filters.allTerminals') },
+              ...terminalOptions.map((terminal) => ({
+                value: String(terminal.id),
+                label: labels.terminal(terminal.id),
+              })),
+            ]"
+          />
+        </AtlField>
+      </div>
+      <div class="w-[200px]">
         <AtlField id="users-status" :label="t('users.filters.status')">
           <AtlSelect
             id="users-status"
