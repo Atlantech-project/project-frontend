@@ -767,6 +767,8 @@
       "searchPlaceholder": "ابحث بالاسم أو اسم المستخدم",
       "role": "الدور",
       "allRoles": "كل الأدوار",
+      "terminal": "المحطة",
+      "allTerminals": "كل المحطات",
       "status": "حالة الحساب",
       "statuses": {
         "all": "كل الحالات",
