@@ -1,7 +1,7 @@
 // GENERATED from contracts/port-api.yaml by scripts/api-types.mjs. Do not edit by hand:
 // change the contract file and run `pnpm api:types`. Types are JSDoc only (no TypeScript).
 
-export const API_VERSION = '1.24.0'
+export const API_VERSION = '1.28.0'
 
 // ---- Schemas ----
 
@@ -560,6 +560,11 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  */
 
 /**
+ * The answer to customs approval (P3-I7).
+ * @typedef {BerthingRequest & { part1_run: { id: number, status: 'QUEUED', queued_at: DateTime } }} CustomsApprovalAccepted
+ */
+
+/**
  * @typedef {object} BerthingRequest
  * @property {number} id
  * @property {BerthingRequestStatus} status
@@ -599,6 +604,35 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * @property {number} uploaded_by
  * @property {DateTime} uploaded_at
  * @property {string} version Opaque version token; send it back with every update.
+ * @property {{ id: number, name: string }} [uploader] Present on the list and the single file, not on the upload and the withdraw.
+ * @property {{ id: number, imo_number: string, name: string }} [vessel] Present on the list and the single file.
+ * @property {{ status: 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED' | 'REPLACED', outcome: 'PARSED' | 'QUARANTINED' | 'REJECTED' | null, error_category: 'INVALID_ENVELOPE' | 'PRECONDITION_FAILED' | 'DATA_UNAVAILABLE' | 'CONFIGURATION_ERROR' | 'TIMEOUT' | 'INTERNAL_ERROR' | null, container_count: number | null, queued_at: DateTime, finished_at: string | null } | null} [latest_parse_run] The newest parse run; null before any run. Present on the list and the single file.
+ * @property {{ error: number, warning: number }} [issue_counts] Present on the list and the single file.
+ */
+
+/**
+ * @typedef {object} BaplieParseIssue
+ * @property {number} id
+ * @property {'ERROR' | 'WARNING'} severity
+ * @property {string | null} segment_ref
+ * @property {string} message The parser's English text, shown as it is.
+ */
+
+/**
+ * One manifest line. Commercially sensitive.
+ * @typedef {object} ManifestContainer
+ * @property {number} id
+ * @property {number} baplie_file_id
+ * @property {string} container_number
+ * @property {{ code: string, length_ft: number, is_high_cube: boolean, type_group: 'GENERAL' | 'REEFER' | 'TANK' | 'OPEN_TOP' | 'FLAT_RACK' | 'VENTILATED' | 'BULK', is_reefer: boolean, teu_factor: number }} size_type
+ * @property {'FULL' | 'EMPTY' | null} full_empty
+ * @property {number | null} weight_kg
+ * @property {string | null} imdg_class
+ * @property {number | null} reefer_set_temperature
+ * @property {{ bay: number | null, row: number | null, tier: number | null }} stowage
+ * @property {string | null} port_of_load
+ * @property {string | null} port_of_discharge
+ * @property {{ front_cm: number | null, back_cm: number | null, right_cm: number | null, left_cm: number | null, height_cm: number | null } | null} oog The overhangs in cm; null when the line has none.
  */
 
 /**
@@ -609,7 +643,7 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
 /**
  * @typedef {object} UploadBaplieFileRequest
  * @property {string} file At most 10 MB; extension `.edi`, `.txt` or `.baplie`.
- * @property {number} berthing_request_id
+ * @property {number} [berthing_request_id] The request the file belongs to. Optional; without it the file header chooses the request (P3-H2).
  */
 
 /**
@@ -1999,6 +2033,16 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  */
 
 /**
+ * Body of POST /berthing-requests/{berthingRequest}/customs-approval.
+ * @typedef {BerthingRequestVersion} BerthingRequestsCustomsApprovalBody
+ */
+
+/**
+ * Answer of POST /berthing-requests/{berthingRequest}/customs-approval (202).
+ * @typedef {CustomsApprovalAccepted} BerthingRequestsCustomsApprovalResponse
+ */
+
+/**
  * Body of POST /berthing-requests/{berthingRequest}/return.
  * @typedef {BerthingRequestReason} BerthingRequestsReturnBody
  */
@@ -2036,6 +2080,24 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
 /**
  * Answer of POST /berthing-requests/{berthingRequest}/cancel (200).
  * @typedef {BerthingRequest} BerthingRequestsCancelResponse
+ */
+
+/**
+ * Query of GET /baplie-files.
+ * @typedef {object} BaplieFilesListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {number} [berthing_request_id]
+ * @property {number} [vessel_id]
+ * @property {'STAGED' | 'ACTIVE' | 'REPLACED' | 'WITHDRAWN'} [status]
+ * @property {'PENDING' | 'PARSED' | 'FAILED' | 'QUARANTINED'} [parse_status]
+ */
+
+/**
+ * Answer of GET /baplie-files (200).
+ * @typedef {object} BaplieFilesListResponse
+ * @property {Array<BaplieFile>} data
+ * @property {PageMeta} meta
  */
 
 /**
@@ -2280,6 +2342,42 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  */
 
 /**
+ * Answer of GET /baplie-files/{baplieFile} (200).
+ * @typedef {BaplieFile} BaplieFilesShowResponse
+ */
+
+/**
+ * Query of GET /baplie-files/{baplieFile}/issues.
+ * @typedef {object} BaplieFilesIssuesQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {'ERROR' | 'WARNING'} [severity]
+ */
+
+/**
+ * Answer of GET /baplie-files/{baplieFile}/issues (200).
+ * @typedef {object} BaplieFilesIssuesResponse
+ * @property {Array<BaplieParseIssue>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Query of GET /berthing-requests/{berthingRequest}/containers.
+ * @typedef {object} BerthingRequestContainersQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {'FULL' | 'EMPTY' | 'MISSING'} [full_empty]
+ * @property {string} [q]
+ */
+
+/**
+ * Answer of GET /berthing-requests/{berthingRequest}/containers (200).
+ * @typedef {object} BerthingRequestContainersResponse
+ * @property {Array<ManifestContainer>} data
+ * @property {PageMeta} meta
+ */
+
+/**
  * Body of POST /baplie-files/{baplieFile}/withdraw.
  * @typedef {WithdrawBaplieFileRequest} BaplieFilesWithdrawBody
  */
@@ -2296,6 +2394,7 @@ export const OPERATIONS = Object.freeze({
   authChangePassword: { method: 'POST', path: '/auth/change-password' },
   authLogout: { method: 'POST', path: '/auth/logout' },
   auditLogsList: { method: 'GET', path: '/audit-logs' },
+  eventsStream: { method: 'GET', path: '/events' },
   usersList: { method: 'GET', path: '/users' },
   usersCreate: { method: 'POST', path: '/users' },
   usersShow: { method: 'GET', path: '/users/{user}' },
@@ -2385,6 +2484,10 @@ export const OPERATIONS = Object.freeze({
     method: 'POST',
     path: '/berthing-requests/{berthingRequest}/preliminary-approval',
   },
+  berthingRequestsCustomsApproval: {
+    method: 'POST',
+    path: '/berthing-requests/{berthingRequest}/customs-approval',
+  },
   berthingRequestsReturn: { method: 'POST', path: '/berthing-requests/{berthingRequest}/return' },
   berthingRequestsResubmit: {
     method: 'POST',
@@ -2392,6 +2495,7 @@ export const OPERATIONS = Object.freeze({
   },
   berthingRequestsReject: { method: 'POST', path: '/berthing-requests/{berthingRequest}/reject' },
   berthingRequestsCancel: { method: 'POST', path: '/berthing-requests/{berthingRequest}/cancel' },
+  baplieFilesList: { method: 'GET', path: '/baplie-files' },
   baplieFilesUpload: { method: 'POST', path: '/baplie-files' },
   systemInfo: { method: 'GET', path: '/system/info' },
   portProfileShow: { method: 'GET', path: '/port-profile' },
@@ -2431,6 +2535,12 @@ export const OPERATIONS = Object.freeze({
   tideConstituentSetsActivate: {
     method: 'POST',
     path: '/tide-constituent-sets/{tideConstituentSet}/activate',
+  },
+  baplieFilesShow: { method: 'GET', path: '/baplie-files/{baplieFile}' },
+  baplieFilesIssues: { method: 'GET', path: '/baplie-files/{baplieFile}/issues' },
+  berthingRequestContainers: {
+    method: 'GET',
+    path: '/berthing-requests/{berthingRequest}/containers',
   },
   baplieFilesWithdraw: { method: 'POST', path: '/baplie-files/{baplieFile}/withdraw' },
 })
