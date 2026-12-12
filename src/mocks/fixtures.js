@@ -671,3 +671,63 @@ export function seedBaplieIssues() {
     ],
   }
 }
+
+// The manifest of request 1555's active BAPLIE file (P-33): 30 lines, two of them incomplete.
+export function seedManifest() {
+  const prefixes = ['CSQU', 'MSCU', 'TGHU', 'OOLU', 'CMAU', 'TEMU', 'MEDU']
+  const types = [
+    {
+      code: '22G1',
+      length_ft: 20,
+      is_high_cube: false,
+      type_group: 'GENERAL',
+      is_reefer: false,
+      teu_factor: 1,
+    },
+    {
+      code: '45G1',
+      length_ft: 40,
+      is_high_cube: true,
+      type_group: 'GENERAL',
+      is_reefer: false,
+      teu_factor: 2,
+    },
+    {
+      code: '42G1',
+      length_ft: 40,
+      is_high_cube: false,
+      type_group: 'GENERAL',
+      is_reefer: false,
+      teu_factor: 2,
+    },
+    {
+      code: '45R1',
+      length_ft: 40,
+      is_high_cube: true,
+      type_group: 'REEFER',
+      is_reefer: true,
+      teu_factor: 2,
+    },
+  ]
+  const loads = ['GRPIR', 'ITGOA', 'MTMAR']
+  const lines = Array.from({ length: 30 }, (_, i) => {
+    const type = types[i % types.length]
+    return {
+      id: 5000 + i,
+      baplie_file_id: 202,
+      container_number: `${prefixes[i % prefixes.length]}${String(3054383 + i * 7919).slice(0, 7)}`,
+      size_type: type,
+      full_empty: i % 6 === 5 ? 'EMPTY' : 'FULL',
+      weight_kg: i % 6 === 5 ? 3800 : 16800 + ((i * 1300) % 9000),
+      imdg_class: i % 9 === 2 ? '3' : null,
+      reefer_set_temperature: type.is_reefer ? -18 : null,
+      stowage: { bay: 10 + (i % 15) * 4, row: (i % 4) * 2 + 2, tier: 82 + (i % 3) * 2 },
+      port_of_load: loads[i % loads.length],
+      port_of_discharge: 'EGALY',
+      oog: null,
+    }
+  })
+  lines[4].full_empty = null
+  lines[11].port_of_discharge = null
+  return { 1555: lines }
+}

@@ -204,6 +204,17 @@ export const routes = [
     component: () => import('@/features/berthing/BaplieFilesPage.vue'),
   },
   {
+    path: '/berthing/vessels',
+    name: 'vessel-cargo',
+    meta: {
+      layout: 'app',
+      pageId: 'P-33',
+      titleKey: 'vesselCargo.title',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/VesselCargoPage.vue'),
+  },
+  {
     path: '/tugs/fleet',
     name: 'tug-fleet',
     meta: {
