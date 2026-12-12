@@ -767,6 +767,8 @@
       "searchPlaceholder": "Search name or username",
       "role": "Role",
       "allRoles": "All roles",
+      "terminal": "Terminal",
+      "allTerminals": "All terminals",
       "status": "Account status",
       "statuses": {
         "all": "All statuses",
