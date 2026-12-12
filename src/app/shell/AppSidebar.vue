@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AtlantechLogo from '@/brand/AtlantechLogo.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -17,6 +17,7 @@ defineProps({
 
 const { t, locale } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const session = useSessionStore()
 
 // The role's menu as one list (Figma has no section headings). Pages appear once their route
@@ -26,6 +27,16 @@ const items = computed(() =>
     .flatMap((section) => section.items)
     .filter((item) => router.resolve(item.path).name !== 'not-found'),
 )
+
+// A page under a menu item (P-36 under P-34) keeps that item marked: the longest path that
+// contains the current one, when no item is the current page itself.
+const parentPath = computed(() => {
+  const paths = items.value.map((item) => item.path)
+  if (paths.includes(route.path)) return null
+  return paths
+    .filter((path) => route.path.startsWith(`${path}/`))
+    .sort((a, b) => b.length - a.length)[0]
+})
 
 const roleName = useRoleName()
 
@@ -70,6 +81,8 @@ function toggleLocale() {
             :to="item.path"
             class="flex h-11 items-center gap-3 rounded-control px-3 type-body-m text-fg-inverse transition-colors hover:bg-navy-700 focus-visible:shadow-focus focus-visible:outline-none"
             active-class="!bg-brand-secondary type-strong-m !text-card"
+            :class="{ '!bg-brand-secondary type-strong-m !text-card': item.path === parentPath }"
+            v-bind="item.path === parentPath ? { 'aria-current': 'page' } : {}"
           >
             <AppIcon :name="pageIcon(item.pageId)" />
             {{ t(item.labelKey) }}

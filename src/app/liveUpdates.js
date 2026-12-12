@@ -43,7 +43,8 @@ export function useLiveEvent(name, handler) {
   onScopeDispose(onLiveEvent(name, handler))
 }
 
-function notify(name, data) {
+// Hands an event to the pages listening for it; exported for page tests.
+export function notify(name, data) {
   for (const handler of listeners.get(name) ?? []) {
     try {
       handler(data)

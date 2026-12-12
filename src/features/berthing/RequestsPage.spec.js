@@ -160,10 +160,10 @@ describe('P-34 Berthing Requests', () => {
     expect(wrapper.text()).toContain('Showing 26–30 of 30')
   })
 
-  it('has no create or open action until the form and details pages exist', async () => {
+  it('opens each request, with no create action until the form page exists', async () => {
     const { wrapper } = await openPage()
     expect(wrapper.text()).not.toContain('New request')
-    expect(wrapper.text()).not.toContain('Actions')
+    expect(wrapper.findAll('tbody tr button').filter((b) => b.text() === 'Open')).toHaveLength(6)
   })
 
   it('reads the empty answer of a terminal-scoped user as an empty list', async () => {

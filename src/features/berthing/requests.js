@@ -1,5 +1,6 @@
 // Berthing requests (FE-054 P-34, then P-35 and P-36). Rows come from GET /berthing-requests
 // (port-api.yaml BerthingRequest): newest first, each with its vessel, terminal and submitter.
+import { http } from '@/api/http'
 import { createResource } from '@/api/resource'
 import { BERTHING_REQUEST_STATUSS } from '@/api/types.gen'
 
@@ -39,4 +40,42 @@ export function requestParams({ q, status, terminal, from, to, page = 1 }) {
 
 export function isFiltered(filters) {
   return Object.keys(EMPTY_FILTERS).some((key) => String(filters[key] ?? '').trim() !== '')
+}
+
+// ---- P-36 decisions (FE-056) ----
+
+// POST /berthing-requests/{id}/{action} with the version last read (and a reason when needed).
+// All answer the request with its new version and status_history; customs approval answers 202
+// with the queued Part 1 run as well.
+export const REASON_ACTIONS = Object.freeze(['return', 'reject', 'cancel'])
+export const REASON_MAX = 500
+
+export async function decide(id, action, { version, reason } = {}) {
+  const body = REASON_ACTIONS.includes(action) ? { version, reason } : { version }
+  const { data } = await http.post(`/berthing-requests/${encodeURIComponent(id)}/${action}`, body)
+  return data
+}
+
+// Which decisions a status allows (the API's transitions). Only Port Authority Staff decide;
+// resubmitting is for the user who created the request.
+export function actionsFor(request, user) {
+  if (!request || user?.role !== 'PORT_STAFF') return []
+  switch (request.status) {
+    case 'SUBMITTED':
+      return ['preliminary-approval', 'return', 'reject', 'cancel']
+    case 'NEEDS_REVISION':
+      return [...(request.submitted_by === user.id ? ['resubmit'] : []), 'cancel']
+    case 'PRELIMINARY_APPROVED':
+      return ['customs-approval']
+    default:
+      return []
+  }
+}
+
+// Editing (P-35) is open until preliminary approval.
+export const EDITABLE_STATUSES = Object.freeze(['SUBMITTED', 'NEEDS_REVISION'])
+
+// The newest timeline row that moved the request into `status` (who recorded it and when).
+export function lastChangeTo(request, status) {
+  return [...(request?.status_history ?? [])].reverse().find((row) => row.to_status === status)
 }

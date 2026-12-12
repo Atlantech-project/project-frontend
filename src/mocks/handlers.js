@@ -1141,12 +1141,78 @@ function berthingRequestsHandlers() {
       if (to) rows = rows.filter((r) => new Date(r.requested_eta) <= new Date(to))
       const page = Number(query.get('page') ?? 1)
       const perPage = Number(query.get('per_page') ?? 25)
+      // List rows carry no status_history (port-api.yaml).
       return HttpResponse.json({
-        data: rows.slice((page - 1) * perPage, page * perPage),
+        data: rows
+          .slice((page - 1) * perPage, page * perPage)
+          .map(({ status_history, ...row }) => row), // eslint-disable-line no-unused-vars
         meta: { page, per_page: perPage, total: rows.length },
       })
     }),
+    http.get(`${API}/berthing-requests/:id`, ({ params }) => {
+      if (!currentUser()) return problem(401, 'UNAUTHENTICATED')
+      const found = db.berthingRequests.find((r) => r.id === Number(params.id))
+      return found ? HttpResponse.json(found) : problem(404, 'NOT_FOUND')
+    }),
+    // P-36 decisions: the API's transitions, a version check, and the reason rules.
+    http.post(`${API}/berthing-requests/:id/:action`, async ({ params, request }) => {
+      const me = currentUser()
+      if (!me) return problem(401, 'UNAUTHENTICATED')
+      if (me.role !== 'PORT_STAFF') return problem(403, 'FORBIDDEN')
+      const found = db.berthingRequests.find((r) => r.id === Number(params.id))
+      if (!found) return problem(404, 'NOT_FOUND')
+      const move = REQUEST_MOVES[params.action]
+      if (!move) return problem(404, 'NOT_FOUND')
+      const body = await request.json().catch(() => ({}))
+      if (body.version !== found.version)
+        return problem(409, 'VERSION_CONFLICT', {
+          current: { id: found.id, version: found.version },
+        })
+      if (!move.from.includes(found.status))
+        return problem(409, 'CONFLICT', {
+          message_key: 'errors.berthing_requests.illegal_transition',
+        })
+      if (params.action === 'resubmit' && found.submitted_by !== me.id)
+        return problem(403, 'FORBIDDEN')
+      const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+      if (move.reason && !reason)
+        return problem(422, 'VALIDATION_FAILED', {
+          errors: { reason: ['errors.berthing_requests.reason_required'] },
+        })
+      if (params.action === 'customs-approval' && found.manifestIncomplete)
+        return problem(422, 'VALIDATION_FAILED', {
+          errors: { manifest: ['errors.berthing_requests.manifest_incomplete'] },
+        })
+      const changedAt = new Date().toISOString()
+      found.status_history = [
+        ...found.status_history,
+        {
+          from_status: found.status,
+          to_status: move.to,
+          changed_at: changedAt,
+          note: move.reason ? reason : null,
+          changed_by: { id: me.id, name: me.name },
+        },
+      ]
+      found.status = move.to
+      const [, n = '1'] = found.version.split('-')
+      found.version = `br${found.id}-${Number(n) + 1}`
+      if (params.action !== 'customs-approval') return HttpResponse.json(found)
+      return HttpResponse.json(
+        { ...found, part1_run: { id: 900 + found.id, status: 'QUEUED', queued_at: changedAt } },
+        { status: 202 },
+      )
+    }),
   ]
+}
+
+const REQUEST_MOVES = {
+  'preliminary-approval': { from: ['SUBMITTED'], to: 'PRELIMINARY_APPROVED' },
+  return: { from: ['SUBMITTED'], to: 'NEEDS_REVISION', reason: true },
+  reject: { from: ['SUBMITTED'], to: 'REJECTED', reason: true },
+  resubmit: { from: ['NEEDS_REVISION'], to: 'SUBMITTED' },
+  cancel: { from: ['SUBMITTED', 'NEEDS_REVISION'], to: 'CANCELLED', reason: true },
+  'customs-approval': { from: ['PRELIMINARY_APPROVED'], to: 'CUSTOMS_APPROVED' },
 }
 
 // /tugboats (FE-068). The Tug Manager changes the fleet; any signed-in user reads it. BUSY is the
