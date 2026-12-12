@@ -371,6 +371,13 @@
     },
     "productivity_profiles": {
       "overlap": "This period shares a day with another profile of the same vessel type."
+    },
+    "yard": {
+      "not_container_terminal": "Yards are for container terminals only.",
+      "zone_has_blocks": "The zone still has blocks. Delete them first.",
+      "run_in_progress": "A yard placement run is in progress. Try again when it ends.",
+      "slots_in_use": "A slot holds a container, is blocked or is used by a placement, so nothing was changed.",
+      "slot_occupied": "A slot that holds a container can't be blocked."
     }
   },
   "validation": {
@@ -2320,6 +2327,223 @@
         "overhead": "A whole number of minutes, 0 or more.",
         "order": "The end must be on or after the start."
       }
+    }
+  },
+  "yard": {
+    "title": "Container Yard Structure",
+    "intro": "Define the yard, its zones, blocks and slots used for placement recommendations.",
+    "subject": "yard record",
+    "error": "Couldn't load the container yards",
+    "edit": "Edit",
+    "delete": "Delete",
+    "close": "Close",
+    "optional": "Optional.",
+    "notSet": "Not set",
+    "percent": "{value}%",
+    "squareMetres": "{value} m²",
+    "tonnesPerSquareMetre": "{value} t/m²",
+    "backToZones": "Back to Zones",
+    "backToBlocks": "Back to Blocks",
+    "yards": {
+      "add": "Add Yard",
+      "edit": "Edit Yard",
+      "pick": "Container yard",
+      "card": "{name} · {code}",
+      "editTitle": "Edit yard · {code}",
+      "save": "Save Yard",
+      "saved": "Yard {name} saved.",
+      "facts": {
+        "slots": "Slots",
+        "occupied": "Occupied",
+        "blocked": "Blocked",
+        "blocks": "Blocks",
+        "area": "Area",
+        "load": "Max floor load"
+      },
+      "empty": {
+        "title": "No container yard yet",
+        "body": "Add the terminal's yard first, then its zones, blocks and slots."
+      },
+      "form": {
+        "code": "Yard code",
+        "name": "Name",
+        "area": "Area (m²)",
+        "load": "Max floor load (t/m²)",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "status": "Status",
+        "statusHint": "A yard isn't deleted: set it to Inactive."
+      }
+    },
+    "zones": {
+      "title": "Yard zones",
+      "count": "No zones | 1 zone | {n} zones",
+      "add": "Add Zone",
+      "save": "Save Zone",
+      "saved": "Zone {code} saved.",
+      "deleted": "Zone {code} deleted.",
+      "error": "Couldn't load the yard zones",
+      "blocks": "Blocks",
+      "editRow": "Edit zone {code}",
+      "blocksRow": "Blocks of zone {code}",
+      "deleteRow": "Delete zone {code}",
+      "editTitle": "Edit zone · {code}",
+      "deleteTitle": "Delete zone {code}?",
+      "deleteBody": "The zone has no blocks. Its rules are deleted with it.",
+      "deleteConfirm": "Delete Zone",
+      "empty": {
+        "title": "No zones defined",
+        "body": "Add a zone (general, reefer, dangerous goods, OOG …) to start laying out the yard."
+      },
+      "table": {
+        "zone": "Zone",
+        "type": "Zone type",
+        "slots": "Slots",
+        "occupancy": "Occupancy",
+        "blocked": "Blocked",
+        "blocks": "Blocks",
+        "rules": "Rules",
+        "actions": "Actions"
+      },
+      "rules": {
+        "REEFER": "Reefer rules",
+        "DANGEROUS_GOODS": "Dangerous goods rules",
+        "OOG": "OOG limits"
+      },
+      "form": {
+        "code": "Zone code",
+        "type": "Zone type",
+        "typePlaceholder": "Choose a zone type",
+        "typeFixed": "A zone's type can't change.",
+        "plugs": "Total power plugs",
+        "power": "Power type",
+        "powerHint": "Optional, e.g. 3-phase 440 V.",
+        "imdgHint": "The IMDG classes this zone may hold. Choose at least one.",
+        "oogHint": "Optional. Leave a limit empty for no limit.",
+        "max_length": "Max length (m)",
+        "max_width": "Max width (m)",
+        "max_height": "Max height (m)",
+        "max_weight": "Max weight (t)"
+      }
+    },
+    "rules": {
+      "plugs": "{count} power plugs",
+      "imdg": "IMDG classes {classes}",
+      "noLimits": "No limits set",
+      "max_length": "L {value} m",
+      "max_width": "W {value} m",
+      "max_height": "H {value} m",
+      "max_weight": "{value} t"
+    },
+    "blocks": {
+      "title": "Blocks in zone {code}",
+      "count": "No blocks | 1 block | {n} blocks",
+      "add": "Add Block",
+      "save": "Save Block",
+      "saved": "Block {code} saved.",
+      "deleted": "Block {code} deleted.",
+      "error": "Couldn't load the blocks",
+      "zoneError": "Couldn't load the zone",
+      "zoneTitle": "Zone {code} · {type}",
+      "noSlots": "No slots yet",
+      "rename": "Rename",
+      "size": "Size",
+      "slots": "Slots",
+      "renameRow": "Rename block {code}",
+      "sizeRow": "Set the size of block {code}",
+      "slotsRow": "Slots of block {code}",
+      "deleteRow": "Delete block {code}",
+      "renameTitle": "Rename block · {code}",
+      "deleteTitle": "Delete block {code}?",
+      "deleteBody": "Its {count} slots are deleted with it. Refused if a slot holds a container, is blocked or is used by a placement.",
+      "deleteConfirm": "Delete Block",
+      "empty": {
+        "title": "No blocks in this zone",
+        "body": "Add a block, then set its size to create its slots."
+      },
+      "table": {
+        "block": "Block",
+        "bays": "Bays",
+        "rows": "Rows",
+        "tiers": "Tiers",
+        "slots": "Slots",
+        "actions": "Actions"
+      },
+      "form": {
+        "code": "Block code",
+        "hint": "A new block has no slots: set its size next."
+      }
+    },
+    "size": {
+      "title": "Set block size",
+      "intro": "A block can hold thousands of slots, so they're created from its size (bays × rows × tiers, at most {max}) instead of one by one.",
+      "block": "Block",
+      "bays": "Bays (1–{max})",
+      "rows": "Rows (1–{max})",
+      "tiers": "Tiers (1–{max})",
+      "preview": "Preview",
+      "result": "Block {code} will have {count} slots.",
+      "keep": "Missing slots are added; slots that stay aren't changed.",
+      "shrink": "Slots outside the new size are removed. Refused, with nothing changed, if one of them holds a container, is blocked or is used by a placement.",
+      "save": "Set Size",
+      "saved": "Block {code} now has {count} slots."
+    },
+    "slots": {
+      "title": "Block {code}",
+      "size": "Bays × rows × tiers",
+      "error": "Couldn't load the block's slots",
+      "mapTitle": "Stacks seen from above",
+      "mapHint": "Each cell is one stack (bay × row): containers / tiers. Open it to block or unblock its slots.",
+      "mapHintRead": "Each cell is one stack (bay × row): containers / tiers.",
+      "legend": "Legend",
+      "legendFree": "Free",
+      "legendOccupied": "Holds containers",
+      "rowBay": "Row \\ Bay",
+      "states": {
+        "ACTIVE": "Active",
+        "PARTLY": "Partly blocked",
+        "BLOCKED": "Blocked"
+      },
+      "cellLabel": "Bay {bay}, row {row}: {occupied} of {tiers} tiers hold a container, {state}",
+      "stackTitle": "Stack · bay {bay}, row {row}",
+      "tier": "Tier",
+      "status": "Status",
+      "container": "Container",
+      "occupied": "Holds a container",
+      "empty": {
+        "title": "No slots",
+        "body": "Set the block's size to create its slots.",
+        "slot": "Empty"
+      },
+      "block": "Block",
+      "unblock": "Unblock",
+      "blockStack": "Block Whole Stack",
+      "unblockStack": "Unblock Whole Stack",
+      "occupiedHint": "A slot that holds a container can't be blocked.",
+      "stackOccupiedHint": "A tier holds a container, so the stack can't be blocked.",
+      "slotDone": {
+        "BLOCKED": "Tier {tier} blocked.",
+        "ACTIVE": "Tier {tier} unblocked."
+      },
+      "stackDone": {
+        "BLOCKED": "Stack bay {bay}, row {row} blocked.",
+        "ACTIVE": "Stack bay {bay}, row {row} unblocked."
+      }
+    },
+    "errors": {
+      "codeLength": "At most 30 characters.",
+      "nameLength": "At most 100 characters.",
+      "positive": "A number above 0, at most 2 decimals.",
+      "latitude": "Between -90 and 90.",
+      "longitude": "Between -180 and 180.",
+      "bothCoordinates": "Give both latitude and longitude, or neither.",
+      "plugs": "A whole number from 1 to 100,000.",
+      "powerType": "At most 30 characters.",
+      "imdg": "Choose at least one IMDG class.",
+      "bays": "A whole number from 1 to 200.",
+      "rows": "A whole number from 1 to 200.",
+      "tiers": "A whole number from 1 to 20.",
+      "tooMany": "Bays × rows × tiers can't be more than 5,000 slots."
     }
   }
 }

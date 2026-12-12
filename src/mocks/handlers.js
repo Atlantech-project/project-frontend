@@ -24,6 +24,8 @@ import {
   seedCapabilityTypes,
   seedEquipment,
   seedProductivityProfiles,
+  seedYard,
+  seedYardZoneTypes,
   seedBerthingRequests,
   seedUsers,
   seedConstraintTypes,
@@ -54,6 +56,8 @@ export const db = {
   tugSchedules: [],
   equipment: [],
   productivityProfiles: [],
+  yard: { yards: [], zones: [], blocks: [], slots: [] },
+  yardRunning: false,
   berthingRequests: [],
   baplieFiles: [],
   baplieIssues: {},
@@ -81,6 +85,8 @@ export function resetMockDb() {
   db.tugSchedules = []
   db.equipment = seedEquipment()
   db.productivityProfiles = seedProductivityProfiles()
+  db.yard = seedYard()
+  db.yardRunning = false
   db.berthingRequests = seedBerthingRequests()
   db.baplieFiles = seedBaplieFiles()
   db.baplieIssues = seedBaplieIssues()
@@ -204,6 +210,7 @@ export const handlers = [
   ...tugMastersHandlers(),
   ...equipmentHandlers(),
   ...productivityHandlers(),
+  ...yardHandlers(),
   ...berthingRequestsHandlers(),
   ...baplieHandlers(),
   ...vesselCargoHandlers(),
@@ -2105,5 +2112,348 @@ function productivityHandlers() {
         return HttpResponse.json(row)
       },
     ),
+  ]
+}
+
+// P-49 yard structure (FE-072): yards → zones → blocks → slots of a terminal, with capacity
+// counted from the slots, the layout endpoint that adds/removes slots, and slot/stack status.
+function yardHandlers() {
+  const Y = () => db.yard
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const busy = (key) => problem(409, 'CONFLICT', { message_key: key })
+  const stale = (row) =>
+    problem(409, 'VERSION_CONFLICT', { current: { id: row.id, version: row.version } })
+  const bump = (row) => {
+    const [head, n] = row.version.split(/-(?=\d+$)/)
+    row.version = `${head}-${Number(n) + 1}`
+  }
+  const nextId = (list) => Math.max(0, ...list.map((r) => r.id)) + 1
+  const scope = (params) => {
+    const me = currentUser()
+    if (!me) return problem(401, 'UNAUTHENTICATED')
+    if (me.terminal_ids?.length && !me.terminal_ids.includes(Number(params.terminal)))
+      return problem(403, 'FORBIDDEN')
+    return null
+  }
+  const admin = (params) =>
+    scope(params) ?? (currentUser().role === 'TERMINAL_ADMIN' ? null : problem(403, 'FORBIDDEN'))
+  const page = (rows) =>
+    HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+  const byCode = (a, b) => a.code.localeCompare(b.code)
+
+  const types = seedYardZoneTypes()
+  const yardOf = (params, id) =>
+    Y().yards.find((y) => y.id === Number(id) && y.terminal_id === Number(params.terminal))
+  const zoneOf = (params, id) => {
+    const z = Y().zones.find((r) => r.id === Number(id))
+    return z && yardOf(params, z.container_yard_id) ? z : null
+  }
+  const blockOf = (params, id) => {
+    const b = Y().blocks.find((r) => r.id === Number(id))
+    return b && zoneOf(params, b.yard_zone_id) ? b : null
+  }
+  const slotsOf = (blockId) => Y().slots.filter((s) => s.yard_block_id === blockId)
+  const blockView = (b) => {
+    const slots = slotsOf(b.id)
+    const max = (k) => Math.max(0, ...slots.map((s) => s[k]))
+    return {
+      ...b,
+      bays: max('bay'),
+      rows: max('row_no'),
+      tiers: max('tier'),
+      slots_count: slots.length,
+    }
+  }
+  const zoneView = (z) => {
+    const type = types.find((t) => t.id === z.yard_zone_type_id)
+    const blocks = Y().blocks.filter((b) => b.yard_zone_id === z.id)
+    const slots = blocks.flatMap((b) => slotsOf(b.id))
+    // eslint-disable-next-line no-unused-vars
+    const { yard_zone_type_id, ...rest } = z
+    return {
+      ...rest,
+      zone_type: { id: type.id, code: type.code, name: type.name },
+      zone_detail: type.zone_detail,
+      blocks_count: blocks.length,
+      capacity: {
+        slots: slots.length,
+        blocked: slots.filter((s) => s.status === 'BLOCKED').length,
+        occupied: slots.filter((s) => s.occupied).length,
+      },
+    }
+  }
+  const DETAIL = {
+    NONE: [],
+    REEFER: ['total_power_plugs', 'power_type'],
+    DANGEROUS_GOODS: ['imdg_classes'],
+    OOG: ['max_length', 'max_width', 'max_height', 'max_weight'],
+  }
+  function detailOf(kind, body) {
+    const errors = {}
+    for (const [k, fields] of Object.entries(DETAIL))
+      if (k !== kind) for (const f of fields) if (f in body) errors[f] = ['validation.prohibited']
+    if (kind === 'REEFER' && !(body.total_power_plugs >= 1))
+      errors.total_power_plugs = ['validation.min']
+    if (kind === 'DANGEROUS_GOODS' && !body.imdg_classes?.length)
+      errors.imdg_classes = ['validation.required']
+    const detail = DETAIL[kind].length
+      ? Object.fromEntries(DETAIL[kind].map((f) => [f, body[f] ?? null]))
+      : null
+    return { errors, detail }
+  }
+  const removable = (s) => !s.occupied && s.status !== 'BLOCKED'
+
+  return [
+    http.get(`${API}/yard-zone-types`, () => page(types)),
+
+    http.get(`${API}/terminals/:terminal/yards`, ({ params }) => {
+      const refused = scope(params)
+      if (refused) return refused
+      return page(
+        Y()
+          .yards.filter((y) => y.terminal_id === Number(params.terminal))
+          .sort(byCode),
+      )
+    }),
+    http.post(`${API}/terminals/:terminal/yards`, async ({ params, request }) => {
+      const refused = admin(params)
+      if (refused) return refused
+      const body = await request.json()
+      if (Y().yards.some((y) => y.terminal_id === Number(params.terminal) && y.code === body.code))
+        return invalid({ code: ['validation.unique'] })
+      const row = {
+        id: nextId(Y().yards),
+        terminal_id: Number(params.terminal),
+        status: 'ACTIVE',
+        area: null,
+        max_floor_load: null,
+        latitude: null,
+        longitude: null,
+        ...body,
+      }
+      row.version = `cy${row.id}-1`
+      Y().yards.push(row)
+      return HttpResponse.json(row, { status: 201 })
+    }),
+    http.put(`${API}/terminals/:terminal/yards/:id`, async ({ params, request }) => {
+      const refused = admin(params)
+      if (refused) return refused
+      const row = yardOf(params, params.id)
+      if (!row) return problem(404, 'NOT_FOUND')
+      const { version, ...changes } = await request.json()
+      if (version !== row.version) return stale(row)
+      Object.assign(row, changes)
+      bump(row)
+      return HttpResponse.json(row)
+    }),
+
+    http.get(`${API}/terminals/:terminal/yards/:id/zones`, ({ params }) => {
+      const refused = scope(params)
+      if (refused) return refused
+      if (!yardOf(params, params.id)) return problem(404, 'NOT_FOUND')
+      return page(
+        Y()
+          .zones.filter((z) => z.container_yard_id === Number(params.id))
+          .map(zoneView)
+          .sort(byCode),
+      )
+    }),
+    http.post(`${API}/terminals/:terminal/yards/:id/zones`, async ({ params, request }) => {
+      const refused = admin(params)
+      if (refused) return refused
+      if (!yardOf(params, params.id)) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      const type = types.find((t) => t.id === body.yard_zone_type_id)
+      if (!type) return invalid({ yard_zone_type_id: ['validation.exists'] })
+      const { errors, detail } = detailOf(type.zone_detail, body)
+      if (Y().zones.some((z) => z.container_yard_id === Number(params.id) && z.code === body.code))
+        errors.code = ['validation.unique']
+      if (Object.keys(errors).length) return invalid(errors)
+      const row = {
+        id: nextId(Y().zones),
+        container_yard_id: Number(params.id),
+        code: body.code,
+        yard_zone_type_id: type.id,
+        detail,
+      }
+      row.version = `yz${row.id}-1`
+      Y().zones.push(row)
+      return HttpResponse.json(zoneView(row), { status: 201 })
+    }),
+    http.get(`${API}/terminals/:terminal/yard-zones/:id`, ({ params }) => {
+      const refused = scope(params)
+      if (refused) return refused
+      const z = zoneOf(params, params.id)
+      return z ? HttpResponse.json(zoneView(z)) : problem(404, 'NOT_FOUND')
+    }),
+    http.put(`${API}/terminals/:terminal/yard-zones/:id`, async ({ params, request }) => {
+      const refused = admin(params)
+      if (refused) return refused
+      const z = zoneOf(params, params.id)
+      if (!z) return problem(404, 'NOT_FOUND')
+      const { version, ...body } = await request.json()
+      if (version !== z.version) return stale(z)
+      if ('yard_zone_type_id' in body)
+        return invalid({ yard_zone_type_id: ['validation.prohibited'] })
+      const kind = types.find((t) => t.id === z.yard_zone_type_id).zone_detail
+      const { errors, detail } = detailOf(kind, body)
+      if (Object.keys(errors).length) return invalid(errors)
+      z.code = body.code
+      z.detail = detail
+      bump(z)
+      return HttpResponse.json(zoneView(z))
+    }),
+    http.delete(`${API}/terminals/:terminal/yard-zones/:id`, async ({ params, request }) => {
+      const refused = admin(params)
+      if (refused) return refused
+      const z = zoneOf(params, params.id)
+      if (!z) return problem(404, 'NOT_FOUND')
+      const { version } = await request.json()
+      if (version !== z.version) return stale(z)
+      if (Y().blocks.some((b) => b.yard_zone_id === z.id))
+        return busy('errors.yard.zone_has_blocks')
+      if (db.yardRunning) return busy('errors.yard.run_in_progress')
+      Y().zones = Y().zones.filter((r) => r.id !== z.id)
+      return new HttpResponse(null, { status: 204 })
+    }),
+
+    http.get(`${API}/terminals/:terminal/yard-zones/:id/blocks`, ({ params }) => {
+      const refused = scope(params)
+      if (refused) return refused
+      if (!zoneOf(params, params.id)) return problem(404, 'NOT_FOUND')
+      return page(
+        Y()
+          .blocks.filter((b) => b.yard_zone_id === Number(params.id))
+          .map(blockView)
+          .sort(byCode),
+      )
+    }),
+    http.post(`${API}/terminals/:terminal/yard-zones/:id/blocks`, async ({ params, request }) => {
+      const refused = admin(params)
+      if (refused) return refused
+      if (!zoneOf(params, params.id)) return problem(404, 'NOT_FOUND')
+      const { code } = await request.json()
+      if (Y().blocks.some((b) => b.yard_zone_id === Number(params.id) && b.code === code))
+        return invalid({ code: ['validation.unique'] })
+      const row = { id: nextId(Y().blocks), yard_zone_id: Number(params.id), code }
+      row.version = `yb${row.id}-1`
+      Y().blocks.push(row)
+      return HttpResponse.json(blockView(row), { status: 201 })
+    }),
+    http.get(`${API}/terminals/:terminal/yard-blocks/:id`, ({ params }) => {
+      const refused = scope(params)
+      if (refused) return refused
+      const b = blockOf(params, params.id)
+      return b ? HttpResponse.json(blockView(b)) : problem(404, 'NOT_FOUND')
+    }),
+    http.put(`${API}/terminals/:terminal/yard-blocks/:id`, async ({ params, request }) => {
+      const refused = admin(params)
+      if (refused) return refused
+      const b = blockOf(params, params.id)
+      if (!b) return problem(404, 'NOT_FOUND')
+      const { code, version } = await request.json()
+      if (version !== b.version) return stale(b)
+      b.code = code
+      bump(b)
+      return HttpResponse.json(blockView(b))
+    }),
+    http.delete(`${API}/terminals/:terminal/yard-blocks/:id`, async ({ params, request }) => {
+      const refused = admin(params)
+      if (refused) return refused
+      const b = blockOf(params, params.id)
+      if (!b) return problem(404, 'NOT_FOUND')
+      const { version } = await request.json()
+      if (version !== b.version) return stale(b)
+      if (!slotsOf(b.id).every(removable)) return busy('errors.yard.slots_in_use')
+      if (db.yardRunning) return busy('errors.yard.run_in_progress')
+      Y().slots = Y().slots.filter((s) => s.yard_block_id !== b.id)
+      Y().blocks = Y().blocks.filter((r) => r.id !== b.id)
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.put(`${API}/terminals/:terminal/yard-blocks/:id/layout`, async ({ params, request }) => {
+      const refused = admin(params)
+      if (refused) return refused
+      const b = blockOf(params, params.id)
+      if (!b) return problem(404, 'NOT_FOUND')
+      const { bays, rows, tiers, version } = await request.json()
+      if (version !== b.version) return stale(b)
+      if (bays * rows * tiers > 5000) return invalid({ bays: ['validation.max'] })
+      const current = slotsOf(b.id)
+      const inside = (s) => s.bay <= bays && s.row_no <= rows && s.tier <= tiers
+      const extra = current.filter((s) => !inside(s))
+      if (extra.length && !extra.every(removable)) return busy('errors.yard.slots_in_use')
+      if (extra.length && db.yardRunning) return busy('errors.yard.run_in_progress')
+      Y().slots = Y().slots.filter((s) => s.yard_block_id !== b.id || inside(s))
+      const have = new Set(slotsOf(b.id).map((s) => `${s.bay}-${s.row_no}-${s.tier}`))
+      let id = nextId(Y().slots)
+      for (let bay = 1; bay <= bays; bay++)
+        for (let row = 1; row <= rows; row++)
+          for (let tier = 1; tier <= tiers; tier++)
+            if (!have.has(`${bay}-${row}-${tier}`)) {
+              Y().slots.push({
+                id,
+                yard_block_id: b.id,
+                bay,
+                row_no: row,
+                tier,
+                status: 'ACTIVE',
+                occupied: false,
+                version: `ys${id}-1`,
+              })
+              id++
+            }
+      bump(b)
+      return HttpResponse.json(blockView(b))
+    }),
+
+    http.get(`${API}/terminals/:terminal/yard-blocks/:id/slots`, ({ params, request }) => {
+      const refused = scope(params)
+      if (refused) return refused
+      const b = blockOf(params, params.id)
+      if (!b) return problem(404, 'NOT_FOUND')
+      const url = new URL(request.url)
+      const perPage = Number(url.searchParams.get('per_page') ?? 25)
+      const at = Number(url.searchParams.get('page') ?? 1)
+      if (perPage > 100) return invalid({ per_page: ['validation.max'] })
+      const rows = slotsOf(b.id).sort(
+        (x, y) => x.bay - y.bay || x.row_no - y.row_no || x.tier - y.tier,
+      )
+      return HttpResponse.json({
+        data: rows.slice((at - 1) * perPage, at * perPage),
+        meta: { page: at, per_page: perPage, total: rows.length },
+      })
+    }),
+    http.post(
+      `${API}/terminals/:terminal/yard-blocks/:id/stack-status`,
+      async ({ params, request }) => {
+        const refused = admin(params)
+        if (refused) return refused
+        const b = blockOf(params, params.id)
+        if (!b) return problem(404, 'NOT_FOUND')
+        const { bay, row_no, status } = await request.json()
+        const stack = slotsOf(b.id).filter((s) => s.bay === bay && s.row_no === row_no)
+        if (!stack.length) return invalid({ bay: ['validation.exists'] })
+        if (status === 'BLOCKED' && stack.some((s) => s.occupied))
+          return busy('errors.yard.slot_occupied')
+        for (const s of stack)
+          if (s.status !== status) {
+            s.status = status
+            bump(s)
+          }
+        return HttpResponse.json({ data: stack })
+      },
+    ),
+    http.put(`${API}/terminals/:terminal/yard-slots/:id`, async ({ params, request }) => {
+      const refused = admin(params)
+      if (refused) return refused
+      const s = Y().slots.find((r) => r.id === Number(params.id))
+      if (!s || !blockOf(params, s.yard_block_id)) return problem(404, 'NOT_FOUND')
+      const { status, version } = await request.json()
+      if (version !== s.version) return stale(s)
+      if (status === 'BLOCKED' && s.occupied) return busy('errors.yard.slot_occupied')
+      s.status = status
+      bump(s)
+      return HttpResponse.json(s)
+    }),
   ]
 }
