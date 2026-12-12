@@ -410,6 +410,14 @@ async function reload() {
                 </td>
                 <td class="px-4 py-3 align-top">
                   <div class="flex flex-wrap gap-2">
+                    <RouterLink
+                      v-if="file.status === 'ACTIVE' && router.hasRoute('vessel-cargo')"
+                      :to="{ name: 'vessel-cargo', query: { request: file.berthing_request_id } }"
+                      class="inline-flex h-7 items-center gap-1.5 rounded-control border border-edge-strong bg-card px-3 type-label-s whitespace-nowrap text-fg hover:bg-subtle focus-visible:shadow-focus focus-visible:outline-none"
+                    >
+                      <AppIcon name="package" />
+                      {{ t('baplie.table.cargo') }}
+                    </RouterLink>
                     <button
                       v-if="issueCount(file)"
                       type="button"

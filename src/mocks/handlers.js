@@ -19,6 +19,7 @@ import {
   seedTugboats,
   seedBaplieFiles,
   seedBaplieIssues,
+  seedManifest,
   seedBerthingRequests,
   seedUsers,
   seedConstraintTypes,
@@ -48,6 +49,7 @@ export const db = {
   berthingRequests: [],
   baplieFiles: [],
   baplieIssues: {},
+  manifest: {},
   constraintTypes: [],
   safetyConstraints: [],
   tideSets: [],
@@ -70,6 +72,10 @@ export function resetMockDb() {
   db.berthingRequests = seedBerthingRequests()
   db.baplieFiles = seedBaplieFiles()
   db.baplieIssues = seedBaplieIssues()
+  db.manifest = seedManifest()
+  // Sea Dawn lacks the particulars needed before preliminary approval (P-33).
+  for (const r of db.berthingRequests.filter((r) => r.vessel.id === 78))
+    Object.assign(r.vessel, { net_tonnage: null, moulded_depth: null })
   db.constraintTypes = seedConstraintTypes()
   db.safetyConstraints = seedSafetyConstraints()
   db.tideSets = seedTideSets()
@@ -185,6 +191,7 @@ export const handlers = [
   ...tugboatsHandlers(),
   ...berthingRequestsHandlers(),
   ...baplieHandlers(),
+  ...vesselCargoHandlers(),
   ...safetyHandlers(),
 ]
 
@@ -1630,4 +1637,59 @@ export function answerBaplieUpload(raw, fileName) {
   })
   const { uploadName, ...answer } = saved // eslint-disable-line no-unused-vars
   return HttpResponse.json(answer, { status: 201 })
+}
+
+// P-33: a request's manifest (filters q and full_empty, MISSING = incomplete lines) and the
+// vessel particulars (GET/PUT with a version and the beam-below-LOA rule).
+function vesselCargoHandlers() {
+  const vesselsById = () => {
+    const byId = new Map()
+    for (const r of db.berthingRequests) byId.set(r.vessel.id, r.vessel)
+    return byId
+  }
+  return [
+    http.get(`${API}/berthing-requests/:id/containers`, ({ params, request }) => {
+      if (!currentUser()) return problem(401, 'UNAUTHENTICATED')
+      if (!db.berthingRequests.some((r) => r.id === Number(params.id)))
+        return problem(404, 'NOT_FOUND')
+      const query = new URL(request.url).searchParams
+      let rows = db.manifest[Number(params.id)] ?? []
+      const q = query.get('q')
+      if (q) rows = rows.filter((line) => line.container_number.startsWith(q.toUpperCase()))
+      const fe = query.get('full_empty')
+      if (fe === 'MISSING') rows = rows.filter((l) => !l.full_empty || !l.port_of_discharge)
+      else if (fe) rows = rows.filter((l) => l.full_empty === fe)
+      const page = Number(query.get('page') ?? 1)
+      const perPage = Number(query.get('per_page') ?? 25)
+      return HttpResponse.json({
+        data: rows.slice((page - 1) * perPage, page * perPage),
+        meta: { page, per_page: perPage, total: rows.length },
+      })
+    }),
+    http.get(`${API}/vessels/:id`, ({ params }) => {
+      if (!currentUser()) return problem(401, 'UNAUTHENTICATED')
+      const found = vesselsById().get(Number(params.id))
+      return found ? HttpResponse.json(found) : problem(404, 'NOT_FOUND')
+    }),
+    http.put(`${API}/vessels/:id`, async ({ params, request }) => {
+      const me = currentUser()
+      if (!me) return problem(401, 'UNAUTHENTICATED')
+      if (me.role !== 'PORT_STAFF') return problem(403, 'FORBIDDEN')
+      const found = vesselsById().get(Number(params.id))
+      if (!found) return problem(404, 'NOT_FOUND')
+      const body = await request.json().catch(() => ({}))
+      if (body.version !== found.version)
+        return problem(409, 'VERSION_CONFLICT', {
+          current: { id: found.id, version: found.version },
+        })
+      const { version, ...changes } = body // eslint-disable-line no-unused-vars
+      const next = { ...found, ...changes }
+      if (Number(next.beam) >= Number(next.loa))
+        return problem(422, 'VALIDATION_FAILED', { errors: { beam: ['validation.lt'] } })
+      const [, n = '1'] = found.version.split('-')
+      next.version = `v${found.id}-${Number(n) + 1}`
+      for (const r of db.berthingRequests.filter((r) => r.vessel.id === found.id)) r.vessel = next
+      return HttpResponse.json(next)
+    }),
+  ]
 }

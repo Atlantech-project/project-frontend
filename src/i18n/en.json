@@ -1829,7 +1829,8 @@
       "number": "File {id}",
       "corrected": "Corrected by hand",
       "issues": "Issues ({count})",
-      "shown": "Showing {from}–{to} of {total} files"
+      "shown": "Showing {from}–{to} of {total} files",
+      "cargo": "Vessel & cargo"
     },
     "error": "The BAPLIE files could not be loaded.",
     "empty": {
@@ -1877,6 +1878,106 @@
       "back": "Back",
       "confirm": "Withdraw file",
       "done": "File {id} was withdrawn."
+    }
+  },
+  "vesselCargo": {
+    "title": "Vessel & cargo data",
+    "request": "Berthing request",
+    "chooseRequest": "Choose a request",
+    "requestOption": "Request {id} · {vessel} · voyage {voyage}",
+    "openRequest": "Open request",
+    "noRequest": {
+      "title": "No berthing requests yet",
+      "body": "Vessel and cargo data appears here once a berthing request exists."
+    },
+    "source": "Containers from the active BAPLIE file {id}.",
+    "sourceLink": "BAPLIE files",
+    "noSource": "No active BAPLIE file for this request yet: upload one on BAPLIE files.",
+    "incomplete": {
+      "title": "Incomplete vessel information",
+      "body": "Not provided: {fields}. Add them before the request is preliminarily approved."
+    },
+    "vesselTitle": "Vessel summary",
+    "vesselError": "The vessel could not be loaded.",
+    "notProvided": "Not provided",
+    "none": "None",
+    "fields": {
+      "vesselName": "Vessel name",
+      "imo": "IMO number",
+      "callSign": "Call sign",
+      "vesselType": "Vessel type",
+      "loa": "LOA (length overall)",
+      "beam": "Beam",
+      "maxDraft": "Max draft",
+      "netTonnage": "Net tonnage",
+      "mouldedDepth": "Moulded depth",
+      "flag": "Flag state"
+    },
+    "summary": {
+      "title": "Container summary",
+      "total": "{count} container | {count} containers",
+      "incomplete": "No incomplete lines | {count} incomplete line (blocks customs approval) | {count} incomplete lines (block customs approval)",
+      "showIncomplete": "Show incomplete lines"
+    },
+    "filters": {
+      "search": "Search containers",
+      "searchPlaceholder": "Container number",
+      "fullEmpty": "Full / empty",
+      "clear": "Clear filters"
+    },
+    "fullEmpty": {
+      "all": "All containers",
+      "FULL": "Full",
+      "EMPTY": "Empty",
+      "MISSING": "Incomplete lines"
+    },
+    "size": "{length}' {kind} · {code}",
+    "highCube": "HC",
+    "groups": {
+      "GENERAL": "Dry",
+      "REEFER": "Reefer",
+      "TANK": "Tank",
+      "OPEN_TOP": "Open top",
+      "FLAT_RACK": "Flat rack",
+      "VENTILATED": "Ventilated",
+      "BULK": "Bulk"
+    },
+    "kg": "{value} kg",
+    "manifest": {
+      "title": "Container manifest",
+      "readOnly": "Read-only · from the BAPLIE file",
+      "error": "The manifest could not be loaded.",
+      "emptyTitle": "No containers",
+      "emptyBody": "This request has no active BAPLIE file with containers yet.",
+      "filteredTitle": "No containers match",
+      "filteredBody": "Try another container number or filter.",
+      "shown": "Showing {from}–{to} of {total} containers",
+      "columns": {
+        "container": "Container number",
+        "size": "Size & type",
+        "fullEmpty": "Full / empty",
+        "weight": "Weight",
+        "hazard": "Hazard class",
+        "stowage": "Stowage (bay / row / tier)",
+        "pol": "Port of loading",
+        "pod": "Port of discharge"
+      }
+    },
+    "edit": {
+      "open": "Edit vessel particulars",
+      "title": "Edit particulars · {name}",
+      "subject": "vessel",
+      "fixed": "The IMO number and vessel type cannot be changed here.",
+      "cancel": "Cancel",
+      "save": "Save particulars",
+      "done": "Particulars of {name} saved.",
+      "rules": {
+        "required": "Required.",
+        "positive": "Enter a number above 0.",
+        "whole": "Enter a whole number.",
+        "beamBelowLoa": "The beam must be less than the LOA.",
+        "flag": "Two letters, e.g. EG."
+      }
     }
   },
   "tugs": {

@@ -1829,7 +1829,8 @@
       "number": "ملف {id}",
       "corrected": "مصحَّح يدويًا",
       "issues": "المشاكل ({count})",
-      "shown": "عرض {from}–{to} من {total} ملف"
+      "shown": "عرض {from}–{to} من {total} ملف",
+      "cargo": "السفينة والبضائع"
     },
     "error": "تعذّر تحميل ملفات BAPLIE.",
     "empty": {
@@ -1877,6 +1878,106 @@
       "back": "رجوع",
       "confirm": "سحب الملف",
       "done": "تم سحب الملف {id}."
+    }
+  },
+  "vesselCargo": {
+    "title": "بيانات السفينة والبضائع",
+    "request": "طلب الرسو",
+    "chooseRequest": "اختر طلبًا",
+    "requestOption": "طلب {id} · {vessel} · رحلة {voyage}",
+    "openRequest": "فتح الطلب",
+    "noRequest": {
+      "title": "لا توجد طلبات رسو بعد",
+      "body": "تظهر بيانات السفينة والبضائع هنا بعد وجود طلب رسو."
+    },
+    "source": "الحاويات من ملف BAPLIE النشط رقم {id}.",
+    "sourceLink": "ملفات BAPLIE",
+    "noSource": "لا يوجد ملف BAPLIE نشط لهذا الطلب بعد: ارفعه من صفحة ملفات BAPLIE.",
+    "incomplete": {
+      "title": "بيانات السفينة غير مكتملة",
+      "body": "غير متوفر: {fields}. أضفها قبل الموافقة المبدئية على الطلب."
+    },
+    "vesselTitle": "ملخص السفينة",
+    "vesselError": "تعذّر تحميل السفينة.",
+    "notProvided": "غير متوفر",
+    "none": "لا يوجد",
+    "fields": {
+      "vesselName": "اسم السفينة",
+      "imo": "رقم IMO",
+      "callSign": "رمز النداء",
+      "vesselType": "نوع السفينة",
+      "loa": "الطول الكلي (LOA)",
+      "beam": "العرض",
+      "maxDraft": "أقصى غاطس",
+      "netTonnage": "الحمولة الصافية",
+      "mouldedDepth": "العمق المقولب",
+      "flag": "دولة العلم"
+    },
+    "summary": {
+      "title": "ملخص الحاويات",
+      "total": "{count} حاوية",
+      "incomplete": "لا توجد سطور ناقصة | {count} سطر ناقص (يمنع موافقة الجمارك) | {count} سطور ناقصة (تمنع موافقة الجمارك)",
+      "showIncomplete": "عرض السطور الناقصة"
+    },
+    "filters": {
+      "search": "بحث في الحاويات",
+      "searchPlaceholder": "رقم الحاوية",
+      "fullEmpty": "ممتلئة / فارغة",
+      "clear": "مسح الفلاتر"
+    },
+    "fullEmpty": {
+      "all": "كل الحاويات",
+      "FULL": "ممتلئة",
+      "EMPTY": "فارغة",
+      "MISSING": "سطور ناقصة"
+    },
+    "size": "{length}' {kind} · {code}",
+    "highCube": "HC",
+    "groups": {
+      "GENERAL": "جافة",
+      "REEFER": "مبردة",
+      "TANK": "صهريج",
+      "OPEN_TOP": "مفتوحة السقف",
+      "FLAT_RACK": "مسطحة",
+      "VENTILATED": "مهوّاة",
+      "BULK": "سائبة"
+    },
+    "kg": "{value} كجم",
+    "manifest": {
+      "title": "مانيفست الحاويات",
+      "readOnly": "للعرض فقط · من ملف BAPLIE",
+      "error": "تعذّر تحميل المانيفست.",
+      "emptyTitle": "لا توجد حاويات",
+      "emptyBody": "لا يوجد لهذا الطلب ملف BAPLIE نشط به حاويات بعد.",
+      "filteredTitle": "لا توجد حاويات مطابقة",
+      "filteredBody": "جرّب رقم حاوية أو فلترًا آخر.",
+      "shown": "عرض {from}–{to} من {total} حاوية",
+      "columns": {
+        "container": "رقم الحاوية",
+        "size": "المقاس والنوع",
+        "fullEmpty": "ممتلئة / فارغة",
+        "weight": "الوزن",
+        "hazard": "فئة الخطورة",
+        "stowage": "الموقع (bay / row / tier)",
+        "pol": "ميناء التحميل",
+        "pod": "ميناء التفريغ"
+      }
+    },
+    "edit": {
+      "open": "تعديل بيانات السفينة",
+      "title": "تعديل البيانات · {name}",
+      "subject": "السفينة",
+      "fixed": "لا يمكن تغيير رقم IMO ونوع السفينة من هنا.",
+      "cancel": "إلغاء",
+      "save": "حفظ البيانات",
+      "done": "تم حفظ بيانات {name}.",
+      "rules": {
+        "required": "مطلوب.",
+        "positive": "أدخل رقمًا أكبر من 0.",
+        "whole": "أدخل رقمًا صحيحًا.",
+        "beamBelowLoa": "يجب أن يكون العرض أقل من الطول الكلي.",
+        "flag": "حرفان، مثل EG."
+      }
     }
   },
   "tugs": {
