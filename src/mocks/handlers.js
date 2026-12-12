@@ -21,6 +21,8 @@ import {
   seedBaplieIssues,
   seedManifest,
   seedTugMasters,
+  seedCapabilityTypes,
+  seedEquipment,
   seedBerthingRequests,
   seedUsers,
   seedConstraintTypes,
@@ -49,6 +51,7 @@ export const db = {
   tugboats: [],
   tugMasters: [],
   tugSchedules: [],
+  equipment: [],
   berthingRequests: [],
   baplieFiles: [],
   baplieIssues: {},
@@ -74,6 +77,7 @@ export function resetMockDb() {
   db.tugboats = seedTugboats()
   db.tugMasters = seedTugMasters()
   db.tugSchedules = []
+  db.equipment = seedEquipment()
   db.berthingRequests = seedBerthingRequests()
   db.baplieFiles = seedBaplieFiles()
   db.baplieIssues = seedBaplieIssues()
@@ -195,6 +199,7 @@ export const handlers = [
   ...pilotsHandlers(),
   ...tugboatsHandlers(),
   ...tugMastersHandlers(),
+  ...equipmentHandlers(),
   ...berthingRequestsHandlers(),
   ...baplieHandlers(),
   ...vesselCargoHandlers(),
@@ -1904,6 +1909,118 @@ function tugMastersHandlers() {
       if (entry.shift_date < today()) return invalid({ shift_date: ['errors.schedules.past_date'] })
       db.tugSchedules = db.tugSchedules.filter((e) => e !== entry)
       return new HttpResponse(null, { status: 204 })
+    }),
+  ]
+}
+
+// P-48 (FE-071): a terminal's equipment. The CT Administrator of that terminal changes it; a
+// terminal-scoped user reads only their own terminal. available_quantity is computed here.
+function equipmentHandlers() {
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const scope = (params) => {
+    const me = currentUser()
+    if (!me) return problem(401, 'UNAUTHENTICATED')
+    const terminalId = Number(params.terminal)
+    if (me.terminal_ids?.length && !me.terminal_ids.includes(terminalId))
+      return problem(403, 'FORBIDDEN')
+    return null
+  }
+  const admin = (params) =>
+    scope(params) ?? (currentUser().role === 'TERMINAL_ADMIN' ? null : problem(403, 'FORBIDDEN'))
+  function check(body) {
+    const errors = {}
+    const whole = (v) => Number.isInteger(v)
+    if (!whole(body.quantity) || body.quantity < 1) errors.quantity = ['validation.min']
+    for (const f of ['maintenance_quantity', 'blocked_quantity'])
+      if (!whole(body[f]) || body[f] < 0) errors[f] = ['validation.min']
+    if (
+      !Object.keys(errors).length &&
+      body.maintenance_quantity + body.blocked_quantity > body.quantity
+    )
+      errors.blocked_quantity = ['errors.equipment.units_exceed_quantity']
+    const seen = new Set()
+    ;(body.capabilities ?? []).forEach((c, i) => {
+      if (
+        !seedCapabilityTypes().some((t) => t.id === c.capability_type_id) ||
+        seen.has(c.capability_type_id)
+      )
+        errors[`capabilities.${i}.capability_type_id`] = ['validation.distinct']
+      seen.add(c.capability_type_id)
+    })
+    return errors
+  }
+  function apply(row, body) {
+    const types = seedCapabilityTypes()
+    Object.assign(row, {
+      quantity: body.quantity,
+      maintenance_quantity: body.maintenance_quantity,
+      blocked_quantity: body.blocked_quantity,
+      available_quantity: body.quantity - body.maintenance_quantity - body.blocked_quantity,
+      capabilities: body.capabilities
+        .map((c) => {
+          const { code, name, unit } = types.find((t) => t.id === c.capability_type_id)
+          return { capability_type_id: c.capability_type_id, code, name, unit, value: c.value }
+        })
+        .sort((a, b) => a.capability_type_id - b.capability_type_id),
+    })
+  }
+  return [
+    http.get(`${API}/capability-types`, () =>
+      currentUser()
+        ? HttpResponse.json({
+            data: seedCapabilityTypes(),
+            meta: { page: 1, per_page: 100, total: seedCapabilityTypes().length },
+          })
+        : problem(401, 'UNAUTHENTICATED'),
+    ),
+    http.get(`${API}/terminals/:terminal/equipment`, ({ params }) => {
+      const refused = scope(params)
+      if (refused) return refused
+      const rows = db.equipment
+        .filter((e) => e.terminal_id === Number(params.terminal))
+        .sort((a, b) => a.equipment_category.id - b.equipment_category.id)
+      return HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+    }),
+    http.post(`${API}/terminals/:terminal/equipment`, async ({ params, request }) => {
+      const refused = admin(params)
+      if (refused) return refused
+      const body = await request.json()
+      const terminalId = Number(params.terminal)
+      const errors = check(body)
+      const category = seedEquipmentCategories().find((c) => c.id === body.equipment_category_id)
+      if (!category) errors.equipment_category_id = ['validation.exists']
+      else if (
+        db.equipment.some(
+          (e) => e.terminal_id === terminalId && e.equipment_category.id === category.id,
+        )
+      )
+        errors.equipment_category_id = ['validation.unique']
+      if (Object.keys(errors).length) return invalid(errors)
+      const row = {
+        id: Math.max(0, ...db.equipment.map((e) => e.id)) + 1,
+        terminal_id: terminalId,
+        equipment_category: category,
+      }
+      apply(row, body)
+      row.version = `e${row.id}-1`
+      db.equipment.push(row)
+      return HttpResponse.json(row, { status: 201 })
+    }),
+    http.put(`${API}/terminals/:terminal/equipment/:id`, async ({ params, request }) => {
+      const refused = admin(params)
+      if (refused) return refused
+      const row = db.equipment.find(
+        (e) => e.id === Number(params.id) && e.terminal_id === Number(params.terminal),
+      )
+      if (!row) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== row.version)
+        return problem(409, 'VERSION_CONFLICT', { current: { id: row.id, version: row.version } })
+      const errors = check(body)
+      if (Object.keys(errors).length) return invalid(errors)
+      apply(row, body)
+      row.version = `e${row.id}-${Number(row.version.split('-').at(-1)) + 1}`
+      return HttpResponse.json(row)
     }),
   ]
 }

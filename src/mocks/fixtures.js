@@ -428,6 +428,8 @@ export function seedEquipmentCategories() {
   return [
     { id: 1, code: 'STS', name: 'Ship-to-shore crane', equipment_role: 'VESSEL_HANDLING' },
     { id: 2, code: 'RTG', name: 'Rubber-tyred gantry', equipment_role: 'CARGO_TRANSPORT' },
+    { id: 3, code: 'RS', name: 'Reach stacker', equipment_role: 'CARGO_TRANSPORT' },
+    { id: 4, code: 'TT', name: 'Terminal truck', equipment_role: 'TRANSFER_SYSTEM' },
   ]
 }
 
@@ -753,5 +755,49 @@ export function seedTugMasters() {
     master(42, 'h.sami', 'Hany Sami', { tugboat: { id: 2, name: 'Damietta 2', status: 'BUSY' } }),
     master(43, 'o.fathy', 'Omar Fathy', { is_active: false }),
     master(44, 'r.nabil', 'Rami Nabil'),
+  ]
+}
+
+// P-48 (FE-071): the capability types of reference-seed.json used by the equipment, and Terminal
+// A's equipment (one STS crane line with a unit in maintenance, one RTG line).
+export function seedCapabilityTypes() {
+  return [
+    { id: 1, code: 'LIFT_CAPACITY', name: 'Lift capacity', unit: 'TONNES' },
+    { id: 2, code: 'OUTREACH', name: 'Outreach', unit: 'METRES' },
+    { id: 3, code: 'LIFT_HEIGHT', name: 'Lift height', unit: 'METRES' },
+    { id: 4, code: 'MOVES', name: 'Moves per hour', unit: 'MOVES_PER_HOUR' },
+  ]
+}
+
+export function seedEquipment() {
+  const [sts, rtg] = seedEquipmentCategories()
+  const types = seedCapabilityTypes()
+  const cap = (id, value) => {
+    const { code, name, unit } = types.find((t) => t.id === id)
+    return { capability_type_id: id, code, name, unit, value }
+  }
+  return [
+    {
+      id: 1,
+      terminal_id: 1,
+      equipment_category: sts,
+      quantity: 4,
+      maintenance_quantity: 1,
+      blocked_quantity: 0,
+      available_quantity: 3,
+      capabilities: [cap(1, 65), cap(2, 48), cap(3, 36), cap(4, 28)],
+      version: 'e1-1',
+    },
+    {
+      id: 2,
+      terminal_id: 1,
+      equipment_category: rtg,
+      quantity: 10,
+      maintenance_quantity: 0,
+      blocked_quantity: 1,
+      available_quantity: 9,
+      capabilities: [cap(1, 40.5), cap(3, 18.2)],
+      version: 'e2-1',
+    },
   ]
 }

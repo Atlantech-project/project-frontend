@@ -364,6 +364,10 @@
     },
     "tug_masters": {
       "tug_taken": "This tug already has a tug master. Unlink it first."
+    },
+    "equipment": {
+      "not_container_terminal": "Equipment is kept for container terminals only.",
+      "units_exceed_quantity": "Units in maintenance and blocked can't be more than the quantity."
     }
   },
   "validation": {
@@ -2189,6 +2193,75 @@
         "order": "The end date must be on or after the start date.",
         "tooLong": "Choose at most 62 days.",
         "days": "Enter a whole number from 1 to 31."
+      }
+    }
+  },
+  "equipment": {
+    "title": "Equipment & Cranes",
+    "intro": "The terminal's equipment by category: how many units, how many are available, and what each can do.",
+    "add": "Add Equipment",
+    "subject": "equipment",
+    "error": "Couldn't load the equipment",
+    "saved": "{name} saved.",
+    "noTerminal": {
+      "title": "No terminal",
+      "body": "Your account isn't linked to a terminal. Ask the Port Admin to set it."
+    },
+    "roles": {
+      "VESSEL_HANDLING": "Vessel handling",
+      "CARGO_TRANSPORT": "Cargo transport",
+      "TRANSFER_SYSTEM": "Transfer system"
+    },
+    "units": {
+      "t": "t",
+      "m": "m",
+      "tph": "t/h",
+      "m3h": "m³/h",
+      "mph": "moves/h",
+      "count": "",
+      "bar": "bar"
+    },
+    "table": {
+      "title": "Terminal equipment",
+      "count": "{count} equipment type | {count} equipment types",
+      "equipment": "Equipment",
+      "role": "Role",
+      "quantity": "Quantity",
+      "maintenance": "In maintenance",
+      "blocked": "Blocked",
+      "available": "Available",
+      "capabilities": "Capabilities",
+      "actions": "Actions",
+      "edit": "Edit",
+      "editRow": "Edit {name}"
+    },
+    "empty": {
+      "title": "No equipment yet",
+      "body": "Add the terminal's cranes and vehicles so plans can use them."
+    },
+    "form": {
+      "newTitle": "Add Equipment",
+      "editTitle": "Edit {name}",
+      "category": "Equipment category",
+      "chooseCategory": "Choose a category",
+      "quantity": "Quantity",
+      "maintenance": "In maintenance",
+      "blocked": "Blocked",
+      "available": "Available:",
+      "capabilities": "Capabilities",
+      "noCapabilities": "No capabilities yet.",
+      "capability": "Capability",
+      "chooseCapability": "Choose a capability",
+      "value": "Value",
+      "valueIn": "Value ({unit})",
+      "addCapability": "Add capability",
+      "removeCapability": "Remove capability {n}",
+      "save": "Save Equipment",
+      "errors": {
+        "quantity": "Enter a whole number from 1 to 100000.",
+        "units": "Enter a whole number from 0 to 100000.",
+        "twice": "Each capability once.",
+        "value": "A number with at most 3 decimals."
       }
     }
   }
