@@ -801,3 +801,31 @@ export function seedEquipment() {
     },
   ]
 }
+
+// P-48 productivity (FE-073): Terminal A's default profile (current, then a new rate from next
+// year) and one for vessel type 1.
+export function seedProductivityProfiles() {
+  const profile = (
+    id,
+    vessel_type_id,
+    productivity_rate,
+    fixed_overhead_minutes,
+    valid_from,
+    valid_to,
+  ) => ({
+    id,
+    terminal_id: 1,
+    vessel_type_id,
+    productivity_rate,
+    rate_unit: 'MOVES_PER_HOUR',
+    fixed_overhead_minutes,
+    valid_from,
+    valid_to,
+    version: `pp${id}-1`,
+  })
+  return [
+    profile(1, null, 28, 90, '2026-01-01', '2026-12-31'),
+    profile(2, 1, 32.5, 75, '2026-06-01', null),
+    profile(3, null, 30, 90, '2027-01-01', null),
+  ]
+}

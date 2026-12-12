@@ -23,6 +23,7 @@ import {
   seedTugMasters,
   seedCapabilityTypes,
   seedEquipment,
+  seedProductivityProfiles,
   seedBerthingRequests,
   seedUsers,
   seedConstraintTypes,
@@ -52,6 +53,7 @@ export const db = {
   tugMasters: [],
   tugSchedules: [],
   equipment: [],
+  productivityProfiles: [],
   berthingRequests: [],
   baplieFiles: [],
   baplieIssues: {},
@@ -78,6 +80,7 @@ export function resetMockDb() {
   db.tugMasters = seedTugMasters()
   db.tugSchedules = []
   db.equipment = seedEquipment()
+  db.productivityProfiles = seedProductivityProfiles()
   db.berthingRequests = seedBerthingRequests()
   db.baplieFiles = seedBaplieFiles()
   db.baplieIssues = seedBaplieIssues()
@@ -200,6 +203,7 @@ export const handlers = [
   ...tugboatsHandlers(),
   ...tugMastersHandlers(),
   ...equipmentHandlers(),
+  ...productivityHandlers(),
   ...berthingRequestsHandlers(),
   ...baplieHandlers(),
   ...vesselCargoHandlers(),
@@ -2022,5 +2026,84 @@ function equipmentHandlers() {
       row.version = `e${row.id}-${Number(row.version.split('-').at(-1)) + 1}`
       return HttpResponse.json(row)
     }),
+  ]
+}
+
+// P-48 productivity profiles (FE-073): ordered by valid_from; periods of the same vessel type may
+// not share a day (422 overlap on valid_from).
+function productivityHandlers() {
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const admin = () =>
+    signedIn() ?? (currentUser().role === 'TERMINAL_ADMIN' ? null : problem(403, 'FORBIDDEN'))
+  const end = (p) => p.valid_to || '9999-12-31'
+  function check(next, terminalId, selfId) {
+    const errors = {}
+    if (!(next.productivity_rate > 0)) errors.productivity_rate = ['validation.gt']
+    if (next.rate_unit !== 'MOVES_PER_HOUR') errors.rate_unit = ['validation.in']
+    if (!Number.isInteger(next.fixed_overhead_minutes) || next.fixed_overhead_minutes < 0)
+      errors.fixed_overhead_minutes = ['validation.min']
+    if (!next.valid_from) errors.valid_from = ['validation.required']
+    else if (next.valid_to && next.valid_to < next.valid_from)
+      errors.valid_to = ['validation.after_or_equal']
+    else if (
+      db.productivityProfiles.some(
+        (p) =>
+          p.terminal_id === terminalId &&
+          p.id !== selfId &&
+          (p.vessel_type_id ?? null) === (next.vessel_type_id ?? null) &&
+          p.valid_from <= end(next) &&
+          next.valid_from <= end(p),
+      )
+    )
+      errors.valid_from = ['errors.productivity_profiles.overlap']
+    return errors
+  }
+  return [
+    http.get(`${API}/terminals/:terminal/productivity-profiles`, ({ params }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const rows = db.productivityProfiles
+        .filter((p) => p.terminal_id === Number(params.terminal))
+        .sort((a, b) => a.valid_from.localeCompare(b.valid_from) || a.id - b.id)
+      return HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+    }),
+    http.post(`${API}/terminals/:terminal/productivity-profiles`, async ({ params, request }) => {
+      const refused = admin()
+      if (refused) return refused
+      const body = await request.json()
+      const terminalId = Number(params.terminal)
+      const next = { vessel_type_id: null, valid_to: null, ...body }
+      const errors = check(next, terminalId, null)
+      if (Object.keys(errors).length) return invalid(errors)
+      const row = {
+        id: Math.max(0, ...db.productivityProfiles.map((p) => p.id)) + 1,
+        terminal_id: terminalId,
+        ...next,
+      }
+      row.version = `pp${row.id}-1`
+      db.productivityProfiles.push(row)
+      return HttpResponse.json(row, { status: 201 })
+    }),
+    http.put(
+      `${API}/terminals/:terminal/productivity-profiles/:id`,
+      async ({ params, request }) => {
+        const refused = admin()
+        if (refused) return refused
+        const row = db.productivityProfiles.find(
+          (p) => p.id === Number(params.id) && p.terminal_id === Number(params.terminal),
+        )
+        if (!row) return problem(404, 'NOT_FOUND')
+        const { version, ...changes } = await request.json()
+        if (version !== row.version)
+          return problem(409, 'VERSION_CONFLICT', { current: { id: row.id, version: row.version } })
+        const next = { ...row, ...changes }
+        const errors = check(next, row.terminal_id, row.id)
+        if (Object.keys(errors).length) return invalid(errors)
+        Object.assign(row, changes)
+        row.version = `pp${row.id}-${Number(row.version.split('-').at(-1)) + 1}`
+        return HttpResponse.json(row)
+      },
+    ),
   ]
 }
