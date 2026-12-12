@@ -248,6 +248,17 @@ export const routes = [
     component: () => import('@/features/terminal/EquipmentPage.vue'),
   },
   {
+    path: '/terminal/yard',
+    name: 'terminal-yard',
+    meta: {
+      layout: 'app',
+      pageId: 'P-49',
+      titleKey: 'yard.title',
+      roles: [ROLES.TERMINAL_ADMIN],
+    },
+    component: () => import('@/features/terminal/YardPage.vue'),
+  },
+  {
     path: '/safety/constraints',
     name: 'safety-constraints',
     meta: {

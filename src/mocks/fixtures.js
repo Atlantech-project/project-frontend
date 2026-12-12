@@ -417,13 +417,6 @@ export function seedTideSets() {
   ]
 }
 
-export function seedImdgClasses() {
-  return [
-    { code: '2.1', name: 'Flammable gases' },
-    { code: '3', name: 'Flammable liquids' },
-  ]
-}
-
 export function seedEquipmentCategories() {
   return [
     { id: 1, code: 'STS', name: 'Ship-to-shore crane', equipment_role: 'VESSEL_HANDLING' },
@@ -828,4 +821,96 @@ export function seedProductivityProfiles() {
     profile(2, 1, 32.5, 75, '2026-06-01', null),
     profile(3, null, 30, 90, '2027-01-01', null),
   ]
+}
+
+// P-49 yard structure (FE-072): reference lists and Terminal A's yard. Slots are generated from
+// each block's size; a few hold a container and one stack of G1-B01 is blocked.
+export function seedYardZoneTypes() {
+  return [
+    { id: 1, code: 'DG', name: 'Dangerous goods', zone_detail: 'DANGEROUS_GOODS' },
+    { id: 2, code: 'EMP', name: 'Empty', zone_detail: 'NONE' },
+    { id: 3, code: 'GEN', name: 'General', zone_detail: 'NONE' },
+    { id: 4, code: 'OOG', name: 'Out of gauge', zone_detail: 'OOG' },
+    { id: 5, code: 'REF', name: 'Reefer', zone_detail: 'REEFER' },
+  ]
+}
+
+export function seedImdgClasses() {
+  return [
+    ['1', 'Explosives'],
+    ['2.1', 'Flammable gases'],
+    ['2.2', 'Non-flammable gases'],
+    ['3', 'Flammable liquids'],
+    ['4.1', 'Flammable solids'],
+    ['5.1', 'Oxidizing substances'],
+    ['6.1', 'Toxic substances'],
+    ['8', 'Corrosives'],
+    ['9', 'Miscellaneous'],
+  ].map(([code, name]) => ({ code, name }))
+}
+
+export function seedYard() {
+  const yards = [
+    {
+      id: 1,
+      terminal_id: 1,
+      code: 'CY-A',
+      name: 'Terminal A yard',
+      status: 'ACTIVE',
+      area: 120000,
+      max_floor_load: 25,
+      latitude: 31.1842,
+      longitude: 29.8725,
+      version: 'cy1-1',
+    },
+  ]
+  const zone = (id, code, typeId, detail) => ({
+    id,
+    container_yard_id: 1,
+    code,
+    yard_zone_type_id: typeId,
+    detail,
+    version: `yz${id}-1`,
+  })
+  const zones = [
+    zone(1, 'D1', 1, { imdg_classes: ['3', '4.1', '8'] }),
+    zone(2, 'E1', 2, null),
+    zone(3, 'G1', 3, null),
+    zone(4, 'O1', 4, { max_length: 18, max_width: 5, max_height: 4.5, max_weight: 60 }),
+    zone(5, 'R1', 5, { total_power_plugs: 240, power_type: '3-phase 440 V' }),
+  ]
+  const blocks = [
+    { id: 1, yard_zone_id: 3, code: 'G1-B01', size: [6, 4, 4] },
+    { id: 2, yard_zone_id: 3, code: 'G1-B02', size: [4, 4, 4] },
+    { id: 3, yard_zone_id: 5, code: 'R1-B01', size: [5, 3, 3] },
+    { id: 4, yard_zone_id: 5, code: 'R1-B02', size: null },
+    { id: 5, yard_zone_id: 1, code: 'D1-B01', size: [4, 2, 3] },
+    { id: 6, yard_zone_id: 2, code: 'E1-B01', size: [4, 3, 5] },
+  ].map(({ size, ...b }) => ({ ...b, version: `yb${b.id}-1`, size }))
+  const slots = []
+  let id = 0
+  for (const b of blocks) {
+    if (!b.size) continue
+    const [bays, rows, tiers] = b.size
+    for (let bay = 1; bay <= bays; bay++)
+      for (let row = 1; row <= rows; row++)
+        for (let tier = 1; tier <= tiers; tier++) {
+          id++
+          // Lower tiers of some stacks hold a container; G1-B01 bay 6 row 4 is blocked.
+          const occupied = (bay + row) % 3 === 0 && tier <= 2
+          const blocked = b.id === 1 && bay === 6 && row === 4
+          slots.push({
+            id,
+            yard_block_id: b.id,
+            bay,
+            row_no: row,
+            tier,
+            status: blocked ? 'BLOCKED' : 'ACTIVE',
+            occupied: blocked ? false : occupied,
+            version: `ys${id}-1`,
+          })
+        }
+  }
+  // eslint-disable-next-line no-unused-vars
+  return { yards, zones, blocks: blocks.map(({ size, ...b }) => b), slots }
 }
