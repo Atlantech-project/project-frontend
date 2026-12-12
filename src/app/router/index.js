@@ -237,6 +237,17 @@ export const routes = [
     component: () => import('@/features/tugs/TugMastersPage.vue'),
   },
   {
+    path: '/terminal/equipment',
+    name: 'terminal-equipment',
+    meta: {
+      layout: 'app',
+      pageId: 'P-48',
+      titleKey: 'equipment.title',
+      roles: [ROLES.TERMINAL_ADMIN],
+    },
+    component: () => import('@/features/terminal/EquipmentPage.vue'),
+  },
+  {
     path: '/safety/constraints',
     name: 'safety-constraints',
     meta: {
