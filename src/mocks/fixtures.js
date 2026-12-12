@@ -430,3 +430,103 @@ export function seedEquipmentCategories() {
     { id: 2, code: 'RTG', name: 'Rubber-tyred gantry', equipment_role: 'CARGO_TRANSPORT' },
   ]
 }
+
+// P-34 berthing requests (FE-054): six requests across the lifecycle, newest first, on
+// Terminals A and B, made by Port Staff (one by a user since removed: submitter null).
+export function seedBerthingRequests() {
+  const terminals = {
+    1: { id: 1, code: 'CT-A', name: 'Terminal A' },
+    2: { id: 2, code: 'CT-B', name: 'Terminal B' },
+  }
+  const vessel = (id, name, imo) => ({
+    id,
+    imo_number: imo,
+    name,
+    vessel_type_id: 1,
+    vessel_type: { id: 1, code: 'CONTAINER', name: 'Container' },
+    loa: 210,
+    beam: 32.2,
+    max_draft: 11.5,
+    net_tonnage: 18000,
+    moulded_depth: 18.2,
+    call_sign: `SV${id}`,
+    flag_state: 'EG',
+    version: `v${id}-1`,
+  })
+  const request = (id, status, terminalId, v, eta, created, extra = {}) => ({
+    id,
+    status,
+    source: 'MANUAL',
+    requested_terminal_id: terminalId,
+    requested_eta: eta,
+    arrival_draft: 10.5,
+    departure_draft: null,
+    previous_port: 'GRPIR',
+    next_port: null,
+    block_coefficient: 0.68,
+    gross_tonnage: 35000,
+    deadweight_tonnes: 42000,
+    loading_container_count: 120,
+    egmsw_trip_number: null,
+    carrier_voyage_number: `V${id}E`,
+    submitted_by: 2,
+    created_at: created,
+    version: `br${id}-1`,
+    vessel: v,
+    cargo: [],
+    requested_terminal: terminals[terminalId],
+    submitter: { id: 2, name: 'Port Staff' },
+    ...extra,
+  })
+  return [
+    request(
+      1555,
+      'SUBMITTED',
+      1,
+      vessel(77, 'Delta Hope', '9312341'),
+      '2026-12-14T06:00:00.000000Z',
+      '2026-12-12T10:25:00.000000Z',
+    ),
+    request(
+      1554,
+      'NEEDS_REVISION',
+      2,
+      vessel(78, 'Sea Dawn', '9398478'),
+      '2026-12-14T14:00:00.000000Z',
+      '2026-12-12T09:10:00.000000Z',
+    ),
+    request(
+      1553,
+      'PRELIMINARY_APPROVED',
+      1,
+      vessel(79, 'Nile Star', '9839430'),
+      '2026-12-13T22:00:00.000000Z',
+      '2026-12-11T15:40:00.000000Z',
+    ),
+    request(
+      1552,
+      'CUSTOMS_APPROVED',
+      1,
+      vessel(80, 'Coastal Horizon', '9074729'),
+      '2026-12-13T08:00:00.000000Z',
+      '2026-12-11T08:05:00.000000Z',
+    ),
+    request(
+      1551,
+      'REJECTED',
+      2,
+      vessel(81, 'Blue Meridian', '9176187'),
+      '2026-12-12T18:00:00.000000Z',
+      '2026-12-10T12:30:00.000000Z',
+      { submitter: null, submitted_by: null },
+    ),
+    request(
+      1550,
+      'COMPLETED',
+      1,
+      vessel(77, 'Delta Hope', '9312341'),
+      '2026-12-02T06:00:00.000000Z',
+      '2026-11-30T09:15:00.000000Z',
+    ),
+  ]
+}

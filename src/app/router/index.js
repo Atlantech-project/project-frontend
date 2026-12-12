@@ -171,6 +171,17 @@ export const routes = [
     component: () => import('@/features/pilots/PilotRosterPage.vue'),
   },
   {
+    path: '/berthing/requests',
+    name: 'berthing-requests',
+    meta: {
+      layout: 'app',
+      pageId: 'P-34',
+      titleKey: 'requests.title',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/RequestsPage.vue'),
+  },
+  {
     path: '/tugs/fleet',
     name: 'tug-fleet',
     meta: {
