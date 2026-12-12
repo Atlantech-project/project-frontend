@@ -453,6 +453,38 @@ export function seedBerthingRequests() {
     flag_state: 'EG',
     version: `v${id}-1`,
   })
+  // The timeline that leads to each status (P-36), oldest first, a few minutes apart.
+  const staff = { id: 2, name: 'Port Staff' }
+  const PATHS = {
+    SUBMITTED: [],
+    NEEDS_REVISION: [['NEEDS_REVISION', 'Arrival draft does not match the BAPLIE file.']],
+    PRELIMINARY_APPROVED: [['PRELIMINARY_APPROVED']],
+    CUSTOMS_APPROVED: [['PRELIMINARY_APPROVED'], ['CUSTOMS_APPROVED']],
+    REJECTED: [['REJECTED', 'The vessel exceeds the draft limit of the requested terminal.']],
+    COMPLETED: [['PRELIMINARY_APPROVED'], ['CUSTOMS_APPROVED'], ['COMPLETED', null, null]],
+  }
+  const historyOf = (status, created) => {
+    const at = (minutes) => new Date(Date.parse(created) + minutes * 60000).toISOString()
+    const rows = [
+      {
+        from_status: null,
+        to_status: 'SUBMITTED',
+        changed_at: created,
+        note: null,
+        changed_by: staff,
+      },
+    ]
+    for (const [to, note = null, by = staff] of PATHS[status]) {
+      rows.push({
+        from_status: rows.at(-1).to_status,
+        to_status: to,
+        changed_at: at(rows.length * 15),
+        note,
+        changed_by: by,
+      })
+    }
+    return rows
+  }
   const request = (id, status, terminalId, v, eta, created, extra = {}) => ({
     id,
     status,
@@ -476,6 +508,7 @@ export function seedBerthingRequests() {
     cargo: [],
     requested_terminal: terminals[terminalId],
     submitter: { id: 2, name: 'Port Staff' },
+    status_history: historyOf(status, created),
     ...extra,
   })
   return [

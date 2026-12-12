@@ -344,6 +344,14 @@
     "tide_sets": {
       "datum_mismatch": "The tide set datum must match the depth datum of the active navigation channel and every berth.",
       "empty": "This tide set has no constituents and can't be activated."
+    },
+    "berthing_requests": {
+      "illegal_transition": "This action is not allowed while the berthing request is in its current status.",
+      "net_tonnage_required": "Enter the net tonnage of the vessel before approving the request.",
+      "moulded_depth_required": "Enter the moulded depth of the vessel before approving the request.",
+      "manifest_incomplete": "Customs approval is blocked: at least one container line in the BAPLIE manifest has no full or empty status, or no port of discharge.",
+      "reason_required": "Enter a reason.",
+      "reason_too_long": "The reason cannot be longer than 500 characters."
     }
   },
   "validation": {
@@ -1618,6 +1626,146 @@
     },
     "lifecycleTitle": "Request lifecycle",
     "lifecycle": "Submitted, then preliminary approved (or returned for revision, rejected or cancelled), customs approved, entry window confirmed, recommendation generated, plan confirmed and completed. Statuses change on the request details page and update here by themselves."
+  },
+  "requestDetails": {
+    "title": "Berthing request details",
+    "back": "Back to berthing requests",
+    "subject": "berthing request",
+    "edit": "Edit request",
+    "error": "The request could not be loaded.",
+    "missing": {
+      "title": "Request not found",
+      "body": "This berthing request does not exist or is outside your terminal."
+    },
+    "fields": {
+      "terminal": "Requested terminal",
+      "source": "Source",
+      "createdBy": "Created by",
+      "created": "Creation time",
+      "vesselName": "Vessel name",
+      "imo": "IMO number",
+      "callSign": "Call sign",
+      "vesselType": "Vessel type",
+      "loa": "LOA (length overall)",
+      "beam": "Beam",
+      "maxDraft": "Max draft",
+      "flag": "Flag state",
+      "voyage": "Carrier voyage number",
+      "eta": "Requested ETA",
+      "arrivalDraft": "Arrival draft",
+      "departureDraft": "Departure draft",
+      "previousPort": "Previous port",
+      "nextPort": "Next port",
+      "grossTonnage": "Gross tonnage",
+      "deadweight": "Deadweight",
+      "blockCoefficient": "Block coefficient",
+      "containers": "Containers to load",
+      "egmsw": "EGMSW trip number"
+    },
+    "sources": {
+      "MANUAL": "Manual",
+      "EXTERNAL": "External system"
+    },
+    "units": {
+      "metres": "{value} m",
+      "tonnes": "{value} t"
+    },
+    "vessel": {
+      "title": "Vessel"
+    },
+    "call": {
+      "title": "Port call"
+    },
+    "cargo": {
+      "title": "Cargo",
+      "line": "{operation} · {quantity} {unit} · cargo type {type}",
+      "operations": {
+        "DISCHARGE": "Discharge",
+        "LOAD": "Load"
+      },
+      "units": {
+        "TONNES": "t",
+        "CUBIC_METRES": "m³",
+        "UNITS": "units"
+      }
+    },
+    "returned": {
+      "title": "Returned for revision",
+      "noReason": "No reason was given."
+    },
+    "closed": {
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled"
+    },
+    "timeline": {
+      "title": "Request status timeline",
+      "order": "Oldest → current · UTC",
+      "from": "Previous status",
+      "to": "New status",
+      "by": "Changed by",
+      "at": "Time",
+      "system": "System"
+    },
+    "decision": {
+      "title": "Preliminary approval"
+    },
+    "panel": {
+      "SUBMITTED": "Approve to move on to customs approval, return it to the requester for revision, or reject it. Returning and rejecting need a reason.",
+      "NEEDS_REVISION": "Returned with a reason. Waiting for the requester to edit and resubmit; no decision can be recorded now.",
+      "PRELIMINARY_APPROVED": "Preliminary approval is recorded. Record customs approval once customs has cleared the call: the entry windows are then calculated.",
+      "other": "No decision is open in this status.",
+      "creatorOnly": "Only the person who created the request can resubmit it.",
+      "readOnly": "Read-only: decisions are recorded by Port Authority Staff."
+    },
+    "customs": {
+      "title": "Customs approval",
+      "recorded": "Recorded by {name} · {time}.",
+      "calculating": "Calculating entry windows…",
+      "calculatingBody": "The entry-window calculation started. The result appears here when it is ready.",
+      "ready": "Entry windows are ready",
+      "readyBody": "The calculation finished. Review the proposal in Entry-Time Window Review.",
+      "outcomes": {
+        "WINDOWS_FOUND": "Entry windows were found. Review the proposal in Entry-Time Window Review.",
+        "NO_FEASIBLE_WINDOW": "No feasible entry window was found for the requested ETA.",
+        "ENV_DATA_UNAVAILABLE": "The windows could not be calculated: environmental data is missing for this period."
+      },
+      "failed": "Entry-window calculation failed",
+      "failedBody": "The AI could not calculate the entry windows. Try again later or contact the system administrator.",
+      "fixManifest": "Correct the container lines on the BAPLIE file of this request, then try again."
+    },
+    "actions": {
+      "preliminary-approval": "Approve preliminary",
+      "return": "Return for revision",
+      "reject": "Reject",
+      "resubmit": "Resubmit",
+      "cancel": "Cancel request",
+      "customs-approval": "Record customs approval"
+    },
+    "done": {
+      "preliminary-approval": "Request {id} was preliminarily approved.",
+      "return": "Request {id} was returned for revision.",
+      "reject": "Request {id} was rejected.",
+      "resubmit": "Request {id} was resubmitted.",
+      "cancel": "Request {id} was cancelled.",
+      "customs-approval": "Customs approval was recorded for request {id}."
+    },
+    "reason": {
+      "label": "Reason",
+      "hint": "{count} / {max} characters · shown to the requester",
+      "back": "Back",
+      "required": "Enter a reason.",
+      "tooLong": "The reason cannot be longer than 500 characters.",
+      "titles": {
+        "return": "Return request {id} for revision?",
+        "reject": "Reject request {id}?",
+        "cancel": "Cancel request {id}?"
+      },
+      "bodies": {
+        "return": "The requester can edit the request and resubmit it.",
+        "reject": "Rejection is final: the request cannot be reopened.",
+        "cancel": "Cancellation is final: the request cannot be reopened."
+      }
+    }
   },
   "tugs": {
     "title": "Tugboat Fleet",

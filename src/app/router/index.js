@@ -182,6 +182,17 @@ export const routes = [
     component: () => import('@/features/berthing/RequestsPage.vue'),
   },
   {
+    path: '/berthing/requests/:id(\\d+)',
+    name: 'berthing-request',
+    meta: {
+      layout: 'app',
+      pageId: 'P-36',
+      titleKey: 'requestDetails.title',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/RequestDetailsPage.vue'),
+  },
+  {
     path: '/tugs/fleet',
     name: 'tug-fleet',
     meta: {
