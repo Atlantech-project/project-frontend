@@ -17,6 +17,7 @@ import {
   seedPilots,
   seedRankLimits,
   seedTugboats,
+  seedBerthingRequests,
   seedUsers,
   seedConstraintTypes,
   seedSafetyConstraints,
@@ -42,6 +43,7 @@ export const db = {
   pilotSchedules: [],
   rankLimits: [],
   tugboats: [],
+  berthingRequests: [],
   constraintTypes: [],
   safetyConstraints: [],
   tideSets: [],
@@ -61,6 +63,7 @@ export function resetMockDb() {
   db.pilotSchedules = []
   db.rankLimits = seedRankLimits()
   db.tugboats = seedTugboats()
+  db.berthingRequests = seedBerthingRequests()
   db.constraintTypes = seedConstraintTypes()
   db.safetyConstraints = seedSafetyConstraints()
   db.tideSets = seedTideSets()
@@ -174,6 +177,7 @@ export const handlers = [
   ...settingsHandlers(),
   ...pilotsHandlers(),
   ...tugboatsHandlers(),
+  ...berthingRequestsHandlers(),
   ...safetyHandlers(),
 ]
 
@@ -1111,6 +1115,40 @@ function pilotsHandlers() {
 
 // P-59 safety constraints and tide sets (FE-076). `state` is computed against now, as the API
 // does; writes follow the state rules and the overlap check of port-api.yaml.
+// /berthing-requests (FE-054). Newest first, with the filters of P-34: status, terminal_id, q (start
+// of the IMO number or part of the vessel name) and the ETA range (eta_to before eta_from is 422).
+function berthingRequestsHandlers() {
+  return [
+    http.get(`${API}/berthing-requests`, ({ request }) => {
+      if (!currentUser()) return problem(401, 'UNAUTHENTICATED')
+      const query = new URL(request.url).searchParams
+      const from = query.get('eta_from')
+      const to = query.get('eta_to')
+      if (from && to && new Date(to) < new Date(from))
+        return problem(422, 'VALIDATION_FAILED', {
+          errors: { eta_to: ['validation.after_or_equal'] },
+        })
+      const q = query.get('q')?.toLowerCase()
+      let rows = [...db.berthingRequests].sort((a, b) => b.created_at.localeCompare(a.created_at))
+      if (query.get('status')) rows = rows.filter((r) => r.status === query.get('status'))
+      if (query.get('terminal_id'))
+        rows = rows.filter((r) => r.requested_terminal_id === Number(query.get('terminal_id')))
+      if (q)
+        rows = rows.filter(
+          (r) => r.vessel.imo_number.startsWith(q) || r.vessel.name.toLowerCase().includes(q),
+        )
+      if (from) rows = rows.filter((r) => new Date(r.requested_eta) >= new Date(from))
+      if (to) rows = rows.filter((r) => new Date(r.requested_eta) <= new Date(to))
+      const page = Number(query.get('page') ?? 1)
+      const perPage = Number(query.get('per_page') ?? 25)
+      return HttpResponse.json({
+        data: rows.slice((page - 1) * perPage, page * perPage),
+        meta: { page, per_page: perPage, total: rows.length },
+      })
+    }),
+  ]
+}
+
 // /tugboats (FE-068). The Tug Manager changes the fleet; any signed-in user reads it. BUSY is the
 // tablet's: the Tug Manager may set AVAILABLE, MAINTENANCE or INACTIVE.
 function tugboatsHandlers() {

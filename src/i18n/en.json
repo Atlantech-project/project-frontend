@@ -1565,6 +1565,60 @@
   "toast": {
     "close": "Dismiss message"
   },
+  "requests": {
+    "title": "Berthing requests",
+    "intro": "Berthing requests for vessels calling at the port, newest first.",
+    "new": "New request",
+    "live": {
+      "on": "Live status updates",
+      "off": "Live updates paused",
+      "updated": "Last update: {time} UTC"
+    },
+    "filters": {
+      "search": "Vessel",
+      "searchPlaceholder": "Name or IMO number",
+      "status": "Request status",
+      "allStatuses": "All statuses",
+      "terminal": "Requested terminal",
+      "allTerminals": "All terminals",
+      "etaFrom": "ETA from",
+      "etaTo": "ETA to",
+      "badRange": "The end date is before the start date.",
+      "clear": "Clear filters"
+    },
+    "table": {
+      "title": "Berthing request register",
+      "utc": "Times in UTC",
+      "request": "Request",
+      "vessel": "Vessel",
+      "terminal": "Requested terminal",
+      "eta": "ETA",
+      "status": "Status",
+      "created": "Created by",
+      "createdAt": "{day} · {time} UTC",
+      "actions": "Actions",
+      "number": "Request {id}",
+      "imo": "IMO {imo}",
+      "terminalNumber": "Terminal #{id}",
+      "utcTime": "{time} UTC",
+      "updatedLive": "Updated just now",
+      "open": "Open",
+      "openRow": "Open request {id}",
+      "shown": "Showing {from}–{to} of {total}",
+      "page": "Page {page} of {pages}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "error": "The berthing requests could not be loaded.",
+    "empty": {
+      "title": "No berthing requests yet",
+      "body": "Requests appear here when Port Authority Staff create them.",
+      "filteredTitle": "No requests match these filters",
+      "filteredBody": "Change or clear the filters to see more requests."
+    },
+    "lifecycleTitle": "Request lifecycle",
+    "lifecycle": "Submitted, then preliminary approved (or returned for revision, rejected or cancelled), customs approved, entry window confirmed, recommendation generated, plan confirmed and completed. Statuses change on the request details page and update here by themselves."
+  },
   "tugs": {
     "title": "Tugboat Fleet",
     "intro": "The port's tugs with their power, capacity, current status and tug master.",
