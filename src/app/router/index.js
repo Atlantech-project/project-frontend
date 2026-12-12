@@ -193,6 +193,17 @@ export const routes = [
     component: () => import('@/features/berthing/RequestDetailsPage.vue'),
   },
   {
+    path: '/berthing/baplie',
+    name: 'baplie-files',
+    meta: {
+      layout: 'app',
+      pageId: 'P-31',
+      titleKey: 'baplie.title',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/BaplieFilesPage.vue'),
+  },
+  {
     path: '/tugs/fleet',
     name: 'tug-fleet',
     meta: {

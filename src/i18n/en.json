@@ -352,6 +352,15 @@
       "manifest_incomplete": "Customs approval is blocked: at least one container line in the BAPLIE manifest has no full or empty status, or no port of discharge.",
       "reason_required": "Enter a reason.",
       "reason_too_long": "The reason cannot be longer than 500 characters."
+    },
+    "baplie_files": {
+      "duplicate_file": "This file was already uploaded for this berthing request.",
+      "parse_pending": "Another BAPLIE file of this berthing request is still waiting for its parse result.",
+      "request_closed": "A BAPLIE file cannot be uploaded for a closed berthing request.",
+      "already_withdrawn": "This file was already withdrawn.",
+      "used_by_plan": "A confirmed plan used this file. Cancel the plan first.",
+      "no_matching_request": "No open berthing request matches the vessel and voyage in this file. Choose the request.",
+      "several_matching_requests": "More than one open berthing request matches the vessel and voyage in this file. Choose the request."
     }
   },
   "validation": {
@@ -1765,6 +1774,109 @@
         "reject": "Rejection is final: the request cannot be reopened.",
         "cancel": "Cancellation is final: the request cannot be reopened."
       }
+    },
+    "baplieFiles": "BAPLIE files"
+  },
+  "baplie": {
+    "title": "BAPLIE files",
+    "subject": "BAPLIE file",
+    "intro": "BAPLIE files carry the container stowage of arriving vessels. Each file belongs to one berthing request and is parsed after upload; a corrected file is uploaded again and the old one becomes Replaced.",
+    "drop": {
+      "title": "Drag and drop a BAPLIE file here",
+      "hint": "Or choose a file · {types} · at most 10 MB",
+      "choose": "Upload BAPLIE"
+    },
+    "filters": {
+      "status": "File status",
+      "allStatuses": "All file statuses",
+      "parse": "Processing status",
+      "allParse": "All processing statuses",
+      "request": "Request number",
+      "requestPlaceholder": "e.g. 1555",
+      "clear": "Clear filters"
+    },
+    "parse": {
+      "PENDING": "Parsing in progress",
+      "PARSED": "Parsed",
+      "FAILED": "Failed",
+      "QUARANTINED": "Quarantined"
+    },
+    "detail": {
+      "queued": "Waiting for the parser.",
+      "running": "The parser is reading the file.",
+      "containers": "{count} container | {count} containers",
+      "errors": "{count} error | {count} errors",
+      "warnings": "{count} warning | {count} warnings",
+      "quarantined": "Held for review",
+      "clean": "Recorded with no issues."
+    },
+    "errorCategories": {
+      "INVALID_ENVELOPE": "Unreadable content: the file is not a valid BAPLIE message.",
+      "PRECONDITION_FAILED": "The file does not match its berthing request.",
+      "DATA_UNAVAILABLE": "Data needed to parse the file is unavailable.",
+      "CONFIGURATION_ERROR": "The parser is not configured correctly. Contact the system administrator.",
+      "TIMEOUT": "The parser took too long. Upload the file again.",
+      "INTERNAL_ERROR": "The parser failed. Upload the file again or contact the system administrator."
+    },
+    "table": {
+      "title": "Uploaded files",
+      "utc": "Times in UTC",
+      "file": "File",
+      "vessel": "Vessel",
+      "uploaded": "Uploaded by",
+      "processing": "Processing status",
+      "actions": "Actions",
+      "number": "File {id}",
+      "corrected": "Corrected by hand",
+      "issues": "Issues ({count})",
+      "shown": "Showing {from}–{to} of {total} files"
+    },
+    "error": "The BAPLIE files could not be loaded.",
+    "empty": {
+      "title": "No BAPLIE files yet",
+      "body": "Upload the BAPLIE file of an arriving vessel to see its containers.",
+      "filteredTitle": "No files match",
+      "filteredBody": "Try another status or request number."
+    },
+    "rulesTitle": "How parsing works",
+    "rules": "Parsing is deterministic: a file with invalid, corrupted or incomplete required data fails with its reason, and nothing of it is recorded. A wrong file is withdrawn; a corrected one is uploaded again and the old file becomes Replaced.",
+    "upload": {
+      "title": "Upload a BAPLIE file",
+      "request": "Berthing request",
+      "auto": "Match from the file header",
+      "autoHint": "The request is found from the vessel and voyage in the file. Choose one only to link it yourself.",
+      "chooseHint": "No single open request matches this file. Choose the request it belongs to.",
+      "chooseRequest": "Choose the request",
+      "requestOption": "Request {id} · {vessel} · voyage {voyage}",
+      "send": "Upload",
+      "linkAndSend": "Link and upload",
+      "cancel": "Cancel",
+      "rejected": "Upload rejected",
+      "done": "File uploaded for request {id}. Parsing has started.",
+      "megabytes": "{value} MB",
+      "kilobytes": "{value} KB",
+      "fileProblems": {
+        "type": "Choose an .edi, .txt or .baplie file.",
+        "size": "The file is larger than 10 MB.",
+        "empty": "The file is empty."
+      }
+    },
+    "issues": {
+      "title": "Parse issues · file {id}",
+      "ERROR": "Error",
+      "WARNING": "Warning",
+      "note": "Messages are the parser's own text.",
+      "close": "Close"
+    },
+    "withdraw": {
+      "action": "Withdraw",
+      "row": "Withdraw file {id}",
+      "title": "Withdraw file {id}?",
+      "body": "The file stays on record as Withdrawn and is no longer used.",
+      "bodyActive": "The file stays on record as Withdrawn. The previous file of this request, if any, becomes active again.",
+      "back": "Back",
+      "confirm": "Withdraw file",
+      "done": "File {id} was withdrawn."
     }
   },
   "tugs": {

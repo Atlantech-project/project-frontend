@@ -563,3 +563,111 @@ export function seedBerthingRequests() {
     ),
   ]
 }
+
+// BAPLIE files (P-31), newest upload first in the list: one parsed and active, one being parsed,
+// two failed, one withdrawn. Their issues are keyed by file id.
+export function seedBaplieFiles() {
+  const vessels = {
+    1555: { id: 77, imo_number: '9312341', name: 'Delta Hope' },
+    1554: { id: 78, imo_number: '9398478', name: 'Sea Dawn' },
+    1553: { id: 79, imo_number: '9839430', name: 'Nile Star' },
+  }
+  const file = (id, requestId, status, parse, uploadedAt, run, counts = [0, 0]) => ({
+    id,
+    berthing_request_id: requestId,
+    vessel_id: vessels[requestId].id,
+    file_hash_sha256: String(id).padStart(64, 'a'),
+    status,
+    parse_status: parse,
+    is_manually_corrected: false,
+    uploaded_by: 2,
+    uploaded_at: uploadedAt,
+    version: `bf${id}-1`,
+    uploader: { id: 2, name: 'Port Staff' },
+    vessel: vessels[requestId],
+    latest_parse_run: run && {
+      status: run.status,
+      outcome: run.outcome ?? null,
+      error_category: run.error ?? null,
+      container_count: run.containers ?? null,
+      queued_at: uploadedAt,
+      finished_at: run.status === 'DONE' || run.status === 'FAILED' ? uploadedAt : null,
+    },
+    issue_counts: { error: counts[0], warning: counts[1] },
+  })
+  return [
+    file(205, 1554, 'STAGED', 'PENDING', '2026-12-12T10:28:00.000000Z', { status: 'RUNNING' }),
+    file(204, 1553, 'STAGED', 'FAILED', '2026-12-12T10:12:00.000000Z', {
+      status: 'FAILED',
+      error: 'INVALID_ENVELOPE',
+    }),
+    file(
+      203,
+      1553,
+      'STAGED',
+      'QUARANTINED',
+      '2026-12-12T10:05:00.000000Z',
+      { status: 'DONE', outcome: 'QUARANTINED', containers: 412 },
+      [2, 1],
+    ),
+    file(
+      202,
+      1555,
+      'ACTIVE',
+      'PARSED',
+      '2026-12-12T09:45:00.000000Z',
+      { status: 'DONE', outcome: 'PARSED', containers: 1248 },
+      [0, 3],
+    ),
+    file(201, 1555, 'WITHDRAWN', 'PARSED', '2026-12-11T16:20:00.000000Z', {
+      status: 'DONE',
+      outcome: 'PARSED',
+      containers: 1240,
+    }),
+  ]
+}
+
+export function seedBaplieIssues() {
+  return {
+    203: [
+      {
+        id: 1,
+        severity: 'ERROR',
+        segment_ref: 'EQD+CN (line 42)',
+        message: 'Container number MSKU123456 fails the check digit.',
+      },
+      {
+        id: 2,
+        severity: 'ERROR',
+        segment_ref: 'LOC+11 (line 88)',
+        message: 'Port of discharge is missing.',
+      },
+      {
+        id: 3,
+        severity: 'WARNING',
+        segment_ref: 'MEA+VGM (line 120)',
+        message: 'Verified gross mass is missing; the declared weight is used.',
+      },
+    ],
+    202: [
+      {
+        id: 4,
+        severity: 'WARNING',
+        segment_ref: 'TMP (line 301)',
+        message: 'Reefer temperature has no unit; Celsius is assumed.',
+      },
+      {
+        id: 5,
+        severity: 'WARNING',
+        segment_ref: 'DIM (line 512)',
+        message: 'Out-of-gauge dimension given without a side.',
+      },
+      {
+        id: 6,
+        severity: 'WARNING',
+        segment_ref: null,
+        message: 'Two containers share stowage position 0120482.',
+      },
+    ],
+  }
+}

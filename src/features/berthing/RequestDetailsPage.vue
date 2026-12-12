@@ -280,6 +280,14 @@ const actionButton = {
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <AtlStatusBadge :value="request.status" />
+            <RouterLink
+              v-if="router.hasRoute('baplie-files')"
+              :to="{ name: 'baplie-files', query: { request: request.id } }"
+              class="inline-flex h-10 items-center gap-1.5 px-2 type-label-m text-fg-link hover:underline"
+            >
+              <AppIcon name="file" />
+              {{ t('requestDetails.baplieFiles') }}
+            </RouterLink>
             <AtlButton
               v-if="canEdit"
               variant="secondary"
