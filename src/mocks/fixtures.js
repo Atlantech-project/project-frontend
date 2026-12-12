@@ -299,6 +299,36 @@ export function seedPilots() {
   ]
 }
 
+// P-45 tug fleet (FE-068): four tugs, one without a tug master, one in maintenance, one busy.
+export function seedTugboats() {
+  const tug = (id, name, tug_power, extra = {}) => ({
+    id,
+    name,
+    tug_power,
+    tug_power_unit: 'BOLLARD_PULL_TONNES',
+    capacity: null,
+    status: 'AVAILABLE',
+    tug_master: null,
+    version: `t${id}-1`,
+    ...extra,
+  })
+  return [
+    tug(1, 'Damietta 1', '55.00', {
+      tug_master: { user_id: 41, name: 'Karim Adel', is_active: true },
+    }),
+    tug(2, 'Damietta 2', '60.50', {
+      status: 'BUSY',
+      capacity: '12.50',
+      tug_master: { user_id: 42, name: 'Hany Sami', is_active: true },
+    }),
+    tug(3, 'Nile Star', '45.00', { status: 'MAINTENANCE' }),
+    tug(4, 'Delta Pusher', '40.00', {
+      status: 'INACTIVE',
+      tug_master: { user_id: 43, name: 'Omar Fathy', is_active: false },
+    }),
+  ]
+}
+
 export function seedRankLimits() {
   return [
     { pilot_rank: 'FIRST', max_vessel_loa: null, version: 'r1-1' },

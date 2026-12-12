@@ -1,7 +1,7 @@
 // GENERATED from contracts/port-api.yaml by scripts/api-types.mjs. Do not edit by hand:
 // change the contract file and run `pnpm api:types`. Types are JSDoc only (no TypeScript).
 
-export const API_VERSION = '1.21.0'
+export const API_VERSION = '1.24.0'
 
 // ---- Schemas ----
 
@@ -554,7 +554,7 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * @property {number} max_draft Summer draught in metres, above 0.
  * @property {number | null} net_tonnage
  * @property {number | null} moulded_depth Metres, above 0.
- * @property {string | null} call_sign
+ * @property {string} call_sign Radio call sign; required since DEC-64.
  * @property {string | null} flag_state ISO 3166-1 alpha-2.
  * @property {string} version
  */
@@ -575,6 +575,7 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * @property {number} deadweight_tonnes
  * @property {number | null} loading_container_count
  * @property {string | null} egmsw_trip_number
+ * @property {string | null} carrier_voyage_number The carrier's voyage number, upper case (DEC-64). Null only on requests stored before it was required.
  * @property {number | null} submitted_by
  * @property {DateTime} created_at
  * @property {string} version Opaque version token; send it back with every update.
@@ -586,9 +587,36 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  */
 
 /**
+ * A BAPLIE file. The storage path and the staged payload are never returned.
+ * @typedef {object} BaplieFile
+ * @property {number} id
+ * @property {number} berthing_request_id
+ * @property {number} vessel_id The vessel of the berthing request.
+ * @property {string} file_hash_sha256
+ * @property {'STAGED' | 'ACTIVE' | 'REPLACED' | 'WITHDRAWN'} status
+ * @property {'PENDING' | 'PARSED' | 'FAILED' | 'QUARANTINED'} parse_status
+ * @property {boolean} is_manually_corrected
+ * @property {number} uploaded_by
+ * @property {DateTime} uploaded_at
+ * @property {string} version Opaque version token; send it back with every update.
+ */
+
+/**
+ * @typedef {object} WithdrawBaplieFileRequest
+ * @property {string} version The `version` last read.
+ */
+
+/**
+ * @typedef {object} UploadBaplieFileRequest
+ * @property {string} file At most 10 MB; extension `.edi`, `.txt` or `.baplie`.
+ * @property {number} berthing_request_id
+ */
+
+/**
  * @typedef {object} CreateBerthingRequestRequest
- * @property {{ imo_number: string, name: string, vessel_type_id: number, loa: number, beam: number, max_draft: number, net_tonnage?: number | null, moulded_depth?: number | null, call_sign?: string | null, flag_state?: string | null }} vessel
+ * @property {{ imo_number: string, name: string, vessel_type_id: number, loa: number, beam: number, max_draft: number, net_tonnage?: number | null, moulded_depth?: number | null, call_sign: string, flag_state?: string | null }} vessel
  * @property {number} requested_terminal_id
+ * @property {string} carrier_voyage_number The carrier's voyage number (BAPLIE `TDT` 8028 / `RFF+VON`), stored in upper case; one open request per vessel and number (DEC-64).
  * @property {string} requested_eta With `Z` or an offset; not older than the port setting `berthing_eta_past_tolerance_hours` allows, and before the year 9000.
  * @property {number} arrival_draft Metres, more than 0 and not more than the vessel's `max_draft`.
  * @property {number | null} [departure_draft]
@@ -606,6 +634,7 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * Only what changes, with the `version` last read.
  * @typedef {object} UpdateBerthingRequestRequest
  * @property {number} [requested_terminal_id]
+ * @property {string} [carrier_voyage_number] The carrier's voyage number (BAPLIE `TDT` 8028 / `RFF+VON`), stored in upper case; one open request per vessel and number (DEC-64).
  * @property {string} [requested_eta] With `Z` or an offset; not older than the port setting `berthing_eta_past_tolerance_hours` allows, and before the year 9000.
  * @property {number} [arrival_draft] Metres, more than 0 and not more than the vessel's `max_draft`.
  * @property {number | null} [departure_draft]
@@ -859,7 +888,7 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * @property {number} [max_draft] Summer draught in metres, above 0.
  * @property {number | null} [net_tonnage]
  * @property {number | null} [moulded_depth] Metres, above 0.
- * @property {string | null} [call_sign]
+ * @property {string} [call_sign] May be corrected, never emptied (DEC-64).
  * @property {string | null} [flag_state] ISO 3166-1 alpha-2.
  * @property {string} version The `version` last read.
  */
@@ -1922,6 +1951,7 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  * @property {number} [terminal_id]
  * @property {number} [vessel_id]
  * @property {string} [q]
+ * @property {string} [carrier_voyage_number] Exact match in any case (DEC-64).
  * @property {DateTime} [eta_from]
  * @property {DateTime} [eta_to]
  */
@@ -2006,6 +2036,11 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
 /**
  * Answer of POST /berthing-requests/{berthingRequest}/cancel (200).
  * @typedef {BerthingRequest} BerthingRequestsCancelResponse
+ */
+
+/**
+ * Answer of POST /baplie-files (201).
+ * @typedef {BaplieFile} BaplieFilesUploadResponse
  */
 
 /**
@@ -2244,6 +2279,16 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  * @typedef {TideConstituentSet} TideConstituentSetsActivateResponse
  */
 
+/**
+ * Body of POST /baplie-files/{baplieFile}/withdraw.
+ * @typedef {WithdrawBaplieFileRequest} BaplieFilesWithdrawBody
+ */
+
+/**
+ * Answer of POST /baplie-files/{baplieFile}/withdraw (200).
+ * @typedef {BaplieFile} BaplieFilesWithdrawResponse
+ */
+
 export const OPERATIONS = Object.freeze({
   authLogin: { method: 'POST', path: '/auth/login' },
   authMobileLogin: { method: 'POST', path: '/auth/mobile/login' },
@@ -2347,6 +2392,7 @@ export const OPERATIONS = Object.freeze({
   },
   berthingRequestsReject: { method: 'POST', path: '/berthing-requests/{berthingRequest}/reject' },
   berthingRequestsCancel: { method: 'POST', path: '/berthing-requests/{berthingRequest}/cancel' },
+  baplieFilesUpload: { method: 'POST', path: '/baplie-files' },
   systemInfo: { method: 'GET', path: '/system/info' },
   portProfileShow: { method: 'GET', path: '/port-profile' },
   portProfileUpdate: { method: 'PUT', path: '/port-profile/{portProfile}' },
@@ -2386,4 +2432,5 @@ export const OPERATIONS = Object.freeze({
     method: 'POST',
     path: '/tide-constituent-sets/{tideConstituentSet}/activate',
   },
+  baplieFilesWithdraw: { method: 'POST', path: '/baplie-files/{baplieFile}/withdraw' },
 })

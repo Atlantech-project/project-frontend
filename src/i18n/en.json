@@ -1562,5 +1562,84 @@
   },
   "toast": {
     "close": "Dismiss message"
+  },
+  "tugs": {
+    "title": "Tugboat Fleet",
+    "intro": "The port's tugs with their power, capacity, current status and tug master.",
+    "add": "Add Tugboat",
+    "subject": "tug",
+    "error": "Couldn't load the tug fleet",
+    "created": "{name} added to the fleet.",
+    "saved": "{name} saved.",
+    "activated": "{name} is available again.",
+    "deactivated": "{name} is inactive.",
+    "readOnlyTitle": "View only",
+    "readOnlyBody": "The Tug Manager adds, edits and deactivates tugs.",
+    "units": {
+      "BOLLARD_PULL_TONNES": "{value} t bollard pull",
+      "HP": "{value} hp",
+      "KW": "{value} kW"
+    },
+    "filters": {
+      "status": "Status",
+      "allStatuses": "All statuses"
+    },
+    "table": {
+      "title": "Tugboat fleet",
+      "count": "{count} tug | {count} tugs",
+      "name": "Tugboat",
+      "power": "Power",
+      "capacity": "Capacity",
+      "status": "Current status",
+      "master": "Tug master",
+      "actions": "Actions",
+      "masterInactive": "Account inactive",
+      "edit": "Edit",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "editRow": "Edit {name}",
+      "activateRow": "Activate {name}",
+      "deactivateRow": "Deactivate {name}",
+      "note": "A tug without a tug master isn't offered to planning. Link tug masters on the Tug Masters page."
+    },
+    "empty": {
+      "title": "No tugs yet",
+      "body": "Add the port's tugs to build the fleet.",
+      "bodyReadOnly": "The Tug Manager hasn't added any tugs yet.",
+      "filteredTitle": "No tugs match",
+      "filteredBody": "Try another status or clear the filter.",
+      "clear": "Clear filter"
+    },
+    "form": {
+      "newTitle": "Add Tugboat",
+      "editTitle": "Edit {name}",
+      "name": "Tugboat name",
+      "power": "Power (t bollard pull)",
+      "powerHint": "More than 0, up to 2 decimals.",
+      "capacity": "Capacity",
+      "optional": "Optional",
+      "status": "Current status",
+      "statusHint": "Busy is set by the tug master's tablet during a job.",
+      "masterTitle": "Tug master",
+      "masterLinked": "{name} is this tug's tug master. Change it on the Tug Masters page.",
+      "masterNone": "No tug master yet. Link one on the Tug Masters page; until then the tug isn't offered to planning.",
+      "plansTitle": "Confirmed plans don't change",
+      "plansBody": "Editing a tug never changes a confirmed plan. Only pending recommendations are regenerated; affected confirmed plans are flagged for review.",
+      "cancel": "Cancel",
+      "save": "Save changes",
+      "create": "Add Tugboat",
+      "errors": {
+        "number": "Enter a number with at most 2 decimals.",
+        "range": "Must be more than 0 and at most 999999.99."
+      }
+    },
+    "confirm": {
+      "title": "Deactivate {name}?",
+      "summary": "{name} · Tug master: {master}",
+      "impactTitle": "Plans are not cancelled",
+      "impact": "The tug stops being offered to planning. Its tug master link and history are kept, and you can activate it again. Confirmed plans are not changed; they are flagged for review.",
+      "cancel": "Cancel",
+      "button": "Deactivate"
+    }
   }
 }
