@@ -20,6 +20,7 @@ import {
   seedBaplieFiles,
   seedBaplieIssues,
   seedManifest,
+  seedTugMasters,
   seedBerthingRequests,
   seedUsers,
   seedConstraintTypes,
@@ -46,6 +47,8 @@ export const db = {
   pilotSchedules: [],
   rankLimits: [],
   tugboats: [],
+  tugMasters: [],
+  tugSchedules: [],
   berthingRequests: [],
   baplieFiles: [],
   baplieIssues: {},
@@ -69,6 +72,8 @@ export function resetMockDb() {
   db.pilotSchedules = []
   db.rankLimits = seedRankLimits()
   db.tugboats = seedTugboats()
+  db.tugMasters = seedTugMasters()
+  db.tugSchedules = []
   db.berthingRequests = seedBerthingRequests()
   db.baplieFiles = seedBaplieFiles()
   db.baplieIssues = seedBaplieIssues()
@@ -189,6 +194,7 @@ export const handlers = [
   ...settingsHandlers(),
   ...pilotsHandlers(),
   ...tugboatsHandlers(),
+  ...tugMastersHandlers(),
   ...berthingRequestsHandlers(),
   ...baplieHandlers(),
   ...vesselCargoHandlers(),
@@ -1690,6 +1696,214 @@ function vesselCargoHandlers() {
       next.version = `v${found.id}-${Number(n) + 1}`
       for (const r of db.berthingRequests.filter((r) => r.vessel.id === found.id)) r.vessel = next
       return HttpResponse.json(next)
+    }),
+  ]
+}
+
+// P-46 (FE-069): /tug-masters and /tug-master-schedules. The Tug Manager changes them; any
+// signed-in user reads them. The tug link is kept on both sides (tug master and tugboat).
+function tugMastersHandlers() {
+  const signedIn = () => (currentUser() ? null : problem(401, 'UNAUTHENTICATED'))
+  const manager = () =>
+    signedIn() ?? (currentUser().role === 'TUG_MANAGER' ? null : problem(403, 'FORBIDDEN'))
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const bump = (m) => {
+    m.version = `m${m.id}-${Number(m.version.split('-').at(-1)) + 1}`
+  }
+  const stale = (m) =>
+    problem(409, 'VERSION_CONFLICT', { current: { id: m.id, version: m.version } })
+  const find = (params) => db.tugMasters.find((m) => m.id === Number(params.id))
+  const pad = (n) => String(n).padStart(2, '0')
+  const today = () => {
+    const d = new Date()
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  }
+  const page = (rows) =>
+    HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+  // Moves the link: frees the master's old tug, takes the new one.
+  function relink(master, tugId) {
+    if (master.tugboat) {
+      const old = db.tugboats.find((t) => t.id === master.tugboat.id)
+      if (old) old.tug_master = null
+    }
+    const tug = tugId == null ? null : db.tugboats.find((t) => t.id === tugId)
+    master.tugboat = tug ? { id: tug.id, name: tug.name, status: tug.status } : null
+    if (tug) tug.tug_master = { user_id: master.id, name: master.name, is_active: master.is_active }
+  }
+  const takenBy = (tugId, master) => {
+    const tug = db.tugboats.find((t) => t.id === tugId)
+    if (!tug) return 'validation.exists'
+    if (tug.tug_master && tug.tug_master.user_id !== master?.id)
+      return 'errors.tug_masters.tug_taken'
+    return null
+  }
+
+  return [
+    http.get(`${API}/tug-masters`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      let rows = [...db.tugMasters].sort((a, b) => a.name.localeCompare(b.name))
+      const q = query.get('q')?.toLowerCase()
+      if (q) rows = rows.filter((m) => `${m.name} ${m.username}`.toLowerCase().includes(q))
+      if (query.get('is_active') != null)
+        rows = rows.filter((m) => m.is_active === (query.get('is_active') === '1'))
+      return page(rows)
+    }),
+    http.post(`${API}/tug-masters`, async ({ request }) => {
+      const refused = manager()
+      if (refused) return refused
+      const body = await request.json()
+      const errors = {}
+      if (!body.name) errors.name = ['validation.required']
+      if (!/^[a-z0-9._-]{3,50}$/.test(body.username ?? '')) errors.username = ['validation.regex']
+      else if (
+        [...db.users, ...db.pilots, ...db.tugMasters].some((u) => u.username === body.username)
+      )
+        errors.username = ['validation.unique']
+      const taken = body.tugboat_id != null && takenBy(body.tugboat_id, null)
+      if (taken) errors.tugboat_id = [taken]
+      if (Object.keys(errors).length) return invalid(errors)
+      const master = {
+        id: Math.max(100, ...db.tugMasters.map((m) => m.id)) + 1,
+        name: body.name,
+        username: body.username,
+        phone: body.phone ?? null,
+        is_active: true,
+        tugboat: null,
+      }
+      master.version = `m${master.id}-1`
+      relink(master, body.tugboat_id ?? null)
+      db.tugMasters.push(master)
+      return HttpResponse.json(
+        { ...master, one_time_password: 'Tg4-one-time-pass-20' },
+        { status: 201 },
+      )
+    }),
+    http.patch(`${API}/tug-masters/:id`, async ({ request, params }) => {
+      const refused = manager()
+      if (refused) return refused
+      const master = find(params)
+      if (!master) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== master.version) return stale(master)
+      for (const f of ['name', 'phone']) if (f in body) master[f] = body[f]
+      bump(master)
+      return HttpResponse.json(master)
+    }),
+    http.put(`${API}/tug-masters/:id/tugboat`, async ({ request, params }) => {
+      const refused = manager()
+      if (refused) return refused
+      const master = find(params)
+      if (!master) return problem(404, 'NOT_FOUND')
+      const body = await request.json()
+      if (body.version !== master.version) return stale(master)
+      if (body.tugboat_id === (master.tugboat?.id ?? null)) return HttpResponse.json(master)
+      const taken = body.tugboat_id != null && takenBy(body.tugboat_id, master)
+      if (taken) return invalid({ tugboat_id: [taken] })
+      relink(master, body.tugboat_id)
+      bump(master)
+      return HttpResponse.json(master)
+    }),
+    ...['activate', 'deactivate'].map((action) =>
+      http.post(`${API}/tug-masters/:id/${action}`, async ({ request, params }) => {
+        const refused = manager()
+        if (refused) return refused
+        const master = find(params)
+        if (!master) return problem(404, 'NOT_FOUND')
+        const body = await request.json()
+        if (body.version !== master.version) return stale(master)
+        const active = action === 'activate'
+        if (master.is_active !== active) {
+          if (!active) relink(master, null)
+          master.is_active = active
+          bump(master)
+        }
+        return HttpResponse.json(master)
+      }),
+    ),
+
+    http.get(`${API}/tug-master-schedules`, ({ request }) => {
+      const refused = signedIn()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      const [from, to] = [query.get('from'), query.get('to')]
+      if (!from || !to || to < from) return invalid({ to: ['validation.after_or_equal'] })
+      let rows = db.tugSchedules.filter((e) => e.shift_date >= from && e.shift_date <= to)
+      if (query.get('user_id'))
+        rows = rows.filter((e) => e.user_id === Number(query.get('user_id')))
+      if (query.get('port_shift_id'))
+        rows = rows.filter((e) => e.port_shift.id === Number(query.get('port_shift_id')))
+      rows = rows
+        .map((e) => ({
+          ...e,
+          is_active: db.tugMasters.find((m) => m.id === e.user_id)?.is_active ?? false,
+        }))
+        .sort(
+          (a, b) =>
+            a.shift_date.localeCompare(b.shift_date) ||
+            a.port_shift.start_time.localeCompare(b.port_shift.start_time) ||
+            a.id - b.id,
+        )
+      return page(rows)
+    }),
+    http.post(`${API}/tug-master-schedules`, async ({ request }) => {
+      const refused = manager()
+      if (refused) return refused
+      const { entries = [] } = await request.json()
+      const errors = {}
+      const seen = new Set()
+      entries.forEach((entry, i) => {
+        const master = db.tugMasters.find((m) => m.id === entry.user_id)
+        const shift = db.portShifts.find((s) => s.id === entry.port_shift_id)
+        const key = `${entry.user_id}|${entry.shift_date}|${entry.port_shift_id}`
+        const exists = db.tugSchedules.some(
+          (e) =>
+            e.user_id === entry.user_id &&
+            e.shift_date === entry.shift_date &&
+            e.port_shift.id === entry.port_shift_id,
+        )
+        if (entry.shift_date < today())
+          errors[`entries.${i}.shift_date`] = ['errors.schedules.past_date']
+        else if (!master?.is_active)
+          errors[`entries.${i}.user_id`] = ['errors.schedules.person_unavailable']
+        else if (!shift?.is_active)
+          errors[`entries.${i}.port_shift_id`] = ['errors.schedules.shift_inactive']
+        else if (exists || seen.has(key))
+          errors[`entries.${i}.shift_date`] = ['errors.schedules.duplicate']
+        seen.add(key)
+      })
+      if (Object.keys(errors).length) return invalid(errors)
+      const added = entries.map((entry) => {
+        const master = db.tugMasters.find((m) => m.id === entry.user_id)
+        const shift = db.portShifts.find((s) => s.id === entry.port_shift_id)
+        const row = {
+          id: Math.max(0, ...db.tugSchedules.map((e) => e.id)) + 1,
+          user_id: master.id,
+          name: master.name,
+          is_active: master.is_active,
+          shift_date: entry.shift_date,
+          port_shift: {
+            id: shift.id,
+            code: shift.code,
+            name: shift.name,
+            start_time: shift.start_time,
+            end_time: shift.end_time,
+          },
+        }
+        db.tugSchedules.push(row)
+        return row
+      })
+      return HttpResponse.json({ data: added }, { status: 201 })
+    }),
+    http.delete(`${API}/tug-master-schedules/:id`, ({ params }) => {
+      const refused = manager()
+      if (refused) return refused
+      const entry = db.tugSchedules.find((e) => e.id === Number(params.id))
+      if (!entry) return problem(404, 'NOT_FOUND')
+      if (entry.shift_date < today()) return invalid({ shift_date: ['errors.schedules.past_date'] })
+      db.tugSchedules = db.tugSchedules.filter((e) => e !== entry)
+      return new HttpResponse(null, { status: 204 })
     }),
   ]
 }
