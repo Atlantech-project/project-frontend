@@ -17,6 +17,8 @@ import {
   seedPilots,
   seedRankLimits,
   seedTugboats,
+  seedBaplieFiles,
+  seedBaplieIssues,
   seedBerthingRequests,
   seedUsers,
   seedConstraintTypes,
@@ -44,6 +46,8 @@ export const db = {
   rankLimits: [],
   tugboats: [],
   berthingRequests: [],
+  baplieFiles: [],
+  baplieIssues: {},
   constraintTypes: [],
   safetyConstraints: [],
   tideSets: [],
@@ -64,6 +68,8 @@ export function resetMockDb() {
   db.rankLimits = seedRankLimits()
   db.tugboats = seedTugboats()
   db.berthingRequests = seedBerthingRequests()
+  db.baplieFiles = seedBaplieFiles()
+  db.baplieIssues = seedBaplieIssues()
   db.constraintTypes = seedConstraintTypes()
   db.safetyConstraints = seedSafetyConstraints()
   db.tideSets = seedTideSets()
@@ -178,6 +184,7 @@ export const handlers = [
   ...pilotsHandlers(),
   ...tugboatsHandlers(),
   ...berthingRequestsHandlers(),
+  ...baplieHandlers(),
   ...safetyHandlers(),
 ]
 
@@ -1475,4 +1482,152 @@ function safetyHandlers() {
       return HttpResponse.json(set)
     }),
   ]
+}
+
+// /baplie-files (FE-052 P-31): list with filters, multipart upload with the header match
+// (P3-H2: the request whose vessel name is in the file name), the 409s, issues and withdrawal.
+// The real 409s carry their reason as English text in `detail`, as here.
+const BAPLIE_TEXT = {
+  duplicate_file: 'This file was already uploaded for this berthing request.',
+  parse_pending:
+    'Another BAPLIE file of this berthing request is still waiting for its parse result.',
+  used_by_plan: 'A confirmed plan used this file. Cancel the plan first.',
+}
+function baplieHandlers() {
+  const staff = () => {
+    const me = currentUser()
+    if (!me) return problem(401, 'UNAUTHENTICATED')
+    return me.role === 'PORT_STAFF' ? null : problem(403, 'FORBIDDEN')
+  }
+  const find = (id) => db.baplieFiles.find((f) => f.id === Number(id))
+  return [
+    http.get(`${API}/baplie-files`, ({ request }) => {
+      const refused = staff()
+      if (refused) return refused
+      const query = new URL(request.url).searchParams
+      let rows = [...db.baplieFiles].sort((a, b) => b.uploaded_at.localeCompare(a.uploaded_at))
+      if (query.get('status')) rows = rows.filter((f) => f.status === query.get('status'))
+      if (query.get('parse_status'))
+        rows = rows.filter((f) => f.parse_status === query.get('parse_status'))
+      if (query.get('berthing_request_id'))
+        rows = rows.filter(
+          (f) => f.berthing_request_id === Number(query.get('berthing_request_id')),
+        )
+      const page = Number(query.get('page') ?? 1)
+      const perPage = Number(query.get('per_page') ?? 25)
+      return HttpResponse.json({
+        data: rows.slice((page - 1) * perPage, page * perPage),
+        meta: { page, per_page: perPage, total: rows.length },
+      })
+    }),
+    http.post(`${API}/baplie-files`, async ({ request }) => {
+      const refused = staff()
+      if (refused) return refused
+      return answerBaplieUpload(await request.text())
+    }),
+    http.get(`${API}/baplie-files/:id/issues`, ({ params }) => {
+      const refused = staff()
+      if (refused) return refused
+      if (!find(params.id)) return problem(404, 'NOT_FOUND')
+      const rows = db.baplieIssues[Number(params.id)] ?? []
+      return HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+    }),
+    http.post(`${API}/baplie-files/:id/withdraw`, async ({ params, request }) => {
+      const refused = staff()
+      if (refused) return refused
+      const found = find(params.id)
+      if (!found) return problem(404, 'NOT_FOUND')
+      const body = await request.json().catch(() => ({}))
+      if (body.version !== found.version)
+        return problem(409, 'VERSION_CONFLICT', {
+          current: { id: found.id, version: found.version },
+        })
+      if (found.status === 'WITHDRAWN')
+        return problem(422, 'VALIDATION_FAILED', {
+          errors: { status: ['errors.baplie_files.already_withdrawn'] },
+        })
+      const target = db.berthingRequests.find((r) => r.id === found.berthing_request_id)
+      if (target?.status === 'PLAN_CONFIRMED' && ['ACTIVE', 'REPLACED'].includes(found.status))
+        return problem(409, 'CONFLICT', { detail: BAPLIE_TEXT.used_by_plan })
+      found.status = 'WITHDRAWN'
+      found.version = `bf${found.id}-2`
+      return HttpResponse.json(found)
+    }),
+  ]
+}
+
+// The upload's answer from the raw multipart body. Tests in jsdom lose the file name on the way
+// (its File is not undici's), so they pass the name they picked as `fileName`.
+export function answerBaplieUpload(raw, fileName) {
+  const name = (fileName ?? raw.match(/name="file"; filename="([^"]*)"/)?.[1] ?? '').toLowerCase()
+  let requestId = Number(raw.match(/name="berthing_request_id"\r?\n\r?\n(\d+)/)?.[1]) || null
+  if (!requestId) {
+    const matches = db.berthingRequests.filter(
+      (r) =>
+        !['COMPLETED', 'REJECTED', 'CANCELLED', 'PLAN_CANCELLED'].includes(r.status) &&
+        name.includes(r.vessel.name.toLowerCase().replaceAll(' ', '_')),
+    )
+    if (matches.length !== 1)
+      return problem(422, 'VALIDATION_FAILED', {
+        errors: {
+          berthing_request_id: [
+            matches.length
+              ? 'errors.baplie_files.several_matching_requests'
+              : 'errors.baplie_files.no_matching_request',
+          ],
+        },
+      })
+    requestId = matches[0].id
+  }
+  const target = db.berthingRequests.find((r) => r.id === requestId)
+  if (!target)
+    return problem(422, 'VALIDATION_FAILED', {
+      errors: { berthing_request_id: ['validation.exists'] },
+    })
+  if (['COMPLETED', 'REJECTED', 'CANCELLED', 'PLAN_CANCELLED'].includes(target.status))
+    return problem(422, 'VALIDATION_FAILED', {
+      errors: { berthing_request_id: ['errors.baplie_files.request_closed'] },
+    })
+  const open = db.baplieFiles.filter(
+    (f) => f.berthing_request_id === requestId && f.status !== 'WITHDRAWN',
+  )
+  if (open.some((f) => f.parse_status === 'PENDING'))
+    return problem(409, 'CONFLICT', { detail: BAPLIE_TEXT.parse_pending })
+  if (open.some((f) => f.uploadName === name))
+    return problem(409, 'CONFLICT', { detail: BAPLIE_TEXT.duplicate_file })
+  const id = Math.max(0, ...db.baplieFiles.map((f) => f.id)) + 1
+  const now = new Date().toISOString()
+  const saved = {
+    id,
+    berthing_request_id: requestId,
+    vessel_id: target.vessel.id,
+    file_hash_sha256: String(id).padStart(64, 'b'),
+    status: 'STAGED',
+    parse_status: 'PENDING',
+    is_manually_corrected: false,
+    uploaded_by: currentUser().id,
+    uploaded_at: now,
+    version: `bf${id}-1`,
+    uploadName: name,
+  }
+  db.baplieFiles.push({
+    ...saved,
+    uploader: { id: currentUser().id, name: currentUser().name },
+    vessel: {
+      id: target.vessel.id,
+      imo_number: target.vessel.imo_number,
+      name: target.vessel.name,
+    },
+    latest_parse_run: {
+      status: 'QUEUED',
+      outcome: null,
+      error_category: null,
+      container_count: null,
+      queued_at: now,
+      finished_at: null,
+    },
+    issue_counts: { error: 0, warning: 0 },
+  })
+  const { uploadName, ...answer } = saved // eslint-disable-line no-unused-vars
+  return HttpResponse.json(answer, { status: 201 })
 }
