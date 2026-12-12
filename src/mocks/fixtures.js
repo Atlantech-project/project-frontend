@@ -731,3 +731,27 @@ export function seedManifest() {
   lines[11].port_of_discharge = null
   return { 1555: lines }
 }
+
+// P-46 tug masters (FE-069): two linked to the seeded tugs 1 and 2, one active without a tug,
+// one inactive (deactivating clears the link).
+export function seedTugMasters() {
+  const master = (id, username, name, extra = {}) => ({
+    id,
+    name,
+    username,
+    phone: null,
+    is_active: true,
+    tugboat: null,
+    version: `m${id}-1`,
+    ...extra,
+  })
+  return [
+    master(41, 'k.adel', 'Karim Adel', {
+      phone: '+20 100 000 0041',
+      tugboat: { id: 1, name: 'Damietta 1', status: 'AVAILABLE' },
+    }),
+    master(42, 'h.sami', 'Hany Sami', { tugboat: { id: 2, name: 'Damietta 2', status: 'BUSY' } }),
+    master(43, 'o.fathy', 'Omar Fathy', { is_active: false }),
+    master(44, 'r.nabil', 'Rami Nabil'),
+  ]
+}

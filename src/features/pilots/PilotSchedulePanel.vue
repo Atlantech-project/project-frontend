@@ -15,7 +15,6 @@ import AtlInput from '@/components/ui/AtlInput.vue'
 import AtlSelect from '@/components/ui/AtlSelect.vue'
 import { errorMessage, toApiError } from '@/api/errors'
 import {
-  SCHEDULES_PATH,
   addDays,
   entriesBody,
   entryErrors,
@@ -29,12 +28,18 @@ import {
   shiftLabel,
 } from './pilots'
 
-defineProps({
+const props = defineProps({
   canManage: { type: Boolean, default: false },
+  // The same panel schedules the tug masters (P-46): their API, roster and texts.
+  api: { type: Object, default: () => schedules },
+  people: { type: Object, default: () => pilots },
+  text: { type: String, default: 'pilots.schedule' },
+  personLabel: { type: Function, default: null },
 })
 
 const i18n = useI18n()
 const { t, te } = i18n
+const s = (key, ...rest) => t(`${props.text}.${key}`, ...rest)
 const queryClient = useQueryClient()
 
 // The week from today, in the port's (the browser's) local dates.
@@ -45,10 +50,12 @@ const badRange = computed(() => rangeError(range.from, range.to))
 const { data: shifts } = useQuery({ queryKey: ['/port-shifts', 'options'], queryFn: listShifts })
 const activeShifts = computed(() => (shifts.value ?? []).filter((s) => s.is_active))
 const { data: roster } = useQuery({
-  queryKey: ['/pilots', 'list', 'options'],
-  queryFn: () => pilots.list({ per_page: 100 }),
+  queryKey: [props.people.path, 'list', 'options'],
+  queryFn: () => props.people.list({ per_page: 100 }),
 })
 const activePilots = computed(() => (roster.value?.items ?? []).filter((p) => p.is_active))
+const labelOf = (p) =>
+  props.personLabel ? props.personLabel(p) : `${p.name} · ${t(`pilots.ranks.${p.pilot_rank}`)}`
 
 const params = computed(() => scheduleParams(range))
 const {
@@ -59,8 +66,8 @@ const {
   isFetching,
   refetch,
 } = useQuery({
-  queryKey: computed(() => [SCHEDULES_PATH, 'list', params.value]),
-  queryFn: () => schedules.list(params.value),
+  queryKey: computed(() => [props.api.path, 'list', params.value]),
+  queryFn: () => props.api.list(params.value),
   enabled: computed(() => !badRange.value),
 })
 
@@ -87,7 +94,7 @@ const dayLabel = (iso) => {
 const toast = useToast()
 const pageError = ref('')
 const readOnly = ref(false)
-const invalidate = () => queryClient.invalidateQueries({ queryKey: [SCHEDULES_PATH] })
+const invalidate = () => queryClient.invalidateQueries({ queryKey: [props.api.path] })
 
 // ---- Add entries ----
 const open = ref(false)
@@ -122,9 +129,9 @@ async function save() {
   if (errorCount.value) return
   saving.value = true
   try {
-    const added = await schedules.add(entriesBody(form))
+    const added = await props.api.add(entriesBody(form))
     open.value = false
-    toast.success(t('pilots.schedule.added', added.length))
+    toast.success(s('added', added.length))
     invalidate()
   } catch (err) {
     const problem = toApiError(err)
@@ -146,8 +153,8 @@ async function remove(entry) {
   pageError.value = ''
   removing.value = entry.id
   try {
-    await schedules.remove(entry.id)
-    toast.success(t('pilots.schedule.removed', { name: entry.name, date: entry.shift_date }))
+    await props.api.remove(entry.id)
+    toast.success(s('removed', { name: entry.name, date: entry.shift_date }))
     invalidate()
   } catch (err) {
     const problem = toApiError(err)
@@ -171,10 +178,10 @@ const rowButton =
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="type-body-l text-fg-muted">{{ t('pilots.schedule.intro') }}</p>
+      <p class="type-body-l text-fg-muted">{{ s('intro') }}</p>
       <AtlButton v-if="canManage" :disabled="readOnly" @click="start">
         <AppIcon name="plus" />
-        {{ t('pilots.schedule.add') }}
+        {{ s('add') }}
       </AtlButton>
     </div>
 
@@ -189,37 +196,32 @@ const rowButton =
           id="schedule-from"
           v-model="range.from"
           type="date"
-          :label="t('pilots.schedule.from')"
+          :label="s('from')"
           :error="badRange ? t(badRange) : ''"
         />
       </div>
       <div class="w-[180px]">
-        <AtlInput
-          id="schedule-to"
-          v-model="range.to"
-          type="date"
-          :label="t('pilots.schedule.to')"
-        />
+        <AtlInput id="schedule-to" v-model="range.to" type="date" :label="s('to')" />
       </div>
       <div class="w-[240px]">
-        <AtlField id="schedule-pilot" :label="t('pilots.schedule.pilot')">
+        <AtlField id="schedule-pilot" :label="s('pilot')">
           <AtlSelect
             id="schedule-pilot"
             v-model="range.pilot"
             :options="[
-              { value: '', label: t('pilots.schedule.allPilots') },
+              { value: '', label: s('allPilots') },
               ...(roster?.items ?? []).map((p) => ({ value: p.id, label: p.name })),
             ]"
           />
         </AtlField>
       </div>
       <div class="w-[220px]">
-        <AtlField id="schedule-shift" :label="t('pilots.schedule.shift')">
+        <AtlField id="schedule-shift" :label="s('shift')">
           <AtlSelect
             id="schedule-shift"
             v-model="range.shift"
             :options="[
-              { value: '', label: t('pilots.schedule.allShifts') },
+              { value: '', label: s('allShifts') },
               ...(shifts ?? []).map((s) => ({ value: s.id, label: shiftLabel(s) })),
             ]"
           />
@@ -229,25 +231,22 @@ const rowButton =
 
     <section class="overflow-hidden rounded-control border border-edge bg-card">
       <header class="flex h-11 items-center px-4">
-        <h2 class="type-strong-m text-fg">{{ t('pilots.schedule.title') }}</h2>
+        <h2 class="type-strong-m text-fg">{{ s('title') }}</h2>
       </header>
       <div v-if="badRange" class="border-t border-edge px-4 py-5 text-fg-muted">
-        {{ t('pilots.schedule.fixRange') }}
+        {{ s('fixRange') }}
       </div>
       <div v-else-if="isPending" class="border-t border-edge"><AtlLoadingState :rows="4" /></div>
       <div v-else-if="isError" class="border-t border-edge">
         <AtlErrorState
-          :title="t('pilots.schedule.error')"
+          :title="s('error')"
           :message="errorMessage(error, i18n)"
           retryable
           @retry="refetch()"
         />
       </div>
       <div v-else-if="!days.length" class="border-t border-edge">
-        <AtlEmptyState
-          :title="t('pilots.schedule.empty.title')"
-          :message="t('pilots.schedule.empty.body')"
-        />
+        <AtlEmptyState :title="s('empty.title')" :message="s('empty.body')" />
       </div>
       <div v-else class="overflow-x-auto" :class="{ 'opacity-60': isFetching }">
         <table class="w-full min-w-[760px] text-start">
@@ -259,7 +258,7 @@ const rowButton =
                 scope="col"
                 class="px-4 text-start type-strong-s text-fg"
               >
-                {{ t(`pilots.schedule.table.${column}`) }}
+                {{ s(`table.${column}`) }}
               </th>
             </tr>
           </thead>
@@ -293,17 +292,13 @@ const rowButton =
                     type="button"
                     :class="rowButton"
                     :disabled="readOnly || removing === entry.id"
-                    :aria-label="
-                      t('pilots.schedule.removeRow', { name: entry.name, date: entry.shift_date })
-                    "
+                    :aria-label="s('removeRow', { name: entry.name, date: entry.shift_date })"
                     @click="remove(entry)"
                   >
                     <AppIcon name="trash" />
-                    {{ t('pilots.schedule.remove') }}
+                    {{ s('remove') }}
                   </button>
-                  <span v-else class="type-caption text-fg-muted">{{
-                    t('pilots.schedule.past')
-                  }}</span>
+                  <span v-else class="type-caption text-fg-muted">{{ s('past') }}</span>
                 </td>
               </tr>
             </template>
@@ -312,7 +307,7 @@ const rowButton =
       </div>
     </section>
 
-    <AtlDialog v-model:visible="open" :title="t('pilots.schedule.addTitle')">
+    <AtlDialog v-model:visible="open" :title="s('addTitle')">
       <form id="entry-form" class="flex flex-col gap-4" novalidate @submit.prevent="save">
         <AtlAlert
           v-if="errorCount"
@@ -323,30 +318,26 @@ const rowButton =
           {{ t('form.invalid.body') }}
         </AtlAlert>
         <AtlAlert v-else-if="formError" tone="danger" live="assertive">{{ formError }}</AtlAlert>
-        <AtlField id="entry-pilot" :label="t('pilots.schedule.pilot')" :error="errors.user_id">
+        <AtlField id="entry-pilot" :label="s('pilot')" :error="errors.user_id">
           <AtlSelect
             id="entry-pilot"
             v-model="form.user_id"
             :options="
               activePilots.map((p) => ({
                 value: p.id,
-                label: `${p.name} · ${t(`pilots.ranks.${p.pilot_rank}`)}`,
+                label: labelOf(p),
               }))
             "
-            :placeholder="t('pilots.schedule.choosePilot')"
+            :placeholder="s('choosePilot')"
             :invalid="!!errors.user_id"
           />
         </AtlField>
-        <AtlField
-          id="entry-shift"
-          :label="t('pilots.schedule.shift')"
-          :error="errors.port_shift_id"
-        >
+        <AtlField id="entry-shift" :label="s('shift')" :error="errors.port_shift_id">
           <AtlSelect
             id="entry-shift"
             v-model="form.port_shift_id"
             :options="activeShifts.map((s) => ({ value: s.id, label: shiftLabel(s) }))"
-            :placeholder="t('pilots.schedule.chooseShift')"
+            :placeholder="s('chooseShift')"
             :invalid="!!errors.port_shift_id"
           />
         </AtlField>
@@ -356,15 +347,15 @@ const rowButton =
             v-model="form.shift_date"
             type="date"
             :min="today"
-            :label="t('pilots.schedule.firstDay')"
+            :label="s('firstDay')"
             :error="errors.shift_date"
           />
           <AtlInput
             id="entry-days"
             v-model="form.days"
             inputmode="numeric"
-            :label="t('pilots.schedule.days')"
-            :hint="t('pilots.schedule.daysHint')"
+            :label="s('days')"
+            :hint="s('daysHint')"
             :error="errors.days"
             dir="ltr"
           />
@@ -374,7 +365,7 @@ const rowButton =
         <AtlButton variant="secondary" :label="t('pilots.form.cancel')" @click="open = false" />
         <AtlButton type="submit" form="entry-form" :loading="saving">
           <AppIcon name="plus" />
-          {{ t('pilots.schedule.save') }}
+          {{ s('save') }}
         </AtlButton>
       </template>
     </AtlDialog>

@@ -361,6 +361,9 @@
       "used_by_plan": "A confirmed plan used this file. Cancel the plan first.",
       "no_matching_request": "No open berthing request matches the vessel and voyage in this file. Choose the request.",
       "several_matching_requests": "More than one open berthing request matches the vessel and voyage in this file. Choose the request."
+    },
+    "tug_masters": {
+      "tug_taken": "This tug already has a tug master. Unlink it first."
     }
   },
   "validation": {
@@ -2057,6 +2060,136 @@
       "impact": "The tug stops being offered to planning. Its tug master link and history are kept, and you can activate it again. Confirmed plans are not changed; they are flagged for review.",
       "cancel": "Cancel",
       "button": "Deactivate"
+    }
+  },
+  "tugMasters": {
+    "title": "Tug Master Management",
+    "tabsLabel": "Tug master sections",
+    "tabs": {
+      "masters": "Tug masters",
+      "shifts": "Shifts"
+    },
+    "readOnlyTitle": "View only",
+    "readOnlyBody": "The Tug Manager changes the tug masters, their tugs and their shifts.",
+    "intro": "Tug master accounts and their one-to-one tug links.",
+    "rule": "One tug master per tug, one tug per tug master. A tug already linked can't be taken over; unlink it first.",
+    "add": "Add Tug Master",
+    "subject": "tug master",
+    "error": "Couldn't load the tug masters",
+    "saved": "{name} saved.",
+    "activated": "{name} is active. Link a tug when needed.",
+    "deactivated": "{name} is inactive and the tug is free.",
+    "filters": {
+      "search": "Search name or username",
+      "searchPlaceholder": "Search tug master",
+      "link": "Tug link",
+      "links": {
+        "all": "All",
+        "linked": "Assigned",
+        "unlinked": "Unassigned"
+      }
+    },
+    "table": {
+      "title": "Tug master accounts",
+      "count": "{count} tug master | {count} tug masters",
+      "name": "Tug master",
+      "phone": "Phone",
+      "tug": "Tug",
+      "link": "Assignment",
+      "status": "Status",
+      "actions": "Actions",
+      "noTug": "Unassigned"
+    },
+    "empty": {
+      "title": "No tug masters yet",
+      "body": "Add the port's tug masters and link each to a tug.",
+      "filteredTitle": "No tug masters match",
+      "filteredBody": "Try another search or clear the filters."
+    },
+    "form": {
+      "newTitle": "Add Tug Master",
+      "editTitle": "Edit tug master",
+      "name": "Tug master name",
+      "usernameHint": "3 to 50 of a-z, 0-9, dot, underscore or dash. The tug master signs in with it on the tablet.",
+      "tug": "Tug",
+      "tugHint": "Optional. Only tugs with no tug master are listed.",
+      "noTug": "No tug for now",
+      "plansBody": "Confirmed plans keep the tug master they were made with; the change applies to new assignments.",
+      "save": "Save Tug Master"
+    },
+    "created": {
+      "title": "Tug master added",
+      "hint": "Give it to the tug master now; it isn't shown again. They set a new password at the first sign-in."
+    },
+    "link": {
+      "open": "Link Tug",
+      "change": "Change Tug",
+      "row": "Link a tug to {name}",
+      "changeRow": "Change the tug of {name}",
+      "title": "Link Tug",
+      "changeTitle": "Change Tug",
+      "body": "Choose one tug for {name}. Tugs linked to another tug master can't be chosen.",
+      "legend": "Tug",
+      "taken": "Linked to {name}",
+      "inactive": "Inactive tug",
+      "confirmTitle": "Link confirmation",
+      "confirmBody": "{name} → {tug}. Other links stay as they are.",
+      "moveBody": "{name} moves from {from} to {tug}; {from} becomes free.",
+      "save": "Confirm link",
+      "done": "{name} is linked to {tug}."
+    },
+    "unlink": {
+      "open": "Unlink",
+      "row": "Unlink the tug of {name}",
+      "title": "Unlink {name}?",
+      "body": "{tug} becomes free and {name} stays active without a tug.",
+      "save": "Unlink Tug",
+      "done": "{name} has no tug now."
+    },
+    "confirm": {
+      "impact": "The tug master can no longer sign in or be assigned. The account and the shifts are kept; activate it again at any time.",
+      "impactLinked": "The tug master can no longer sign in or be assigned, and {tug} becomes free. The account and the shifts are kept; activate it again at any time.",
+      "button": "Deactivate Tug Master"
+    },
+    "schedule": {
+      "intro": "Which tug master works which port shift, by date.",
+      "add": "Add to Schedule",
+      "title": "Tug master shifts",
+      "error": "Couldn't load the schedule",
+      "from": "From",
+      "to": "To",
+      "pilot": "Tug master",
+      "allPilots": "All tug masters",
+      "shift": "Shift",
+      "allShifts": "All shifts",
+      "fixRange": "Choose a valid date range to see the schedule.",
+      "empty": {
+        "title": "No shifts scheduled",
+        "body": "No tug master is on a shift in these dates."
+      },
+      "table": {
+        "date": "Date",
+        "shift": "Shift",
+        "pilot": "Tug master",
+        "actions": "Actions"
+      },
+      "remove": "Remove",
+      "removeRow": "Remove {name} on {date}",
+      "past": "History",
+      "added": "{count} schedule entry added. | {count} schedule entries added.",
+      "removed": "{name} removed from {date}.",
+      "addTitle": "Add to schedule",
+      "choosePilot": "Choose a tug master",
+      "chooseShift": "Choose a shift",
+      "firstDay": "First day",
+      "days": "Number of days",
+      "daysHint": "The same shift every day, 1 to 31 days.",
+      "save": "Add to Schedule",
+      "errors": {
+        "order": "The end date must be on or after the start date.",
+        "tooLong": "Choose at most 62 days.",
+        "days": "Enter a whole number from 1 to 31."
+      }
     }
   }
 }

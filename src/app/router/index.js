@@ -226,6 +226,17 @@ export const routes = [
     component: () => import('@/features/tugs/TugFleetPage.vue'),
   },
   {
+    path: '/tugs/masters',
+    name: 'tug-masters',
+    meta: {
+      layout: 'app',
+      pageId: 'P-46',
+      titleKey: 'tugMasters.title',
+      roles: [ROLES.TUG_MANAGER, ROLES.TUG_OFFICER],
+    },
+    component: () => import('@/features/tugs/TugMastersPage.vue'),
+  },
+  {
     path: '/safety/constraints',
     name: 'safety-constraints',
     meta: {
