@@ -1862,9 +1862,7 @@
       "corrected": "Corrected by hand",
       "issues": "Issues ({count})",
       "shown": "Showing {from}–{to} of {total} files",
-      "cargo": "Vessel & cargo",
-      "label": "BAPLIE · {vessel} · voyage {voyage} · {day} {time}",
-      "labelNoVoyage": "BAPLIE · {vessel} · {day} {time}"
+      "cargo": "Vessel & cargo"
     },
     "error": "The BAPLIE files could not be loaded.",
     "empty": {
