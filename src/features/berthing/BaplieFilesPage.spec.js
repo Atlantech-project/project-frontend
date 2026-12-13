@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { http } from 'msw'
 import { answerBaplieUpload, db, problem } from '@/mocks/handlers'
@@ -71,6 +71,14 @@ describe('P-31 BAPLIE Files', () => {
     expect(rows(wrapper)).toHaveLength(5)
     const first = rows(wrapper)[0].text()
     expect(first).toContain('File 205')
+    await vi.waitFor(() =>
+      expect(
+        rows(wrapper)[0]
+          .find('[data-file-label]')
+          .text()
+          .replace(/[\u2068\u2069]/g, ''),
+      ).toMatch(/^BAPLIE · Sea Dawn · voyage \S+ · .+/),
+    )
     expect(first).toContain('Sea Dawn')
     expect(first).toContain('Parsing in progress')
     const text = wrapper.text()

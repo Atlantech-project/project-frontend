@@ -126,6 +126,21 @@ const requestOptions = computed(() => [
     })),
 ])
 
+// There is no file name (backend reply, Sprint 5): a file is named from its vessel, its
+// request's voyage and its upload time, "BAPLIE · DELTA HOPE · voyage 041E · 09 Oct 14:20".
+const voyages = computed(() => new Map(requests.value.map((r) => [r.id, r.carrier_voyage_number])))
+function fileLabel(file) {
+  const voyage = voyages.value.get(file.berthing_request_id)
+  // Each part is isolated so Latin names and Arabic dates keep their order in either direction.
+  const own = (text) => `\u2068${text}\u2069`
+  return t(voyage ? 'baplie.table.label' : 'baplie.table.labelNoVoyage', {
+    vessel: own(file.vessel?.name ?? '—'),
+    voyage: own(voyage),
+    day: own(labels.day(file.uploaded_at)),
+    time: own(labels.clock(file.uploaded_at)),
+  })
+}
+
 function startUpload(file) {
   Object.assign(upload, {
     open: true,
@@ -357,10 +372,11 @@ async function reload() {
                 :data-file="file.id"
               >
                 <td class="px-4 py-3 align-top">
-                  <p class="type-strong-s text-fg">
-                    {{ t('baplie.table.number', { id: file.id }) }}
+                  <p class="type-strong-s text-fg" data-file-label>
+                    {{ fileLabel(file) }}
                   </p>
                   <p class="mt-1 flex flex-wrap items-center gap-1.5 type-caption text-fg-muted">
+                    <span>{{ t('baplie.table.number', { id: file.id }) }}</span>
                     <AtlStatusBadge :value="file.status" />
                     <RouterLink
                       v-if="canOpenRequest"
