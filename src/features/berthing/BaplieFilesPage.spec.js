@@ -5,7 +5,7 @@ import { answerBaplieUpload, db, problem } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
 import { choose } from '@/mocks/select'
 import { bodyButton, mountAt } from '@/features/users/testing'
-import { conflictKey, fileParams, fileProblem } from './baplie'
+import { fileParams, fileProblem } from './baplie'
 import en from '@/i18n/en.json'
 
 const API = '/api/v1'
@@ -62,19 +62,6 @@ describe('BAPLIE helpers', () => {
       berthing_request_id: 1555,
     })
     expect(fileParams({ request: 'abc' })).not.toHaveProperty('berthing_request_id')
-  })
-
-  it('recognises the English reason of a 409', () => {
-    const err = {
-      response: {
-        status: 409,
-        data: { code: 'CONFLICT', detail: en.errors.baplie_files.duplicate_file },
-      },
-    }
-    expect(conflictKey(err, en)).toBe('errors.baplie_files.duplicate_file')
-    expect(
-      conflictKey({ response: { status: 409, data: { code: 'CONFLICT', detail: '?' } } }, en),
-    ).toBeNull()
   })
 })
 
@@ -186,6 +173,25 @@ describe('P-31 BAPLIE Files', () => {
     await flushPromises()
     expect(document.body.textContent).toContain('A confirmed plan used this file')
     expect(db.baplieFiles.find((f) => f.id === 202).status).toBe('ACTIVE')
+  })
+
+  it('reads the reason of a 409 from message_key, never from detail', async () => {
+    server.use(
+      http.post(`${API}/baplie-files/:id/withdraw`, () =>
+        problem(409, 'CONFLICT', {
+          message_key: 'errors.baplie_files.used_by_plan',
+          detail: 'Reworded English text the page must not depend on.',
+        }),
+      ),
+    )
+    const { wrapper } = await openPage()
+    await wrapper.find('button[aria-label="Withdraw file 202"]').trigger('click')
+    await flushPromises()
+    bodyButton('Withdraw file', { last: true }).click()
+    await flushPromises()
+    await flushPromises()
+    expect(document.body.textContent).toContain(en.errors.baplie_files.used_by_plan)
+    expect(document.body.textContent).not.toContain('Reworded English text')
   })
 
   it('shows the empty and error states', async () => {

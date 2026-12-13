@@ -1521,13 +1521,18 @@ function safetyHandlers() {
 
 // /baplie-files (FE-052 P-31): list with filters, multipart upload with the header match
 // (P3-H2: the request whose vessel name is in the file name), the 409s, issues and withdrawal.
-// The real 409s carry their reason as English text in `detail`, as here.
+// A 409 names its rule in `message_key`; `detail` keeps the English text (backend PR 126).
 const BAPLIE_TEXT = {
   duplicate_file: 'This file was already uploaded for this berthing request.',
   parse_pending:
     'Another BAPLIE file of this berthing request is still waiting for its parse result.',
   used_by_plan: 'A confirmed plan used this file. Cancel the plan first.',
 }
+const baplieConflict = (rule) =>
+  problem(409, 'CONFLICT', {
+    message_key: `errors.baplie_files.${rule}`,
+    detail: BAPLIE_TEXT[rule],
+  })
 function baplieHandlers() {
   const staff = () => {
     const me = currentUser()
@@ -1583,7 +1588,7 @@ function baplieHandlers() {
         })
       const target = db.berthingRequests.find((r) => r.id === found.berthing_request_id)
       if (target?.status === 'PLAN_CONFIRMED' && ['ACTIVE', 'REPLACED'].includes(found.status))
-        return problem(409, 'CONFLICT', { detail: BAPLIE_TEXT.used_by_plan })
+        return baplieConflict('used_by_plan')
       found.status = 'WITHDRAWN'
       found.version = `bf${found.id}-2`
       return HttpResponse.json(found)
@@ -1626,10 +1631,8 @@ export function answerBaplieUpload(raw, fileName) {
   const open = db.baplieFiles.filter(
     (f) => f.berthing_request_id === requestId && f.status !== 'WITHDRAWN',
   )
-  if (open.some((f) => f.parse_status === 'PENDING'))
-    return problem(409, 'CONFLICT', { detail: BAPLIE_TEXT.parse_pending })
-  if (open.some((f) => f.uploadName === name))
-    return problem(409, 'CONFLICT', { detail: BAPLIE_TEXT.duplicate_file })
+  if (open.some((f) => f.parse_status === 'PENDING')) return baplieConflict('parse_pending')
+  if (open.some((f) => f.uploadName === name)) return baplieConflict('duplicate_file')
   const id = Math.max(0, ...db.baplieFiles.map((f) => f.id)) + 1
   const now = new Date().toISOString()
   const saved = {
