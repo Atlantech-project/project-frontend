@@ -35,6 +35,7 @@ async function mountShell(role = 'PORT_GM') {
     routes: [
       { path: '/home', component: page, meta: { titleKey: 'nav.home' } },
       { path: '/admin/users', component: page, meta: { titleKey: 'nav.users' } },
+      { path: '/admin/users/:id', component: page, meta: { titleKey: 'nav.users' } },
       { path: '/login', name: 'login', component: page },
       { path: '/:any(.*)*', name: 'not-found', component: page },
     ],
@@ -70,6 +71,13 @@ describe('app shell', () => {
   it('marks the current page', async () => {
     const { w } = await mountShell()
     expect(w.find('nav a[aria-current="page"]').text()).toBe(en.nav.home)
+  })
+
+  it('keeps the menu item marked on a page under it', async () => {
+    const { w, router } = await mountShell()
+    await router.push('/admin/users/7')
+    await flushPromises()
+    expect(w.findAll('nav a[aria-current="page"]').map((a) => a.text())).toEqual([en.nav.users])
   })
 
   it('logs out to the sign-in page', async () => {

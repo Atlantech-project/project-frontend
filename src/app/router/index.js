@@ -171,6 +171,116 @@ export const routes = [
     component: () => import('@/features/pilots/PilotRosterPage.vue'),
   },
   {
+    path: '/berthing/requests',
+    name: 'berthing-requests',
+    meta: {
+      layout: 'app',
+      pageId: 'P-34',
+      titleKey: 'requests.title',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/RequestsPage.vue'),
+  },
+  {
+    path: '/berthing/requests/new',
+    name: 'berthing-request-new',
+    meta: {
+      layout: 'app',
+      pageId: 'P-35',
+      titleKey: 'requestForm.newTitle',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/RequestFormPage.vue'),
+  },
+  {
+    path: '/berthing/requests/:id(\\d+)/edit',
+    name: 'berthing-request-edit',
+    meta: {
+      layout: 'app',
+      pageId: 'P-35',
+      titleKey: 'requestForm.editTitle',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/RequestFormPage.vue'),
+  },
+  {
+    path: '/berthing/requests/:id(\\d+)',
+    name: 'berthing-request',
+    meta: {
+      layout: 'app',
+      pageId: 'P-36',
+      titleKey: 'requestDetails.title',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/RequestDetailsPage.vue'),
+  },
+  {
+    path: '/berthing/baplie',
+    name: 'baplie-files',
+    meta: {
+      layout: 'app',
+      pageId: 'P-31',
+      titleKey: 'baplie.title',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/BaplieFilesPage.vue'),
+  },
+  {
+    path: '/berthing/vessels',
+    name: 'vessel-cargo',
+    meta: {
+      layout: 'app',
+      pageId: 'P-33',
+      titleKey: 'vesselCargo.title',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/VesselCargoPage.vue'),
+  },
+  {
+    path: '/tugs/fleet',
+    name: 'tug-fleet',
+    meta: {
+      layout: 'app',
+      pageId: 'P-45',
+      titleKey: 'tugs.title',
+      roles: [ROLES.TUG_MANAGER, ROLES.TUG_OFFICER],
+    },
+    component: () => import('@/features/tugs/TugFleetPage.vue'),
+  },
+  {
+    path: '/tugs/masters',
+    name: 'tug-masters',
+    meta: {
+      layout: 'app',
+      pageId: 'P-46',
+      titleKey: 'tugMasters.title',
+      roles: [ROLES.TUG_MANAGER, ROLES.TUG_OFFICER],
+    },
+    component: () => import('@/features/tugs/TugMastersPage.vue'),
+  },
+  {
+    path: '/terminal/equipment',
+    name: 'terminal-equipment',
+    meta: {
+      layout: 'app',
+      pageId: 'P-48',
+      titleKey: 'equipment.title',
+      roles: [ROLES.TERMINAL_ADMIN],
+    },
+    component: () => import('@/features/terminal/EquipmentPage.vue'),
+  },
+  {
+    path: '/terminal/yard',
+    name: 'terminal-yard',
+    meta: {
+      layout: 'app',
+      pageId: 'P-49',
+      titleKey: 'yard.title',
+      roles: [ROLES.TERMINAL_ADMIN],
+    },
+    component: () => import('@/features/terminal/YardPage.vue'),
+  },
+  {
     path: '/safety/constraints',
     name: 'safety-constraints',
     meta: {
