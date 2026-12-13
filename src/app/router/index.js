@@ -182,6 +182,28 @@ export const routes = [
     component: () => import('@/features/berthing/RequestsPage.vue'),
   },
   {
+    path: '/berthing/requests/new',
+    name: 'berthing-request-new',
+    meta: {
+      layout: 'app',
+      pageId: 'P-35',
+      titleKey: 'requestForm.newTitle',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/RequestFormPage.vue'),
+  },
+  {
+    path: '/berthing/requests/:id(\\d+)/edit',
+    name: 'berthing-request-edit',
+    meta: {
+      layout: 'app',
+      pageId: 'P-35',
+      titleKey: 'requestForm.editTitle',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/RequestFormPage.vue'),
+  },
+  {
     path: '/berthing/requests/:id(\\d+)',
     name: 'berthing-request',
     meta: {

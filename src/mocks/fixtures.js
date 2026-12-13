@@ -914,3 +914,57 @@ export function seedYard() {
   // eslint-disable-next-line no-unused-vars
   return { yards, zones, blocks: blocks.map(({ size, ...b }) => b), slots }
 }
+
+// P-35 look-ups (FE-055, port-api 1.30.0): vessel types, cargo types with the terminals that
+// handle them, and a stored bulk carrier that has no request yet.
+export function seedVesselTypes() {
+  return [
+    { id: 3, code: 'BULK_CARRIER', name: 'Bulk carrier' },
+    { id: 1, code: 'CONTAINER', name: 'Container ship' },
+    { id: 6, code: 'GAS_CARRIER', name: 'Gas carrier' },
+    { id: 2, code: 'GENERAL_CARGO', name: 'General cargo ship' },
+    { id: 5, code: 'RO_RO', name: 'Ro-ro ship' },
+    { id: 4, code: 'TANKER', name: 'Tanker' },
+  ]
+}
+
+export function seedCargoTypes() {
+  const type = (id, code, name, category, terminal_ids, imdg_class = null) => ({
+    id,
+    code,
+    name,
+    category,
+    imdg_class,
+    is_dangerous: imdg_class != null,
+    terminal_ids,
+  })
+  return [
+    type(3, 'BREAK_BULK', 'Break bulk', 'BREAK_BULK', [3]),
+    type(1, 'CONTAINERS', 'Containers', 'CONTAINERIZED', [1, 2]),
+    type(4, 'DRY_BULK', 'Dry bulk', 'DRY_BULK', [3]),
+    type(2, 'GENERAL', 'General cargo', 'GENERAL_CARGO', [3]),
+    type(5, 'LIQUID_BULK', 'Liquid bulk', 'LIQUID_BULK', []),
+    type(6, 'LNG', 'Liquefied natural gas', 'GAS', [], '2.1'),
+    type(7, 'RO_RO', 'Ro-ro', 'RO_RO', []),
+  ]
+}
+
+export function seedStoredVessels() {
+  return [
+    {
+      id: 90,
+      imo_number: '9315020',
+      name: 'Nile Grain',
+      vessel_type_id: 3,
+      vessel_type: { id: 3, code: 'BULK_CARRIER', name: 'Bulk carrier' },
+      loa: 189.9,
+      beam: 32.3,
+      max_draft: 12.8,
+      net_tonnage: 17500,
+      moulded_depth: 17.4,
+      call_sign: 'SUNG2',
+      flag_state: 'EG',
+      version: 'v90-1',
+    },
+  ]
+}

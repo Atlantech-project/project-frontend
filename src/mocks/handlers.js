@@ -26,6 +26,9 @@ import {
   seedProductivityProfiles,
   seedYard,
   seedYardZoneTypes,
+  seedVesselTypes,
+  seedCargoTypes,
+  seedStoredVessels,
   seedBerthingRequests,
   seedUsers,
   seedConstraintTypes,
@@ -58,6 +61,7 @@ export const db = {
   productivityProfiles: [],
   yard: { yards: [], zones: [], blocks: [], slots: [] },
   yardRunning: false,
+  storedVessels: [],
   berthingRequests: [],
   baplieFiles: [],
   baplieIssues: {},
@@ -87,6 +91,7 @@ export function resetMockDb() {
   db.productivityProfiles = seedProductivityProfiles()
   db.yard = seedYard()
   db.yardRunning = false
+  db.storedVessels = seedStoredVessels()
   db.berthingRequests = seedBerthingRequests()
   db.baplieFiles = seedBaplieFiles()
   db.baplieIssues = seedBaplieIssues()
@@ -211,6 +216,7 @@ export const handlers = [
   ...equipmentHandlers(),
   ...productivityHandlers(),
   ...yardHandlers(),
+  ...requestFormHandlers(),
   ...berthingRequestsHandlers(),
   ...baplieHandlers(),
   ...vesselCargoHandlers(),
@@ -2454,6 +2460,197 @@ function yardHandlers() {
       s.status = status
       bump(s)
       return HttpResponse.json(s)
+    }),
+  ]
+}
+
+// P-35 (FE-055): the look-ups and creating or editing a berthing request, with the rules of
+// port-api.yaml 1.30.0 that the form meets (check digit, draft, cargo, voyage, editable status).
+function requestFormHandlers() {
+  const invalid = (errors) => problem(422, 'VALIDATION_FAILED', { errors })
+  const page = (rows) =>
+    HttpResponse.json({ data: rows, meta: { page: 1, per_page: 100, total: rows.length } })
+  const vesselTypes = seedVesselTypes()
+  const cargoTypes = seedCargoTypes()
+  const OPEN = (r) => !['COMPLETED', 'REJECTED', 'CANCELLED', 'PLAN_CANCELLED'].includes(r.status)
+  const imoOk = (v) =>
+    /^\d{7}$/.test(v ?? '') &&
+    [...v.slice(0, 6)].reduce((s, d, i) => s + Number(d) * (7 - i), 0) % 10 === Number(v[6])
+  const allVessels = () => {
+    const byId = new Map(db.storedVessels.map((v) => [v.id, v]))
+    for (const r of db.berthingRequests) byId.set(r.vessel.id, r.vessel)
+    return [...byId.values()]
+  }
+  const terminalOf = (id) => db.terminals.find((t) => t.id === Number(id))
+
+  // The rules of a request's result, for both create and edit.
+  function check(next, vessel, selfId) {
+    const errors = {}
+    const terminal = terminalOf(next.requested_terminal_id)
+    if (!terminal) errors.requested_terminal_id = ['validation.exists']
+    else if (!terminal.is_active)
+      errors.requested_terminal_id = ['errors.berthing_requests.terminal_inactive']
+    if (!next.carrier_voyage_number) errors.carrier_voyage_number = ['validation.required']
+    if (!next.requested_eta) errors.requested_eta = ['validation.required']
+    if (!(next.arrival_draft > 0)) errors.arrival_draft = ['validation.gt']
+    else if (next.arrival_draft > vessel.max_draft)
+      errors.arrival_draft = ['errors.berthing_requests.arrival_draft_exceeds_max']
+    if (!(next.block_coefficient > 0.3 && next.block_coefficient < 1))
+      errors.block_coefficient = ['validation.between']
+    for (const f of ['gross_tonnage', 'deadweight_tonnes'])
+      if (!(Number.isInteger(next[f]) && next[f] >= 1)) errors[f] = ['validation.min']
+    const container = vessel.vessel_type?.code === 'CONTAINER'
+    if (!container && next.loading_container_count != null)
+      errors.loading_container_count = ['errors.berthing_requests.loading_count_not_container']
+    if (!container && !next.cargo?.length)
+      errors.cargo = ['errors.berthing_requests.cargo_required']
+    const seen = new Set()
+    ;(next.cargo ?? []).forEach((line, i) => {
+      const type = cargoTypes.find((c) => c.id === line.cargo_type_id)
+      const key = `${line.cargo_type_id}-${line.operation}`
+      if (!type) errors[`cargo.${i}.cargo_type_id`] = ['validation.exists']
+      else if (seen.has(key))
+        errors[`cargo.${i}.cargo_type_id`] = ['errors.berthing_requests.cargo_line_duplicate']
+      else if (!type.terminal_ids.includes(Number(next.requested_terminal_id)))
+        errors[`cargo.${i}.cargo_type_id`] = ['errors.berthing_requests.cargo_type_not_handled']
+      seen.add(key)
+      if (!(line.quantity > 0)) errors[`cargo.${i}.quantity`] = ['validation.gt']
+    })
+    if (Object.keys(errors).length) return invalid(errors)
+    const voyage = next.carrier_voyage_number.toUpperCase()
+    if (
+      db.berthingRequests.some(
+        (r) =>
+          r.id !== selfId &&
+          r.vessel.id === vessel.id &&
+          OPEN(r) &&
+          r.carrier_voyage_number.toUpperCase() === voyage,
+      )
+    )
+      return problem(409, 'CONFLICT', { message_key: 'errors.berthing_requests.voyage_taken' })
+    return null
+  }
+
+  return [
+    http.get(`${API}/vessel-types`, () =>
+      currentUser()
+        ? page([...vesselTypes].sort((a, b) => a.code.localeCompare(b.code)))
+        : problem(401, 'UNAUTHENTICATED'),
+    ),
+    http.get(`${API}/cargo-types`, ({ request }) => {
+      if (!currentUser()) return problem(401, 'UNAUTHENTICATED')
+      const terminalId = new URL(request.url).searchParams.get('terminal_id')
+      if (terminalId && !terminalOf(terminalId))
+        return invalid({ terminal_id: ['validation.exists'] })
+      const rows = terminalId
+        ? cargoTypes.filter((c) => c.terminal_ids.includes(Number(terminalId)))
+        : cargoTypes
+      return page(rows)
+    }),
+    http.get(`${API}/vessels`, ({ request }) => {
+      if (!currentUser()) return problem(401, 'UNAUTHENTICATED')
+      const query = new URL(request.url).searchParams
+      const imo = query.get('imo_number')
+      if (imo != null && !/^\d{7}$/.test(imo)) return invalid({ imo_number: ['validation.regex'] })
+      const q = query.get('q')?.toLowerCase()
+      let rows = allVessels().sort((a, b) => a.name.localeCompare(b.name))
+      if (imo) rows = rows.filter((v) => v.imo_number === imo)
+      if (q)
+        rows = rows.filter(
+          (v) =>
+            v.imo_number.startsWith(q) ||
+            v.name.toLowerCase().includes(q) ||
+            v.call_sign?.toLowerCase().includes(q),
+        )
+      return page(rows)
+    }),
+    http.post(`${API}/berthing-requests`, async ({ request }) => {
+      const me = currentUser()
+      if (!me) return problem(401, 'UNAUTHENTICATED')
+      if (me.role !== 'PORT_STAFF') return problem(403, 'FORBIDDEN')
+      const { vessel: sent, ...body } = await request.json()
+      if (!sent) return invalid({ vessel: ['validation.required'] })
+      if (!imoOk(sent.imo_number))
+        return invalid({ 'vessel.imo_number': ['errors.vessels.imo_check_digit'] })
+      let vessel = allVessels().find((v) => v.imo_number === sent.imo_number)
+      if (!vessel) {
+        const type = vesselTypes.find((v) => v.id === sent.vessel_type_id)
+        if (!type) return invalid({ 'vessel.vessel_type_id': ['validation.exists'] })
+        if (!(sent.beam < sent.loa))
+          return invalid({ 'vessel.beam': ['errors.vessels.beam_not_below_loa'] })
+        const id = Math.max(0, ...allVessels().map((v) => v.id)) + 1
+        vessel = {
+          ...sent,
+          id,
+          vessel_type: { id: type.id, code: type.code, name: type.name },
+          version: `v${id}-1`,
+        }
+      }
+      const next = {
+        departure_draft: null,
+        previous_port: null,
+        next_port: null,
+        loading_container_count: null,
+        egmsw_trip_number: null,
+        cargo: [],
+        ...body,
+      }
+      const refused = check(next, vessel, null)
+      if (refused) return refused
+      const id = Math.max(0, ...db.berthingRequests.map((r) => r.id)) + 1
+      const terminal = terminalOf(next.requested_terminal_id)
+      const now = new Date().toISOString()
+      const row = {
+        ...next,
+        id,
+        status: 'SUBMITTED',
+        source: 'MANUAL',
+        carrier_voyage_number: next.carrier_voyage_number.toUpperCase(),
+        submitted_by: me.id,
+        created_at: now,
+        version: `br${id}-1`,
+        vessel,
+        requested_terminal: { id: terminal.id, code: terminal.code, name: terminal.name },
+        submitter: { id: me.id, name: me.name },
+        status_history: [
+          {
+            from_status: null,
+            to_status: 'SUBMITTED',
+            changed_at: now,
+            note: null,
+            changed_by: { id: me.id, name: me.name },
+          },
+        ],
+      }
+      db.berthingRequests.push(row)
+      return HttpResponse.json(row, { status: 201 })
+    }),
+    http.put(`${API}/berthing-requests/:id`, async ({ params, request }) => {
+      const me = currentUser()
+      if (!me) return problem(401, 'UNAUTHENTICATED')
+      if (me.role !== 'PORT_STAFF') return problem(403, 'FORBIDDEN')
+      const found = db.berthingRequests.find((r) => r.id === Number(params.id))
+      if (!found) return problem(404, 'NOT_FOUND')
+      const { version, ...changes } = await request.json()
+      if (version !== found.version)
+        return problem(409, 'VERSION_CONFLICT', {
+          current: { id: found.id, version: found.version },
+        })
+      if (!['SUBMITTED', 'NEEDS_REVISION'].includes(found.status))
+        return problem(409, 'CONFLICT', { message_key: 'errors.berthing_requests.not_editable' })
+      if ('vessel' in changes || 'vessel_id' in changes)
+        return invalid({ vessel: ['validation.prohibited'] })
+      const next = { ...found, ...changes }
+      const refused = check(next, found.vessel, found.id)
+      if (refused) return refused
+      const terminal = terminalOf(next.requested_terminal_id)
+      Object.assign(found, changes, {
+        carrier_voyage_number: next.carrier_voyage_number.toUpperCase(),
+        requested_terminal: { id: terminal.id, code: terminal.code, name: terminal.name },
+      })
+      const [, n = '1'] = found.version.split('-')
+      found.version = `br${found.id}-${Number(n) + 1}`
+      return HttpResponse.json(found)
     }),
   ]
 }

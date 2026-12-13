@@ -1,7 +1,7 @@
 // GENERATED from contracts/port-api.yaml by scripts/api-types.mjs. Do not edit by hand:
 // change the contract file and run `pnpm api:types`. Types are JSDoc only (no TypeScript).
 
-export const API_VERSION = '1.28.0'
+export const API_VERSION = '1.30.0'
 
 // ---- Schemas ----
 
@@ -264,6 +264,24 @@ export const CAPABILITY_UNITS = Object.freeze([
  * @property {string} code
  * @property {string} name
  * @property {EquipmentRole} equipment_role
+ */
+
+/**
+ * @typedef {object} VesselType
+ * @property {number} id
+ * @property {string} code
+ * @property {string} name
+ */
+
+/**
+ * @typedef {object} CargoType
+ * @property {number} id
+ * @property {string} code
+ * @property {string} name
+ * @property {'GENERAL_CARGO' | 'BREAK_BULK' | 'DRY_BULK' | 'LIQUID_BULK' | 'GAS' | 'RO_RO' | 'CONTAINERIZED'} category
+ * @property {string | null} imdg_class The IMDG class code (see `GET /imdg-classes`), or null.
+ * @property {boolean} is_dangerous True when `imdg_class` is set.
+ * @property {Array<number>} terminal_ids The terminals that handle this type, ascending.
  */
 
 /**
@@ -1446,6 +1464,35 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  */
 
 /**
+ * Query of GET /vessel-types.
+ * @typedef {object} VesselTypesListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ */
+
+/**
+ * Answer of GET /vessel-types (200).
+ * @typedef {object} VesselTypesListResponse
+ * @property {Array<VesselType>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Query of GET /cargo-types.
+ * @typedef {object} CargoTypesListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {number} [terminal_id] Only the cargo types this terminal handles. An unknown terminal is 422.
+ */
+
+/**
+ * Answer of GET /cargo-types (200).
+ * @typedef {object} CargoTypesListResponse
+ * @property {Array<CargoType>} data
+ * @property {PageMeta} meta
+ */
+
+/**
  * Query of GET /terminals/{terminal}/equipment.
  * @typedef {object} TerminalEquipmentListQuery
  * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
@@ -2243,6 +2290,22 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  */
 
 /**
+ * Query of GET /vessels.
+ * @typedef {object} VesselsListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {string} [imo_number] Exact IMO number, 7 digits without the "IMO" prefix.
+ * @property {string} [q]
+ */
+
+/**
+ * Answer of GET /vessels (200).
+ * @typedef {object} VesselsListResponse
+ * @property {Array<Vessel>} data
+ * @property {PageMeta} meta
+ */
+
+/**
  * Answer of GET /vessels/{vessel} (200).
  * @typedef {Vessel} VesselsShowResponse
  */
@@ -2421,6 +2484,8 @@ export const OPERATIONS = Object.freeze({
   berthsMaintenance: { method: 'POST', path: '/berths/{berth}/maintenance' },
   equipmentCategoriesList: { method: 'GET', path: '/equipment-categories' },
   capabilityTypesList: { method: 'GET', path: '/capability-types' },
+  vesselTypesList: { method: 'GET', path: '/vessel-types' },
+  cargoTypesList: { method: 'GET', path: '/cargo-types' },
   terminalEquipmentList: { method: 'GET', path: '/terminals/{terminal}/equipment' },
   terminalEquipmentCreate: { method: 'POST', path: '/terminals/{terminal}/equipment' },
   terminalEquipmentShow: { method: 'GET', path: '/terminals/{terminal}/equipment/{equipment}' },
@@ -2523,6 +2588,7 @@ export const OPERATIONS = Object.freeze({
     method: 'PUT',
     path: '/terminals/{terminal}/productivity-profiles/{terminalProductivityProfile}',
   },
+  vesselsList: { method: 'GET', path: '/vessels' },
   vesselsShow: { method: 'GET', path: '/vessels/{vessel}' },
   vesselsUpdate: { method: 'PUT', path: '/vessels/{vessel}' },
   constraintTypesList: { method: 'GET', path: '/constraint-types' },
