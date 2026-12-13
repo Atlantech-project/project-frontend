@@ -5,9 +5,9 @@ import { routes } from '@/app/router'
 import { ROLES } from '@/app/roles'
 import { db, problem } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
-import { listAllUsers, userParams, withRole } from './users'
+import { inBrowser, listAllUsers, userParams, withRole, withTerminal } from './users'
 import { bodyButton, mountAt } from './testing'
-import { choose } from '@/mocks/select'
+import { choose, hasOption } from '@/mocks/select'
 
 const rows = (w) => w.findAll('tbody tr')
 
@@ -74,6 +74,44 @@ describe('P-23 User Management', () => {
     expect(w.text()).toContain('1 user')
     expect(pages.at(-1)).toMatchObject({ page: '1', per_page: '100' })
     expect(pages.at(-1)).not.toHaveProperty('role')
+  })
+
+  it('filters by terminal in the browser, alone and with a role', async () => {
+    db.users.push({ ...db.users[2], id: 6, username: 'terminal.b', name: 'B', terminal_ids: [2] })
+    const pages = []
+    server.use(
+      mswHttp.get('*/users', ({ request }) => {
+        pages.push(Object.fromEntries(new URL(request.url).searchParams))
+      }),
+    )
+    const { wrapper: w } = await mountAt('/admin/users')
+    await vi.waitFor(() => expect(rows(w)).toHaveLength(6))
+    await vi.waitFor(() => expect(hasOption(w, '#users-terminal', '1')).toBe(true))
+    pages.length = 0
+    await choose(w, '#users-terminal', '1')
+    await vi.waitFor(() => expect(rows(w)).toHaveLength(1))
+    expect(rows(w)[0].text()).toContain('terminal.admin')
+    expect(pages.at(-1)).not.toHaveProperty('terminal_id')
+    await choose(w, '#users-role', ROLES.PORT_STAFF)
+    await vi.waitFor(() => expect(w.text()).toContain(en.users.empty.filteredTitle))
+    await choose(w, '#users-role', '')
+    await choose(w, '#users-terminal', '2')
+    await vi.waitFor(() => expect(rows(w)[0]?.text()).toContain('terminal.b'))
+    expect(rows(w)).toHaveLength(1)
+  })
+
+  it('keeps the users of a terminal', () => {
+    const list = [
+      { id: 1, active_role: { role: 'TERMINAL_ADMIN', terminal_id: 1 } },
+      { id: 2, active_role: { role: 'TERMINAL_OFFICER', terminal_id: 2 } },
+      { id: 3, active_role: { role: 'PORT_STAFF', terminal_id: null } },
+      { id: 4, active_role: null },
+    ]
+    expect(withTerminal(list, '1').map((u) => u.id)).toEqual([1])
+    expect(inBrowser(list, { role: 'TERMINAL_OFFICER', terminal: '2' }).map((u) => u.id)).toEqual([
+      2,
+    ])
+    expect(inBrowser(list, { role: '', terminal: '' })).toHaveLength(4)
   })
 
   it('loads users 100 at a time until it has them all', async () => {

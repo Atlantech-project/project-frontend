@@ -1,7 +1,7 @@
 // GENERATED from contracts/port-api.yaml by scripts/api-types.mjs. Do not edit by hand:
 // change the contract file and run `pnpm api:types`. Types are JSDoc only (no TypeScript).
 
-export const API_VERSION = '1.21.0'
+export const API_VERSION = '1.30.0'
 
 // ---- Schemas ----
 
@@ -264,6 +264,24 @@ export const CAPABILITY_UNITS = Object.freeze([
  * @property {string} code
  * @property {string} name
  * @property {EquipmentRole} equipment_role
+ */
+
+/**
+ * @typedef {object} VesselType
+ * @property {number} id
+ * @property {string} code
+ * @property {string} name
+ */
+
+/**
+ * @typedef {object} CargoType
+ * @property {number} id
+ * @property {string} code
+ * @property {string} name
+ * @property {'GENERAL_CARGO' | 'BREAK_BULK' | 'DRY_BULK' | 'LIQUID_BULK' | 'GAS' | 'RO_RO' | 'CONTAINERIZED'} category
+ * @property {string | null} imdg_class The IMDG class code (see `GET /imdg-classes`), or null.
+ * @property {boolean} is_dangerous True when `imdg_class` is set.
+ * @property {Array<number>} terminal_ids The terminals that handle this type, ascending.
  */
 
 /**
@@ -554,9 +572,14 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * @property {number} max_draft Summer draught in metres, above 0.
  * @property {number | null} net_tonnage
  * @property {number | null} moulded_depth Metres, above 0.
- * @property {string | null} call_sign
+ * @property {string} call_sign Radio call sign; required since DEC-64.
  * @property {string | null} flag_state ISO 3166-1 alpha-2.
  * @property {string} version
+ */
+
+/**
+ * The answer to customs approval (P3-I7).
+ * @typedef {BerthingRequest & { part1_run: { id: number, status: 'QUEUED', queued_at: DateTime } }} CustomsApprovalAccepted
  */
 
 /**
@@ -575,6 +598,7 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * @property {number} deadweight_tonnes
  * @property {number | null} loading_container_count
  * @property {string | null} egmsw_trip_number
+ * @property {string | null} carrier_voyage_number The carrier's voyage number, upper case (DEC-64). Null only on requests stored before it was required.
  * @property {number | null} submitted_by
  * @property {DateTime} created_at
  * @property {string} version Opaque version token; send it back with every update.
@@ -586,9 +610,65 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  */
 
 /**
+ * A BAPLIE file. The storage path and the staged payload are never returned.
+ * @typedef {object} BaplieFile
+ * @property {number} id
+ * @property {number} berthing_request_id
+ * @property {number} vessel_id The vessel of the berthing request.
+ * @property {string} file_hash_sha256
+ * @property {'STAGED' | 'ACTIVE' | 'REPLACED' | 'WITHDRAWN'} status
+ * @property {'PENDING' | 'PARSED' | 'FAILED' | 'QUARANTINED'} parse_status
+ * @property {boolean} is_manually_corrected
+ * @property {number} uploaded_by
+ * @property {DateTime} uploaded_at
+ * @property {string} version Opaque version token; send it back with every update.
+ * @property {{ id: number, name: string }} [uploader] Present on the list and the single file, not on the upload and the withdraw.
+ * @property {{ id: number, imo_number: string, name: string }} [vessel] Present on the list and the single file.
+ * @property {{ status: 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED' | 'REPLACED', outcome: 'PARSED' | 'QUARANTINED' | 'REJECTED' | null, error_category: 'INVALID_ENVELOPE' | 'PRECONDITION_FAILED' | 'DATA_UNAVAILABLE' | 'CONFIGURATION_ERROR' | 'TIMEOUT' | 'INTERNAL_ERROR' | null, container_count: number | null, queued_at: DateTime, finished_at: string | null } | null} [latest_parse_run] The newest parse run; null before any run. Present on the list and the single file.
+ * @property {{ error: number, warning: number }} [issue_counts] Present on the list and the single file.
+ */
+
+/**
+ * @typedef {object} BaplieParseIssue
+ * @property {number} id
+ * @property {'ERROR' | 'WARNING'} severity
+ * @property {string | null} segment_ref
+ * @property {string} message The parser's English text, shown as it is.
+ */
+
+/**
+ * One manifest line. Commercially sensitive.
+ * @typedef {object} ManifestContainer
+ * @property {number} id
+ * @property {number} baplie_file_id
+ * @property {string} container_number
+ * @property {{ code: string, length_ft: number, is_high_cube: boolean, type_group: 'GENERAL' | 'REEFER' | 'TANK' | 'OPEN_TOP' | 'FLAT_RACK' | 'VENTILATED' | 'BULK', is_reefer: boolean, teu_factor: number }} size_type
+ * @property {'FULL' | 'EMPTY' | null} full_empty
+ * @property {number | null} weight_kg
+ * @property {string | null} imdg_class
+ * @property {number | null} reefer_set_temperature
+ * @property {{ bay: number | null, row: number | null, tier: number | null }} stowage
+ * @property {string | null} port_of_load
+ * @property {string | null} port_of_discharge
+ * @property {{ front_cm: number | null, back_cm: number | null, right_cm: number | null, left_cm: number | null, height_cm: number | null } | null} oog The overhangs in cm; null when the line has none.
+ */
+
+/**
+ * @typedef {object} WithdrawBaplieFileRequest
+ * @property {string} version The `version` last read.
+ */
+
+/**
+ * @typedef {object} UploadBaplieFileRequest
+ * @property {string} file At most 10 MB; extension `.edi`, `.txt` or `.baplie`.
+ * @property {number} [berthing_request_id] The request the file belongs to. Optional; without it the file header chooses the request (P3-H2).
+ */
+
+/**
  * @typedef {object} CreateBerthingRequestRequest
- * @property {{ imo_number: string, name: string, vessel_type_id: number, loa: number, beam: number, max_draft: number, net_tonnage?: number | null, moulded_depth?: number | null, call_sign?: string | null, flag_state?: string | null }} vessel
+ * @property {{ imo_number: string, name: string, vessel_type_id: number, loa: number, beam: number, max_draft: number, net_tonnage?: number | null, moulded_depth?: number | null, call_sign: string, flag_state?: string | null }} vessel
  * @property {number} requested_terminal_id
+ * @property {string} carrier_voyage_number The carrier's voyage number (BAPLIE `TDT` 8028 / `RFF+VON`), stored in upper case; one open request per vessel and number (DEC-64).
  * @property {string} requested_eta With `Z` or an offset; not older than the port setting `berthing_eta_past_tolerance_hours` allows, and before the year 9000.
  * @property {number} arrival_draft Metres, more than 0 and not more than the vessel's `max_draft`.
  * @property {number | null} [departure_draft]
@@ -606,6 +686,7 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * Only what changes, with the `version` last read.
  * @typedef {object} UpdateBerthingRequestRequest
  * @property {number} [requested_terminal_id]
+ * @property {string} [carrier_voyage_number] The carrier's voyage number (BAPLIE `TDT` 8028 / `RFF+VON`), stored in upper case; one open request per vessel and number (DEC-64).
  * @property {string} [requested_eta] With `Z` or an offset; not older than the port setting `berthing_eta_past_tolerance_hours` allows, and before the year 9000.
  * @property {number} [arrival_draft] Metres, more than 0 and not more than the vessel's `max_draft`.
  * @property {number | null} [departure_draft]
@@ -859,7 +940,7 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * @property {number} [max_draft] Summer draught in metres, above 0.
  * @property {number | null} [net_tonnage]
  * @property {number | null} [moulded_depth] Metres, above 0.
- * @property {string | null} [call_sign]
+ * @property {string} [call_sign] May be corrected, never emptied (DEC-64).
  * @property {string | null} [flag_state] ISO 3166-1 alpha-2.
  * @property {string} version The `version` last read.
  */
@@ -1379,6 +1460,35 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  * Answer of GET /capability-types (200).
  * @typedef {object} CapabilityTypesListResponse
  * @property {Array<CapabilityType>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Query of GET /vessel-types.
+ * @typedef {object} VesselTypesListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ */
+
+/**
+ * Answer of GET /vessel-types (200).
+ * @typedef {object} VesselTypesListResponse
+ * @property {Array<VesselType>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Query of GET /cargo-types.
+ * @typedef {object} CargoTypesListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {number} [terminal_id] Only the cargo types this terminal handles. An unknown terminal is 422.
+ */
+
+/**
+ * Answer of GET /cargo-types (200).
+ * @typedef {object} CargoTypesListResponse
+ * @property {Array<CargoType>} data
  * @property {PageMeta} meta
  */
 
@@ -1922,6 +2032,7 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  * @property {number} [terminal_id]
  * @property {number} [vessel_id]
  * @property {string} [q]
+ * @property {string} [carrier_voyage_number] Exact match in any case (DEC-64).
  * @property {DateTime} [eta_from]
  * @property {DateTime} [eta_to]
  */
@@ -1969,6 +2080,16 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  */
 
 /**
+ * Body of POST /berthing-requests/{berthingRequest}/customs-approval.
+ * @typedef {BerthingRequestVersion} BerthingRequestsCustomsApprovalBody
+ */
+
+/**
+ * Answer of POST /berthing-requests/{berthingRequest}/customs-approval (202).
+ * @typedef {CustomsApprovalAccepted} BerthingRequestsCustomsApprovalResponse
+ */
+
+/**
  * Body of POST /berthing-requests/{berthingRequest}/return.
  * @typedef {BerthingRequestReason} BerthingRequestsReturnBody
  */
@@ -2006,6 +2127,29 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
 /**
  * Answer of POST /berthing-requests/{berthingRequest}/cancel (200).
  * @typedef {BerthingRequest} BerthingRequestsCancelResponse
+ */
+
+/**
+ * Query of GET /baplie-files.
+ * @typedef {object} BaplieFilesListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {number} [berthing_request_id]
+ * @property {number} [vessel_id]
+ * @property {'STAGED' | 'ACTIVE' | 'REPLACED' | 'WITHDRAWN'} [status]
+ * @property {'PENDING' | 'PARSED' | 'FAILED' | 'QUARANTINED'} [parse_status]
+ */
+
+/**
+ * Answer of GET /baplie-files (200).
+ * @typedef {object} BaplieFilesListResponse
+ * @property {Array<BaplieFile>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Answer of POST /baplie-files (201).
+ * @typedef {BaplieFile} BaplieFilesUploadResponse
  */
 
 /**
@@ -2146,6 +2290,22 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  */
 
 /**
+ * Query of GET /vessels.
+ * @typedef {object} VesselsListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {string} [imo_number] Exact IMO number, 7 digits without the "IMO" prefix.
+ * @property {string} [q]
+ */
+
+/**
+ * Answer of GET /vessels (200).
+ * @typedef {object} VesselsListResponse
+ * @property {Array<Vessel>} data
+ * @property {PageMeta} meta
+ */
+
+/**
  * Answer of GET /vessels/{vessel} (200).
  * @typedef {Vessel} VesselsShowResponse
  */
@@ -2244,6 +2404,52 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  * @typedef {TideConstituentSet} TideConstituentSetsActivateResponse
  */
 
+/**
+ * Answer of GET /baplie-files/{baplieFile} (200).
+ * @typedef {BaplieFile} BaplieFilesShowResponse
+ */
+
+/**
+ * Query of GET /baplie-files/{baplieFile}/issues.
+ * @typedef {object} BaplieFilesIssuesQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {'ERROR' | 'WARNING'} [severity]
+ */
+
+/**
+ * Answer of GET /baplie-files/{baplieFile}/issues (200).
+ * @typedef {object} BaplieFilesIssuesResponse
+ * @property {Array<BaplieParseIssue>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Query of GET /berthing-requests/{berthingRequest}/containers.
+ * @typedef {object} BerthingRequestContainersQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {'FULL' | 'EMPTY' | 'MISSING'} [full_empty]
+ * @property {string} [q]
+ */
+
+/**
+ * Answer of GET /berthing-requests/{berthingRequest}/containers (200).
+ * @typedef {object} BerthingRequestContainersResponse
+ * @property {Array<ManifestContainer>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Body of POST /baplie-files/{baplieFile}/withdraw.
+ * @typedef {WithdrawBaplieFileRequest} BaplieFilesWithdrawBody
+ */
+
+/**
+ * Answer of POST /baplie-files/{baplieFile}/withdraw (200).
+ * @typedef {BaplieFile} BaplieFilesWithdrawResponse
+ */
+
 export const OPERATIONS = Object.freeze({
   authLogin: { method: 'POST', path: '/auth/login' },
   authMobileLogin: { method: 'POST', path: '/auth/mobile/login' },
@@ -2251,6 +2457,7 @@ export const OPERATIONS = Object.freeze({
   authChangePassword: { method: 'POST', path: '/auth/change-password' },
   authLogout: { method: 'POST', path: '/auth/logout' },
   auditLogsList: { method: 'GET', path: '/audit-logs' },
+  eventsStream: { method: 'GET', path: '/events' },
   usersList: { method: 'GET', path: '/users' },
   usersCreate: { method: 'POST', path: '/users' },
   usersShow: { method: 'GET', path: '/users/{user}' },
@@ -2277,6 +2484,8 @@ export const OPERATIONS = Object.freeze({
   berthsMaintenance: { method: 'POST', path: '/berths/{berth}/maintenance' },
   equipmentCategoriesList: { method: 'GET', path: '/equipment-categories' },
   capabilityTypesList: { method: 'GET', path: '/capability-types' },
+  vesselTypesList: { method: 'GET', path: '/vessel-types' },
+  cargoTypesList: { method: 'GET', path: '/cargo-types' },
   terminalEquipmentList: { method: 'GET', path: '/terminals/{terminal}/equipment' },
   terminalEquipmentCreate: { method: 'POST', path: '/terminals/{terminal}/equipment' },
   terminalEquipmentShow: { method: 'GET', path: '/terminals/{terminal}/equipment/{equipment}' },
@@ -2340,6 +2549,10 @@ export const OPERATIONS = Object.freeze({
     method: 'POST',
     path: '/berthing-requests/{berthingRequest}/preliminary-approval',
   },
+  berthingRequestsCustomsApproval: {
+    method: 'POST',
+    path: '/berthing-requests/{berthingRequest}/customs-approval',
+  },
   berthingRequestsReturn: { method: 'POST', path: '/berthing-requests/{berthingRequest}/return' },
   berthingRequestsResubmit: {
     method: 'POST',
@@ -2347,6 +2560,8 @@ export const OPERATIONS = Object.freeze({
   },
   berthingRequestsReject: { method: 'POST', path: '/berthing-requests/{berthingRequest}/reject' },
   berthingRequestsCancel: { method: 'POST', path: '/berthing-requests/{berthingRequest}/cancel' },
+  baplieFilesList: { method: 'GET', path: '/baplie-files' },
+  baplieFilesUpload: { method: 'POST', path: '/baplie-files' },
   systemInfo: { method: 'GET', path: '/system/info' },
   portProfileShow: { method: 'GET', path: '/port-profile' },
   portProfileUpdate: { method: 'PUT', path: '/port-profile/{portProfile}' },
@@ -2373,6 +2588,7 @@ export const OPERATIONS = Object.freeze({
     method: 'PUT',
     path: '/terminals/{terminal}/productivity-profiles/{terminalProductivityProfile}',
   },
+  vesselsList: { method: 'GET', path: '/vessels' },
   vesselsShow: { method: 'GET', path: '/vessels/{vessel}' },
   vesselsUpdate: { method: 'PUT', path: '/vessels/{vessel}' },
   constraintTypesList: { method: 'GET', path: '/constraint-types' },
@@ -2386,4 +2602,11 @@ export const OPERATIONS = Object.freeze({
     method: 'POST',
     path: '/tide-constituent-sets/{tideConstituentSet}/activate',
   },
+  baplieFilesShow: { method: 'GET', path: '/baplie-files/{baplieFile}' },
+  baplieFilesIssues: { method: 'GET', path: '/baplie-files/{baplieFile}/issues' },
+  berthingRequestContainers: {
+    method: 'GET',
+    path: '/berthing-requests/{berthingRequest}/containers',
+  },
+  baplieFilesWithdraw: { method: 'POST', path: '/baplie-files/{baplieFile}/withdraw' },
 })

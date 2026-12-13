@@ -344,6 +344,55 @@
     "tide_sets": {
       "datum_mismatch": "The tide set datum must match the depth datum of the active navigation channel and every berth.",
       "empty": "This tide set has no constituents and can't be activated."
+    },
+    "berthing_requests": {
+      "illegal_transition": "This action is not allowed while the berthing request is in its current status.",
+      "net_tonnage_required": "Enter the net tonnage of the vessel before approving the request.",
+      "moulded_depth_required": "Enter the moulded depth of the vessel before approving the request.",
+      "manifest_incomplete": "Customs approval is blocked: at least one container line in the BAPLIE manifest has no full or empty status, or no port of discharge.",
+      "reason_required": "Enter a reason.",
+      "reason_too_long": "The reason cannot be longer than 500 characters.",
+      "not_editable": "A request can be edited only before preliminary approval.",
+      "terminal_inactive": "A request can't be made for an inactive terminal.",
+      "trip_number_taken": "Another request already uses this EGMSW trip number.",
+      "cargo_required": "A vessel that is not a container ship needs at least one cargo line.",
+      "cargo_line_duplicate": "Each cargo type appears once per operation.",
+      "cargo_type_not_handled": "The requested terminal doesn't handle this cargo type.",
+      "loading_count_not_container": "A loading container count is only for a container ship.",
+      "arrival_draft_exceeds_max": "The arrival draft can't be deeper than the vessel's max draft.",
+      "eta_too_old": "The requested arrival time is too far in the past.",
+      "vessel_has_open_request": "The vessel already has an open request with an arrival time close to this one.",
+      "voyage_taken": "The vessel already has an open request with this carrier voyage number."
+    },
+    "baplie_files": {
+      "duplicate_file": "This file was already uploaded for this berthing request.",
+      "parse_pending": "Another BAPLIE file of this berthing request is still waiting for its parse result.",
+      "request_closed": "A BAPLIE file cannot be uploaded for a closed berthing request.",
+      "already_withdrawn": "This file was already withdrawn.",
+      "used_by_plan": "A confirmed plan used this file. Cancel the plan first.",
+      "no_matching_request": "No open berthing request matches the vessel and voyage in this file. Choose the request.",
+      "several_matching_requests": "More than one open berthing request matches the vessel and voyage in this file. Choose the request."
+    },
+    "tug_masters": {
+      "tug_taken": "This tug already has a tug master. Unlink it first."
+    },
+    "equipment": {
+      "not_container_terminal": "Equipment is kept for container terminals only.",
+      "units_exceed_quantity": "Units in maintenance and blocked can't be more than the quantity."
+    },
+    "productivity_profiles": {
+      "overlap": "This period shares a day with another profile of the same vessel type."
+    },
+    "yard": {
+      "not_container_terminal": "Yards are for container terminals only.",
+      "zone_has_blocks": "The zone still has blocks. Delete them first.",
+      "run_in_progress": "A yard placement run is in progress. Try again when it ends.",
+      "slots_in_use": "A slot holds a container, is blocked or is used by a placement, so nothing was changed.",
+      "slot_occupied": "A slot that holds a container can't be blocked."
+    },
+    "vessels": {
+      "imo_check_digit": "The IMO number must be 7 digits with a correct check digit.",
+      "beam_not_below_loa": "The beam must be less than the LOA."
     }
   },
   "validation": {
@@ -767,6 +816,8 @@
       "searchPlaceholder": "Search name or username",
       "role": "Role",
       "allRoles": "All roles",
+      "terminal": "Terminal",
+      "allTerminals": "All terminals",
       "status": "Account status",
       "statuses": {
         "all": "All statuses",
@@ -1562,5 +1613,1073 @@
   },
   "toast": {
     "close": "Dismiss message"
+  },
+  "requests": {
+    "title": "Berthing requests",
+    "intro": "Berthing requests for vessels calling at the port, newest first.",
+    "new": "New request",
+    "live": {
+      "on": "Live status updates",
+      "off": "Live updates paused",
+      "updated": "Last update: {time} UTC"
+    },
+    "filters": {
+      "search": "Vessel",
+      "searchPlaceholder": "Name or IMO number",
+      "status": "Request status",
+      "allStatuses": "All statuses",
+      "terminal": "Requested terminal",
+      "allTerminals": "All terminals",
+      "etaFrom": "ETA from",
+      "etaTo": "ETA to",
+      "badRange": "The end date is before the start date.",
+      "clear": "Clear filters"
+    },
+    "table": {
+      "title": "Berthing request register",
+      "utc": "Times in UTC",
+      "request": "Request",
+      "vessel": "Vessel",
+      "terminal": "Requested terminal",
+      "eta": "ETA",
+      "status": "Status",
+      "created": "Created by",
+      "createdAt": "{day} · {time} UTC",
+      "actions": "Actions",
+      "number": "Request {id}",
+      "imo": "IMO {imo}",
+      "terminalNumber": "Terminal #{id}",
+      "utcTime": "{time} UTC",
+      "updatedLive": "Updated just now",
+      "open": "Open",
+      "openRow": "Open request {id}",
+      "shown": "Showing {from}–{to} of {total}",
+      "page": "Page {page} of {pages}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "error": "The berthing requests could not be loaded.",
+    "empty": {
+      "title": "No berthing requests yet",
+      "body": "Requests appear here when Port Authority Staff create them.",
+      "filteredTitle": "No requests match these filters",
+      "filteredBody": "Change or clear the filters to see more requests."
+    },
+    "lifecycleTitle": "Request lifecycle",
+    "lifecycle": "Submitted, then preliminary approved (or returned for revision, rejected or cancelled), customs approved, entry window confirmed, recommendation generated, plan confirmed and completed. Statuses change on the request details page and update here by themselves."
+  },
+  "requestDetails": {
+    "title": "Berthing request details",
+    "back": "Back to berthing requests",
+    "subject": "berthing request",
+    "edit": "Edit request",
+    "error": "The request could not be loaded.",
+    "missing": {
+      "title": "Request not found",
+      "body": "This berthing request does not exist or is outside your terminal."
+    },
+    "fields": {
+      "terminal": "Requested terminal",
+      "source": "Source",
+      "createdBy": "Created by",
+      "created": "Creation time",
+      "vesselName": "Vessel name",
+      "imo": "IMO number",
+      "callSign": "Call sign",
+      "vesselType": "Vessel type",
+      "loa": "LOA (length overall)",
+      "beam": "Beam",
+      "maxDraft": "Max draft",
+      "flag": "Flag state",
+      "voyage": "Carrier voyage number",
+      "eta": "Requested ETA",
+      "arrivalDraft": "Arrival draft",
+      "departureDraft": "Departure draft",
+      "previousPort": "Previous port",
+      "nextPort": "Next port",
+      "grossTonnage": "Gross tonnage",
+      "deadweight": "Deadweight",
+      "blockCoefficient": "Block coefficient",
+      "containers": "Containers to load",
+      "egmsw": "EGMSW trip number"
+    },
+    "sources": {
+      "MANUAL": "Manual",
+      "EXTERNAL": "External system"
+    },
+    "units": {
+      "metres": "{value} m",
+      "tonnes": "{value} t"
+    },
+    "vessel": {
+      "title": "Vessel"
+    },
+    "call": {
+      "title": "Port call"
+    },
+    "cargo": {
+      "title": "Cargo",
+      "line": "{operation} · {quantity} {unit} · cargo type {type}",
+      "operations": {
+        "DISCHARGE": "Discharge",
+        "LOAD": "Load"
+      },
+      "units": {
+        "TONNES": "t",
+        "CUBIC_METRES": "m³",
+        "UNITS": "units"
+      }
+    },
+    "returned": {
+      "title": "Returned for revision",
+      "noReason": "No reason was given."
+    },
+    "closed": {
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled"
+    },
+    "timeline": {
+      "title": "Request status timeline",
+      "order": "Oldest → current · UTC",
+      "from": "Previous status",
+      "to": "New status",
+      "by": "Changed by",
+      "at": "Time",
+      "system": "System"
+    },
+    "decision": {
+      "title": "Preliminary approval"
+    },
+    "panel": {
+      "SUBMITTED": "Approve to move on to customs approval, return it to the requester for revision, or reject it. Returning and rejecting need a reason.",
+      "NEEDS_REVISION": "Returned with a reason. Waiting for the requester to edit and resubmit; no decision can be recorded now.",
+      "PRELIMINARY_APPROVED": "Preliminary approval is recorded. Record customs approval once customs has cleared the call: the entry windows are then calculated.",
+      "other": "No decision is open in this status.",
+      "creatorOnly": "Only the person who created the request can resubmit it.",
+      "readOnly": "Read-only: decisions are recorded by Port Authority Staff."
+    },
+    "customs": {
+      "title": "Customs approval",
+      "recorded": "Recorded by {name} · {time}.",
+      "calculating": "Calculating entry windows…",
+      "calculatingBody": "The entry-window calculation started. The result appears here when it is ready.",
+      "ready": "Entry windows are ready",
+      "readyBody": "The calculation finished. Review the proposal in Entry-Time Window Review.",
+      "outcomes": {
+        "WINDOWS_FOUND": "Entry windows were found. Review the proposal in Entry-Time Window Review.",
+        "NO_FEASIBLE_WINDOW": "No feasible entry window was found for the requested ETA.",
+        "ENV_DATA_UNAVAILABLE": "The windows could not be calculated: environmental data is missing for this period."
+      },
+      "failed": "Entry-window calculation failed",
+      "failedBody": "The AI could not calculate the entry windows. Try again later or contact the system administrator.",
+      "fixManifest": "Correct the container lines on the BAPLIE file of this request, then try again."
+    },
+    "actions": {
+      "preliminary-approval": "Approve preliminary",
+      "return": "Return for revision",
+      "reject": "Reject",
+      "resubmit": "Resubmit",
+      "cancel": "Cancel request",
+      "customs-approval": "Record customs approval"
+    },
+    "done": {
+      "preliminary-approval": "Request {id} was preliminarily approved.",
+      "return": "Request {id} was returned for revision.",
+      "reject": "Request {id} was rejected.",
+      "resubmit": "Request {id} was resubmitted.",
+      "cancel": "Request {id} was cancelled.",
+      "customs-approval": "Customs approval was recorded for request {id}."
+    },
+    "reason": {
+      "label": "Reason",
+      "hint": "{count} / {max} characters · shown to the requester",
+      "back": "Back",
+      "required": "Enter a reason.",
+      "tooLong": "The reason cannot be longer than 500 characters.",
+      "titles": {
+        "return": "Return request {id} for revision?",
+        "reject": "Reject request {id}?",
+        "cancel": "Cancel request {id}?"
+      },
+      "bodies": {
+        "return": "The requester can edit the request and resubmit it.",
+        "reject": "Rejection is final: the request cannot be reopened.",
+        "cancel": "Cancellation is final: the request cannot be reopened."
+      }
+    },
+    "baplieFiles": "BAPLIE files"
+  },
+  "baplie": {
+    "title": "BAPLIE files",
+    "subject": "BAPLIE file",
+    "intro": "BAPLIE files carry the container stowage of arriving vessels. Each file belongs to one berthing request and is parsed after upload; a corrected file is uploaded again and the old one becomes Replaced.",
+    "drop": {
+      "title": "Drag and drop a BAPLIE file here",
+      "hint": "Or choose a file · {types} · at most 10 MB",
+      "choose": "Upload BAPLIE"
+    },
+    "filters": {
+      "status": "File status",
+      "allStatuses": "All file statuses",
+      "parse": "Processing status",
+      "allParse": "All processing statuses",
+      "request": "Request number",
+      "requestPlaceholder": "e.g. 1555",
+      "clear": "Clear filters"
+    },
+    "parse": {
+      "PENDING": "Parsing in progress",
+      "PARSED": "Parsed",
+      "FAILED": "Failed",
+      "QUARANTINED": "Quarantined"
+    },
+    "detail": {
+      "queued": "Waiting for the parser.",
+      "running": "The parser is reading the file.",
+      "containers": "{count} container | {count} containers",
+      "errors": "{count} error | {count} errors",
+      "warnings": "{count} warning | {count} warnings",
+      "quarantined": "Held for review",
+      "clean": "Recorded with no issues."
+    },
+    "errorCategories": {
+      "INVALID_ENVELOPE": "Unreadable content: the file is not a valid BAPLIE message.",
+      "PRECONDITION_FAILED": "The file does not match its berthing request.",
+      "DATA_UNAVAILABLE": "Data needed to parse the file is unavailable.",
+      "CONFIGURATION_ERROR": "The parser is not configured correctly. Contact the system administrator.",
+      "TIMEOUT": "The parser took too long. Upload the file again.",
+      "INTERNAL_ERROR": "The parser failed. Upload the file again or contact the system administrator."
+    },
+    "table": {
+      "title": "Uploaded files",
+      "utc": "Times in UTC",
+      "file": "File",
+      "vessel": "Vessel",
+      "uploaded": "Uploaded by",
+      "processing": "Processing status",
+      "actions": "Actions",
+      "number": "File {id}",
+      "corrected": "Corrected by hand",
+      "issues": "Issues ({count})",
+      "shown": "Showing {from}–{to} of {total} files",
+      "cargo": "Vessel & cargo",
+      "label": "BAPLIE · {vessel} · voyage {voyage} · {day} {time}",
+      "labelNoVoyage": "BAPLIE · {vessel} · {day} {time}"
+    },
+    "error": "The BAPLIE files could not be loaded.",
+    "empty": {
+      "title": "No BAPLIE files yet",
+      "body": "Upload the BAPLIE file of an arriving vessel to see its containers.",
+      "filteredTitle": "No files match",
+      "filteredBody": "Try another status or request number."
+    },
+    "rulesTitle": "How parsing works",
+    "rules": "Parsing is deterministic: a file with invalid, corrupted or incomplete required data fails with its reason, and nothing of it is recorded. A wrong file is withdrawn; a corrected one is uploaded again and the old file becomes Replaced.",
+    "upload": {
+      "title": "Upload a BAPLIE file",
+      "request": "Berthing request",
+      "auto": "Match from the file header",
+      "autoHint": "The request is found from the vessel and voyage in the file. Choose one only to link it yourself.",
+      "chooseHint": "No single open request matches this file. Choose the request it belongs to.",
+      "chooseRequest": "Choose the request",
+      "requestOption": "Request {id} · {vessel} · voyage {voyage}",
+      "send": "Upload",
+      "linkAndSend": "Link and upload",
+      "cancel": "Cancel",
+      "rejected": "Upload rejected",
+      "done": "File uploaded for request {id}. Parsing has started.",
+      "megabytes": "{value} MB",
+      "kilobytes": "{value} KB",
+      "fileProblems": {
+        "type": "Choose an .edi, .txt or .baplie file.",
+        "size": "The file is larger than 10 MB.",
+        "empty": "The file is empty."
+      }
+    },
+    "issues": {
+      "title": "Parse issues · file {id}",
+      "ERROR": "Error",
+      "WARNING": "Warning",
+      "note": "Messages are the parser's own text.",
+      "close": "Close"
+    },
+    "withdraw": {
+      "action": "Withdraw",
+      "row": "Withdraw file {id}",
+      "title": "Withdraw file {id}?",
+      "body": "The file stays on record as Withdrawn and is no longer used.",
+      "bodyActive": "The file stays on record as Withdrawn. The previous file of this request, if any, becomes active again.",
+      "back": "Back",
+      "confirm": "Withdraw file",
+      "done": "File {id} was withdrawn."
+    }
+  },
+  "vesselCargo": {
+    "title": "Vessel & cargo data",
+    "request": "Berthing request",
+    "chooseRequest": "Choose a request",
+    "requestOption": "Request {id} · {vessel} · voyage {voyage}",
+    "openRequest": "Open request",
+    "noRequest": {
+      "title": "No berthing requests yet",
+      "body": "Vessel and cargo data appears here once a berthing request exists."
+    },
+    "source": "Containers from the active BAPLIE file {id}.",
+    "sourceLink": "BAPLIE files",
+    "noSource": "No active BAPLIE file for this request yet: upload one on BAPLIE files.",
+    "incomplete": {
+      "title": "Incomplete vessel information",
+      "body": "Not provided: {fields}. Add them before the request is preliminarily approved."
+    },
+    "vesselTitle": "Vessel summary",
+    "vesselError": "The vessel could not be loaded.",
+    "notProvided": "Not provided",
+    "none": "None",
+    "fields": {
+      "vesselName": "Vessel name",
+      "imo": "IMO number",
+      "callSign": "Call sign",
+      "vesselType": "Vessel type",
+      "loa": "LOA (length overall)",
+      "beam": "Beam",
+      "maxDraft": "Max draft",
+      "netTonnage": "Net tonnage",
+      "mouldedDepth": "Moulded depth",
+      "flag": "Flag state"
+    },
+    "summary": {
+      "title": "Container summary",
+      "total": "{count} container | {count} containers",
+      "incomplete": "No incomplete lines | {count} incomplete line (blocks customs approval) | {count} incomplete lines (block customs approval)",
+      "showIncomplete": "Show incomplete lines"
+    },
+    "filters": {
+      "search": "Search containers",
+      "searchPlaceholder": "Container number",
+      "fullEmpty": "Full / empty",
+      "clear": "Clear filters"
+    },
+    "fullEmpty": {
+      "all": "All containers",
+      "FULL": "Full",
+      "EMPTY": "Empty",
+      "MISSING": "Incomplete lines"
+    },
+    "size": "{length}' {kind} · {code}",
+    "highCube": "HC",
+    "groups": {
+      "GENERAL": "Dry",
+      "REEFER": "Reefer",
+      "TANK": "Tank",
+      "OPEN_TOP": "Open top",
+      "FLAT_RACK": "Flat rack",
+      "VENTILATED": "Ventilated",
+      "BULK": "Bulk"
+    },
+    "kg": "{value} kg",
+    "manifest": {
+      "title": "Container manifest",
+      "readOnly": "Read-only · from the BAPLIE file",
+      "error": "The manifest could not be loaded.",
+      "emptyTitle": "No containers",
+      "emptyBody": "This request has no active BAPLIE file with containers yet.",
+      "filteredTitle": "No containers match",
+      "filteredBody": "Try another container number or filter.",
+      "shown": "Showing {from}–{to} of {total} containers",
+      "columns": {
+        "container": "Container number",
+        "size": "Size & type",
+        "fullEmpty": "Full / empty",
+        "weight": "Weight",
+        "hazard": "Hazard class",
+        "stowage": "Stowage (bay / row / tier)",
+        "pol": "Port of loading",
+        "pod": "Port of discharge"
+      }
+    },
+    "edit": {
+      "open": "Edit vessel particulars",
+      "title": "Edit particulars · {name}",
+      "subject": "vessel",
+      "fixed": "The IMO number and vessel type cannot be changed here.",
+      "cancel": "Cancel",
+      "save": "Save particulars",
+      "done": "Particulars of {name} saved.",
+      "rules": {
+        "required": "Required.",
+        "positive": "Enter a number above 0.",
+        "whole": "Enter a whole number.",
+        "beamBelowLoa": "The beam must be less than the LOA.",
+        "flag": "Two letters, e.g. EG."
+      }
+    }
+  },
+  "tugs": {
+    "title": "Tugboat Fleet",
+    "intro": "The port's tugs with their power, capacity, current status and tug master.",
+    "add": "Add Tugboat",
+    "subject": "tug",
+    "error": "Couldn't load the tug fleet",
+    "created": "{name} added to the fleet.",
+    "saved": "{name} saved.",
+    "activated": "{name} is available again.",
+    "deactivated": "{name} is inactive.",
+    "readOnlyTitle": "View only",
+    "readOnlyBody": "The Tug Manager adds, edits and deactivates tugs.",
+    "units": {
+      "BOLLARD_PULL_TONNES": "{value} t bollard pull",
+      "HP": "{value} hp",
+      "KW": "{value} kW"
+    },
+    "filters": {
+      "status": "Status",
+      "allStatuses": "All statuses"
+    },
+    "table": {
+      "title": "Tugboat fleet",
+      "count": "{count} tug | {count} tugs",
+      "name": "Tugboat",
+      "power": "Power",
+      "capacity": "Capacity",
+      "status": "Current status",
+      "master": "Tug master",
+      "actions": "Actions",
+      "masterInactive": "Account inactive",
+      "edit": "Edit",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "editRow": "Edit {name}",
+      "activateRow": "Activate {name}",
+      "deactivateRow": "Deactivate {name}",
+      "note": "A tug without a tug master isn't offered to planning. Link tug masters on the Tug Masters page."
+    },
+    "empty": {
+      "title": "No tugs yet",
+      "body": "Add the port's tugs to build the fleet.",
+      "bodyReadOnly": "The Tug Manager hasn't added any tugs yet.",
+      "filteredTitle": "No tugs match",
+      "filteredBody": "Try another status or clear the filter.",
+      "clear": "Clear filter"
+    },
+    "form": {
+      "newTitle": "Add Tugboat",
+      "editTitle": "Edit {name}",
+      "name": "Tugboat name",
+      "power": "Power (t bollard pull)",
+      "powerHint": "More than 0, up to 2 decimals.",
+      "capacity": "Capacity",
+      "optional": "Optional",
+      "status": "Current status",
+      "statusHint": "Busy is set by the tug master's tablet during a job.",
+      "masterTitle": "Tug master",
+      "masterLinked": "{name} is this tug's tug master. Change it on the Tug Masters page.",
+      "masterNone": "No tug master yet. Link one on the Tug Masters page; until then the tug isn't offered to planning.",
+      "plansTitle": "Confirmed plans don't change",
+      "plansBody": "Editing a tug never changes a confirmed plan. Only pending recommendations are regenerated; affected confirmed plans are flagged for review.",
+      "cancel": "Cancel",
+      "save": "Save changes",
+      "create": "Add Tugboat",
+      "errors": {
+        "number": "Enter a number with at most 2 decimals.",
+        "range": "Must be more than 0 and at most 999999.99."
+      }
+    },
+    "confirm": {
+      "title": "Deactivate {name}?",
+      "summary": "{name} · Tug master: {master}",
+      "impactTitle": "Plans are not cancelled",
+      "impact": "The tug stops being offered to planning. Its tug master link and history are kept, and you can activate it again. Confirmed plans are not changed; they are flagged for review.",
+      "cancel": "Cancel",
+      "button": "Deactivate"
+    }
+  },
+  "tugMasters": {
+    "title": "Tug Master Management",
+    "tabsLabel": "Tug master sections",
+    "tabs": {
+      "masters": "Tug masters",
+      "shifts": "Shifts"
+    },
+    "readOnlyTitle": "View only",
+    "readOnlyBody": "The Tug Manager changes the tug masters, their tugs and their shifts.",
+    "intro": "Tug master accounts and their one-to-one tug links.",
+    "rule": "One tug master per tug, one tug per tug master. A tug already linked can't be taken over; unlink it first.",
+    "add": "Add Tug Master",
+    "subject": "tug master",
+    "error": "Couldn't load the tug masters",
+    "saved": "{name} saved.",
+    "activated": "{name} is active. Link a tug when needed.",
+    "deactivated": "{name} is inactive and the tug is free.",
+    "filters": {
+      "search": "Search name or username",
+      "searchPlaceholder": "Search tug master",
+      "link": "Tug link",
+      "links": {
+        "all": "All",
+        "linked": "Assigned",
+        "unlinked": "Unassigned"
+      }
+    },
+    "table": {
+      "title": "Tug master accounts",
+      "count": "{count} tug master | {count} tug masters",
+      "name": "Tug master",
+      "phone": "Phone",
+      "tug": "Tug",
+      "link": "Assignment",
+      "status": "Status",
+      "actions": "Actions",
+      "noTug": "Unassigned"
+    },
+    "empty": {
+      "title": "No tug masters yet",
+      "body": "Add the port's tug masters and link each to a tug.",
+      "filteredTitle": "No tug masters match",
+      "filteredBody": "Try another search or clear the filters."
+    },
+    "form": {
+      "newTitle": "Add Tug Master",
+      "editTitle": "Edit tug master",
+      "name": "Tug master name",
+      "usernameHint": "3 to 50 of a-z, 0-9, dot, underscore or dash. The tug master signs in with it on the tablet.",
+      "tug": "Tug",
+      "tugHint": "Optional. Only tugs with no tug master are listed.",
+      "noTug": "No tug for now",
+      "plansBody": "Confirmed plans keep the tug master they were made with; the change applies to new assignments.",
+      "save": "Save Tug Master"
+    },
+    "created": {
+      "title": "Tug master added",
+      "hint": "Give it to the tug master now; it isn't shown again. They set a new password at the first sign-in."
+    },
+    "link": {
+      "open": "Link Tug",
+      "change": "Change Tug",
+      "row": "Link a tug to {name}",
+      "changeRow": "Change the tug of {name}",
+      "title": "Link Tug",
+      "changeTitle": "Change Tug",
+      "body": "Choose one tug for {name}. Tugs linked to another tug master can't be chosen.",
+      "legend": "Tug",
+      "taken": "Linked to {name}",
+      "inactive": "Inactive tug",
+      "confirmTitle": "Link confirmation",
+      "confirmBody": "{name} → {tug}. Other links stay as they are.",
+      "moveBody": "{name} moves from {from} to {tug}; {from} becomes free.",
+      "save": "Confirm link",
+      "done": "{name} is linked to {tug}."
+    },
+    "unlink": {
+      "open": "Unlink",
+      "row": "Unlink the tug of {name}",
+      "title": "Unlink {name}?",
+      "body": "{tug} becomes free and {name} stays active without a tug.",
+      "save": "Unlink Tug",
+      "done": "{name} has no tug now."
+    },
+    "confirm": {
+      "impact": "The tug master can no longer sign in or be assigned. The account and the shifts are kept; activate it again at any time.",
+      "impactLinked": "The tug master can no longer sign in or be assigned, and {tug} becomes free. The account and the shifts are kept; activate it again at any time.",
+      "button": "Deactivate Tug Master"
+    },
+    "schedule": {
+      "intro": "Which tug master works which port shift, by date.",
+      "add": "Add to Schedule",
+      "title": "Tug master shifts",
+      "error": "Couldn't load the schedule",
+      "from": "From",
+      "to": "To",
+      "pilot": "Tug master",
+      "allPilots": "All tug masters",
+      "shift": "Shift",
+      "allShifts": "All shifts",
+      "fixRange": "Choose a valid date range to see the schedule.",
+      "empty": {
+        "title": "No shifts scheduled",
+        "body": "No tug master is on a shift in these dates."
+      },
+      "table": {
+        "date": "Date",
+        "shift": "Shift",
+        "pilot": "Tug master",
+        "actions": "Actions"
+      },
+      "remove": "Remove",
+      "removeRow": "Remove {name} on {date}",
+      "past": "History",
+      "added": "{count} schedule entry added. | {count} schedule entries added.",
+      "removed": "{name} removed from {date}.",
+      "addTitle": "Add to schedule",
+      "choosePilot": "Choose a tug master",
+      "chooseShift": "Choose a shift",
+      "firstDay": "First day",
+      "days": "Number of days",
+      "daysHint": "The same shift every day, 1 to 31 days.",
+      "save": "Add to Schedule",
+      "errors": {
+        "order": "The end date must be on or after the start date.",
+        "tooLong": "Choose at most 62 days.",
+        "days": "Enter a whole number from 1 to 31."
+      }
+    }
+  },
+  "equipment": {
+    "title": "Equipment & Cranes",
+    "intro": "The terminal's equipment by category: how many units, how many are available, and what each can do.",
+    "add": "Add Equipment",
+    "subject": "equipment",
+    "error": "Couldn't load the equipment",
+    "saved": "{name} saved.",
+    "noTerminal": {
+      "title": "No terminal",
+      "body": "Your account isn't linked to a terminal. Ask the Port Admin to set it."
+    },
+    "roles": {
+      "VESSEL_HANDLING": "Vessel handling",
+      "CARGO_TRANSPORT": "Cargo transport",
+      "TRANSFER_SYSTEM": "Transfer system"
+    },
+    "units": {
+      "t": "t",
+      "m": "m",
+      "tph": "t/h",
+      "m3h": "m³/h",
+      "mph": "moves/h",
+      "count": "",
+      "bar": "bar"
+    },
+    "table": {
+      "title": "Terminal equipment",
+      "count": "{count} equipment type | {count} equipment types",
+      "equipment": "Equipment",
+      "role": "Role",
+      "quantity": "Quantity",
+      "maintenance": "In maintenance",
+      "blocked": "Blocked",
+      "available": "Available",
+      "capabilities": "Capabilities",
+      "actions": "Actions",
+      "edit": "Edit",
+      "editRow": "Edit {name}"
+    },
+    "empty": {
+      "title": "No equipment yet",
+      "body": "Add the terminal's cranes and vehicles so plans can use them."
+    },
+    "form": {
+      "newTitle": "Add Equipment",
+      "editTitle": "Edit {name}",
+      "category": "Equipment category",
+      "chooseCategory": "Choose a category",
+      "quantity": "Quantity",
+      "maintenance": "In maintenance",
+      "blocked": "Blocked",
+      "available": "Available:",
+      "capabilities": "Capabilities",
+      "noCapabilities": "No capabilities yet.",
+      "capability": "Capability",
+      "chooseCapability": "Choose a capability",
+      "value": "Value",
+      "valueIn": "Value ({unit})",
+      "addCapability": "Add capability",
+      "removeCapability": "Remove capability {n}",
+      "save": "Save Equipment",
+      "errors": {
+        "quantity": "Enter a whole number from 1 to 100000.",
+        "units": "Enter a whole number from 0 to 100000.",
+        "twice": "Each capability once.",
+        "value": "A number with at most 3 decimals."
+      }
+    },
+    "tabsLabel": "Equipment sections",
+    "tabs": {
+      "equipment": "Equipment",
+      "productivity": "Productivity profiles"
+    },
+    "productivity": {
+      "title": "Productivity profiles",
+      "intro": "The planning rate in moves per hour and the fixed overhead per vessel call, for a period.",
+      "rule": "Periods for the same vessel type can't share a day. A profile isn't deleted: end its period with \"Valid to\".",
+      "add": "Add Profile",
+      "subject": "productivity profile",
+      "error": "Couldn't load the productivity profiles",
+      "saved": "Productivity profile saved.",
+      "default": "Default (all vessel types)",
+      "vesselType": "Vessel type {id}",
+      "appliesTo": "Applies to:",
+      "rateValue": "{value} moves/h",
+      "minutes": "{value} min",
+      "open": "Open",
+      "editRow": "Edit the profile of {name}",
+      "editTitle": "Edit profile · {name}",
+      "save": "Save Profile",
+      "states": {
+        "CURRENT": "Current",
+        "UPCOMING": "Upcoming",
+        "ENDED": "Ended"
+      },
+      "empty": {
+        "title": "No productivity profiles yet",
+        "body": "Add the terminal's default rate so plans can estimate the time at berth."
+      },
+      "table": {
+        "vesselType": "Vessel type",
+        "rate": "Rate",
+        "overhead": "Fixed overhead",
+        "from": "Valid from",
+        "to": "Valid to",
+        "state": "Period",
+        "actions": "Actions"
+      },
+      "form": {
+        "rate": "Rate (moves per hour)",
+        "overhead": "Fixed overhead (minutes)",
+        "overheadHint": "Time per call besides the moves, e.g. lashing and gangway.",
+        "from": "Valid from",
+        "to": "Valid to",
+        "toHint": "Optional. Leave empty for no end.",
+        "vesselType": "Vessel type",
+        "vesselTypeHint": "The default applies to every vessel type without a profile of its own."
+      },
+      "errors": {
+        "rate": "A number above 0, at most 2 decimals.",
+        "overhead": "A whole number of minutes, 0 or more.",
+        "order": "The end must be on or after the start."
+      }
+    }
+  },
+  "yard": {
+    "title": "Container Yard Structure",
+    "intro": "Define the yard, its zones, blocks and slots used for placement recommendations.",
+    "subject": "yard record",
+    "error": "Couldn't load the container yards",
+    "edit": "Edit",
+    "delete": "Delete",
+    "close": "Close",
+    "optional": "Optional.",
+    "notSet": "Not set",
+    "percent": "{value}%",
+    "squareMetres": "{value} m²",
+    "tonnesPerSquareMetre": "{value} t/m²",
+    "backToZones": "Back to Zones",
+    "backToBlocks": "Back to Blocks",
+    "yards": {
+      "add": "Add Yard",
+      "edit": "Edit Yard",
+      "pick": "Container yard",
+      "card": "{name} · {code}",
+      "editTitle": "Edit yard · {code}",
+      "save": "Save Yard",
+      "saved": "Yard {name} saved.",
+      "facts": {
+        "slots": "Slots",
+        "occupied": "Occupied",
+        "blocked": "Blocked",
+        "blocks": "Blocks",
+        "area": "Area",
+        "load": "Max floor load"
+      },
+      "empty": {
+        "title": "No container yard yet",
+        "body": "Add the terminal's yard first, then its zones, blocks and slots."
+      },
+      "form": {
+        "code": "Yard code",
+        "name": "Name",
+        "area": "Area (m²)",
+        "load": "Max floor load (t/m²)",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "status": "Status",
+        "statusHint": "A yard isn't deleted: set it to Inactive."
+      }
+    },
+    "zones": {
+      "title": "Yard zones",
+      "count": "No zones | 1 zone | {n} zones",
+      "add": "Add Zone",
+      "save": "Save Zone",
+      "saved": "Zone {code} saved.",
+      "deleted": "Zone {code} deleted.",
+      "error": "Couldn't load the yard zones",
+      "blocks": "Blocks",
+      "editRow": "Edit zone {code}",
+      "blocksRow": "Blocks of zone {code}",
+      "deleteRow": "Delete zone {code}",
+      "editTitle": "Edit zone · {code}",
+      "deleteTitle": "Delete zone {code}?",
+      "deleteBody": "The zone has no blocks. Its rules are deleted with it.",
+      "deleteConfirm": "Delete Zone",
+      "empty": {
+        "title": "No zones defined",
+        "body": "Add a zone (general, reefer, dangerous goods, OOG …) to start laying out the yard."
+      },
+      "table": {
+        "zone": "Zone",
+        "type": "Zone type",
+        "slots": "Slots",
+        "occupancy": "Occupancy",
+        "blocked": "Blocked",
+        "blocks": "Blocks",
+        "rules": "Rules",
+        "actions": "Actions"
+      },
+      "rules": {
+        "REEFER": "Reefer rules",
+        "DANGEROUS_GOODS": "Dangerous goods rules",
+        "OOG": "OOG limits"
+      },
+      "form": {
+        "code": "Zone code",
+        "type": "Zone type",
+        "typePlaceholder": "Choose a zone type",
+        "typeFixed": "A zone's type can't change.",
+        "plugs": "Total power plugs",
+        "power": "Power type",
+        "powerHint": "Optional, e.g. 3-phase 440 V.",
+        "imdgHint": "The IMDG classes this zone may hold. Choose at least one.",
+        "oogHint": "Optional. Leave a limit empty for no limit.",
+        "max_length": "Max length (m)",
+        "max_width": "Max width (m)",
+        "max_height": "Max height (m)",
+        "max_weight": "Max weight (t)"
+      }
+    },
+    "rules": {
+      "plugs": "{count} power plugs",
+      "imdg": "IMDG classes {classes}",
+      "noLimits": "No limits set",
+      "max_length": "L {value} m",
+      "max_width": "W {value} m",
+      "max_height": "H {value} m",
+      "max_weight": "{value} t"
+    },
+    "blocks": {
+      "title": "Blocks in zone {code}",
+      "count": "No blocks | 1 block | {n} blocks",
+      "add": "Add Block",
+      "save": "Save Block",
+      "saved": "Block {code} saved.",
+      "deleted": "Block {code} deleted.",
+      "error": "Couldn't load the blocks",
+      "zoneError": "Couldn't load the zone",
+      "zoneTitle": "Zone {code} · {type}",
+      "noSlots": "No slots yet",
+      "rename": "Rename",
+      "size": "Size",
+      "slots": "Slots",
+      "renameRow": "Rename block {code}",
+      "sizeRow": "Set the size of block {code}",
+      "slotsRow": "Slots of block {code}",
+      "deleteRow": "Delete block {code}",
+      "renameTitle": "Rename block · {code}",
+      "deleteTitle": "Delete block {code}?",
+      "deleteBody": "Its {count} slots are deleted with it. Refused if a slot holds a container, is blocked or is used by a placement.",
+      "deleteConfirm": "Delete Block",
+      "empty": {
+        "title": "No blocks in this zone",
+        "body": "Add a block, then set its size to create its slots."
+      },
+      "table": {
+        "block": "Block",
+        "bays": "Bays",
+        "rows": "Rows",
+        "tiers": "Tiers",
+        "slots": "Slots",
+        "actions": "Actions"
+      },
+      "form": {
+        "code": "Block code",
+        "hint": "A new block has no slots: set its size next."
+      }
+    },
+    "size": {
+      "title": "Set block size",
+      "intro": "A block can hold thousands of slots, so they're created from its size (bays × rows × tiers, at most {max}) instead of one by one.",
+      "block": "Block",
+      "bays": "Bays (1–{max})",
+      "rows": "Rows (1–{max})",
+      "tiers": "Tiers (1–{max})",
+      "preview": "Preview",
+      "result": "Block {code} will have {count} slots.",
+      "keep": "Missing slots are added; slots that stay aren't changed.",
+      "shrink": "Slots outside the new size are removed. Refused, with nothing changed, if one of them holds a container, is blocked or is used by a placement.",
+      "save": "Set Size",
+      "saved": "Block {code} now has {count} slots."
+    },
+    "slots": {
+      "title": "Block {code}",
+      "size": "Bays × rows × tiers",
+      "error": "Couldn't load the block's slots",
+      "mapTitle": "Stacks seen from above",
+      "mapHint": "Each cell is one stack (bay × row): containers / tiers. Open it to block or unblock its slots.",
+      "mapHintRead": "Each cell is one stack (bay × row): containers / tiers.",
+      "legend": "Legend",
+      "legendFree": "Free",
+      "legendOccupied": "Holds containers",
+      "rowBay": "Row \\ Bay",
+      "states": {
+        "ACTIVE": "Active",
+        "PARTLY": "Partly blocked",
+        "BLOCKED": "Blocked"
+      },
+      "cellLabel": "Bay {bay}, row {row}: {occupied} of {tiers} tiers hold a container, {state}",
+      "stackTitle": "Stack · bay {bay}, row {row}",
+      "tier": "Tier",
+      "status": "Status",
+      "container": "Container",
+      "occupied": "Holds a container",
+      "empty": {
+        "title": "No slots",
+        "body": "Set the block's size to create its slots.",
+        "slot": "Empty"
+      },
+      "block": "Block",
+      "unblock": "Unblock",
+      "blockStack": "Block Whole Stack",
+      "unblockStack": "Unblock Whole Stack",
+      "occupiedHint": "A slot that holds a container can't be blocked.",
+      "stackOccupiedHint": "A tier holds a container, so the stack can't be blocked.",
+      "slotDone": {
+        "BLOCKED": "Tier {tier} blocked.",
+        "ACTIVE": "Tier {tier} unblocked."
+      },
+      "stackDone": {
+        "BLOCKED": "Stack bay {bay}, row {row} blocked.",
+        "ACTIVE": "Stack bay {bay}, row {row} unblocked."
+      }
+    },
+    "errors": {
+      "codeLength": "At most 30 characters.",
+      "nameLength": "At most 100 characters.",
+      "positive": "A number above 0, at most 2 decimals.",
+      "latitude": "Between -90 and 90.",
+      "longitude": "Between -180 and 180.",
+      "bothCoordinates": "Give both latitude and longitude, or neither.",
+      "plugs": "A whole number from 1 to 100,000.",
+      "powerType": "At most 30 characters.",
+      "imdg": "Choose at least one IMDG class.",
+      "bays": "A whole number from 1 to 200.",
+      "rows": "A whole number from 1 to 200.",
+      "tiers": "A whole number from 1 to 20.",
+      "tooMany": "Bays × rows × tiers can't be more than 5,000 slots."
+    }
+  },
+  "requestForm": {
+    "newTitle": "New Berthing Request",
+    "editTitle": "Edit Berthing Request",
+    "subject": "berthing request",
+    "backToList": "Back to Berthing Requests",
+    "backToRequest": "Back to Request Details",
+    "loadError": "Couldn't load the berthing request",
+    "requestId": "Request {id}",
+    "currentStatus": "Current status",
+    "editOpen": {
+      "title": "Editing permitted",
+      "body": "The request can be changed until preliminary approval. The vessel stays as it is."
+    },
+    "editClosed": {
+      "title": "Editing window closed",
+      "body": "A request can be edited only while it is Submitted or Needs revision."
+    },
+    "submit": "Submit Request",
+    "save": "Save Changes",
+    "created": "Berthing request {id} submitted.",
+    "saved": "Berthing request {id} saved.",
+    "optional": "Optional.",
+    "optionalForApproval": "Optional now; needed before preliminary approval.",
+    "notProvided": "Not provided",
+    "metres": "{value} m",
+    "vessel": {
+      "title": "Vessel",
+      "intro": "Find the vessel by its IMO number. A stored vessel is reused as it is; a new one is added with this request.",
+      "fixed": "The vessel of a request can't change.",
+      "imo": "IMO number",
+      "imoHint": "7 digits, without \"IMO\".",
+      "find": "Find Vessel",
+      "lookFirst": "Find the vessel by its IMO number first.",
+      "stored": "Stored vessel",
+      "change": "Use another IMO number",
+      "storedNote": "Stored particulars are used as they are. Correct them in Vessel & Cargo Data if needed.",
+      "new": {
+        "title": "No stored vessel with IMO {imo}",
+        "body": "Enter its particulars: the vessel is added with this request."
+      },
+      "typePlaceholder": "Choose a vessel type",
+      "flagHint": "2-letter country code, e.g. EG. Optional.",
+      "facts": {
+        "name": "Vessel name",
+        "imo": "IMO number",
+        "type": "Vessel type",
+        "loa": "LOA",
+        "beam": "Beam",
+        "maxDraft": "Max draft",
+        "callSign": "Call sign",
+        "flag": "Flag state"
+      },
+      "fields": {
+        "loa": "LOA (m)",
+        "beam": "Beam (m)",
+        "max_draft": "Max draft (m)",
+        "net_tonnage": "Net tonnage",
+        "moulded_depth": "Moulded depth (m)"
+      }
+    },
+    "call": {
+      "title": "The call",
+      "terminal": "Requested terminal",
+      "terminalPlaceholder": "Choose a terminal",
+      "voyage": "Carrier voyage number",
+      "voyageHint": "As in the BAPLIE file, e.g. 041E.",
+      "eta": "Requested ETA",
+      "arrivalDraft": "Arrival draft (m)",
+      "maxDraft": "At most the vessel's max draft, {value} m.",
+      "departureDraft": "Departure draft (m)",
+      "trip": "EGMSW trip number",
+      "previousPort": "Previous port",
+      "nextPort": "Next port",
+      "locodeHint": "UN/LOCODE, e.g. GRPIR. Optional."
+    },
+    "figures": {
+      "title": "Figures for this call",
+      "blockCoefficient": "Block coefficient",
+      "blockCoefficientHint": "Above 0.3 and below 1, e.g. 0.68.",
+      "grossTonnage": "Gross tonnage",
+      "deadweight": "Deadweight (t)",
+      "containerCount": "Containers to load"
+    },
+    "cargo": {
+      "title": "Cargo",
+      "required": "This vessel is not a container ship: add at least one cargo line.",
+      "optional": "Optional for a container ship.",
+      "pickVessel": "Required unless the vessel is a container ship.",
+      "pickTerminal": "Choose the terminal first: only the cargo types it handles are offered.",
+      "type": "Cargo type",
+      "typePlaceholder": "Choose a cargo type",
+      "operation": "Operation",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "add": "Add Cargo Line",
+      "remove": "Remove cargo line {n}",
+      "units": {
+        "TONNES": "Tonnes",
+        "CUBIC_METRES": "Cubic metres",
+        "UNITS": "Units"
+      }
+    },
+    "errors": {
+      "nameLength": "At most 120 characters.",
+      "metres": "A number above 0, at most 2 decimals.",
+      "beamBelowLoa": "The beam must be less than the LOA.",
+      "whole": "A whole number, 1 or more.",
+      "callSign": "At most 10 characters.",
+      "flag": "Two letters, e.g. EG.",
+      "voyage": "At most 17 characters.",
+      "locode": "5 characters, e.g. GRPIR.",
+      "blockCoefficient": "Above 0.3 and below 1, at most 3 decimals.",
+      "count": "A whole number, 0 or more.",
+      "trip": "At most 100 characters.",
+      "quantity": "A number above 0, at most 2 decimals."
+    }
   }
 }

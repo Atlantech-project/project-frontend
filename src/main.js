@@ -4,7 +4,8 @@ import { VueQueryPlugin } from '@tanstack/vue-query'
 import PrimeVue from 'primevue/config'
 
 import App from './App.vue'
-import { loadConfig } from './app/config'
+import { getConfig, loadConfig } from './app/config'
+import { installLiveUpdates } from './app/liveUpdates'
 import { createQueryClient } from './app/queryClient'
 import { router } from './app/router'
 import { redirectOnSignOut } from './app/router/guard'
@@ -19,12 +20,14 @@ setLocale(storedLocale() ?? config.defaultLocale, { remember: false })
 
 const pinia = createPinia()
 // Signing out drops the previous user's cached data.
-installSessionHandling(pinia, {
+const session = installSessionHandling(pinia, {
   onSignedOut: () => {
     queryClient.clear()
     redirectOnSignOut(router)()
   },
 })
+// Live updates (CT-05): pages refresh themselves when the server says data changed.
+installLiveUpdates({ session, queryClient, url: () => getConfig().eventsUrl })
 
 createApp(App)
   .use(pinia)

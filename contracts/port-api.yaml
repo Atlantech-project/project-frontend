@@ -8,7 +8,7 @@
 openapi: 3.0.3
 info:
   title: ATLANTECH Port API
-  version: '1.21.0'
+  version: '1.30.0'
   description: |
     The port API used by the web app (Vue) and the mobile app (Flutter).
 
@@ -39,8 +39,12 @@ tags:
       (FR-MD-11) and the container yard (FR-MD-12, P2-F4).
   - name: Berthing
     description: Berthing requests entered by Port Authority Staff (FR-BR-01 to FR-BR-04).
+  - name: BAPLIE
+    description: BAPLIE files uploaded by Port Authority Staff and parsed by the EDI worker (FR-BQ-01 to FR-BQ-04, CT-12).
   - name: Users
     description: User administration, roles and devices for the Port Admin (FR-AC-09 to FR-AC-13).
+  - name: Realtime
+    description: The dashboard's live update stream (CT-05 `contracts/realtime-sse.md`, DEC-05).
 paths:
   /api/v1/auth/login:
     post:
@@ -415,6 +419,50 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '426':
           $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/events:
+    get:
+      tags: [Realtime]
+      operationId: eventsStream
+      summary: Live update stream for the dashboard
+      description: >-
+        A Server-Sent Events stream (CT-05) for the web office roles (ability `events.read`). Each event says only that
+        something changed (`entity`, `id`, `at` and the fields CT-05 §5 lists); the client fetches the details over REST.
+        Events are filtered by role and, for terminal-scoped users, by terminal, and arrive within 5 s of the commit. The
+        server sends `retry: 3000`, a `: ping` comment every 15 s when idle, and closes the stream after 10 minutes; the
+        browser reconnects with `Last-Event-ID` and gets the missed events of the last hour, or one `RESYNC` when they cannot
+        be replayed. A refusal happens before the stream opens. A read, so it is allowed in every licence mode.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          required: false
+          description: The `id` of the last event the client received. Opaque; sent by `EventSource` on reconnect.
+          schema:
+            type: string
+            maxLength: 40
+      responses:
+        '200':
+          description: The event stream. See CT-05 for the event names and their `data`.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |
+                retry: 3000
+
+                id: 1762077734000-1
+                event: RECOMMENDATION_READY
+                data: {"entity":"berthing_request","id":1550,"recommendation_id":880,"status":"RECOMMENDATION_GENERATED","at":"2026-11-02T10:02:14.123456Z"}
+
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: 403 ACCOUNT_DISABLED, PASSWORD_CHANGE_REQUIRED or FORBIDDEN (no `events.read`, for example the field roles).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/users:
     get:
       tags: [Users]
@@ -1459,6 +1507,89 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/CapabilityType'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/vessel-types:
+    get:
+      tags: [Master data]
+      operationId: vesselTypesList
+      summary: List vessel types
+      description: >-
+        Read-only reference list (ability `port-state.read`), ordered by code, for `vessel.vessel_type_id` of the
+        berthing request form (P-35). Rows come from `reference-seed.json` (CT-18); `per_page=100` returns them all.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: A page of rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/VesselType'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/cargo-types:
+    get:
+      tags: [Master data]
+      operationId: cargoTypesList
+      summary: List cargo types
+      description: >-
+        Read-only reference list (ability `port-state.read`), ordered by code, for `cargo[].cargo_type_id` of the
+        berthing request form (P-35). Rows come from `reference-seed.json` (CT-18); `per_page=100` returns them all.
+        `terminal_ids` are the terminals that handle the type, active or not: a cargo line for any other terminal is
+        refused with `errors.berthing_requests.cargo_type_not_handled`.
+        `is_dangerous` is true when the type has an IMDG class.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: terminal_id
+          in: query
+          required: false
+          description: Only the cargo types this terminal handles. An unknown terminal is 422.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: A page of rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CargoType'
                   meta:
                     $ref: '#/components/schemas/PageMeta'
         '401':
@@ -3612,6 +3743,14 @@ paths:
             type: string
             minLength: 1
             maxLength: 120
+        - name: carrier_voyage_number
+          in: query
+          required: false
+          description: Exact match in any case (DEC-64).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 17
         - name: eta_from
           in: query
           required: false
@@ -3659,7 +3798,10 @@ paths:
         needs at least one cargo line and may not send `loading_container_count`. A request of the same vessel whose
         `requested_eta` is within `berthing_same_call_window_hours` (port setting, default 48) hours, inclusive, of the new one, on any terminal, refuses it with 409 CONFLICT
         (`errors.berthing_requests.vessel_has_open_request` in `detail`) unless that request is `COMPLETED`, `REJECTED`,
-        `CANCELLED` or `PLAN_CANCELLED`. A missing or out-of-range setting is 503. The request starts as `SUBMITTED`. A Bearer request needs an `Idempotency-Key`.
+        `CANCELLED` or `PLAN_CANCELLED`. The same statuses free a `carrier_voyage_number`: another open request of the
+        vessel with the same number (compared in upper case) is 409 CONFLICT `errors.berthing_requests.voyage_taken`
+        (DEC-64; the BAPLIE auto-match keys a call on the vessel and this number). `vessel.call_sign` is required.
+        A missing or out-of-range setting is 503. The request starts as `SUBMITTED`. A Bearer request needs an `Idempotency-Key`.
       security:
         - cookieAuth: []
         - bearerAuth: []
@@ -3733,7 +3875,8 @@ paths:
         Port Authority Staff only (`berthing-requests.manage`), only while the request is `SUBMITTED` or `NEEDS_REVISION`
         (409 afterwards). A field that is not sent keeps its value; a sent `cargo` replaces the list. The vessel is never
         changed: `vessel` and `vessel_id` are 422. The creation rules apply to the result; a new `requested_eta` may not
-        be older than the port setting allows and may not fall in the window of another open request of the vessel (409).
+        be older than the port setting allows and may not fall in the window of another open request of the vessel (409);
+        a new `carrier_voyage_number` may not be held by another open request of the vessel (409 `voyage_taken`, DEC-64).
         409 is also a stale `version`. A Bearer request needs an `Idempotency-Key`.
       security:
         - cookieAuth: []
@@ -3815,6 +3958,59 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/VersionConflict'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/berthing-requests/{berthingRequest}/customs-approval:
+    post:
+      tags: [Berthing]
+      operationId: berthingRequestsCustomsApproval
+      summary: Record customs approval and start the entry-window calculation
+      description: >-
+        Port Authority Staff only (`berthing-requests.manage`). `PRELIMINARY_APPROVED` to `CUSTOMS_APPROVED` (FR-EW-01, FR-EW-02): in the same transaction a Part 1 run is created `QUEUED`, and its C-01 job is sent to the AI after the commit. The answer is 202; the result arrives by SSE (`REQUEST_STATUS_CHANGED` now, then `ENTRY_WINDOW_READY` or `RUN_FAILED`).
+        422 on `manifest` (`errors.berthing_requests.manifest_incomplete`) while a line of the request's ACTIVE BAPLIE file has no full or empty status or no port of discharge; a request with no ACTIVE file passes. Any other status is 409 CONFLICT, and a stale `version` is 409 VERSION_CONFLICT.
+        A Bearer request needs an `Idempotency-Key`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: berthingRequest
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/XsrfTokenWebOnly'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BerthingRequestVersion'
+      responses:
+        '202':
+          description: The request with its new `version` and its `status_history`, and the queued Part 1 run.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomsApprovalAccepted'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '409 CONFLICT (`errors.berthing_requests.illegal_transition`) when the request is not `PRELIMINARY_APPROVED`, or 409 VERSION_CONFLICT for a stale `version`.'
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - $ref: '#/components/schemas/VersionConflictProblem'
         '419':
           $ref: '#/components/responses/SessionExpired'
         '422':
@@ -3999,6 +4195,116 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/VersionConflict'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/baplie-files:
+    get:
+      tags: [BAPLIE]
+      operationId: baplieFilesList
+      summary: List BAPLIE files with their parse state
+      description: >-
+        Port Authority Staff only (ability `baplie.manage`; a terminal user is 403). Files newest upload first, withdrawn
+        ones too, each with its uploader, vessel, latest parse run and the number of errors and warnings (P-31, FR-BQ-09).
+        Filters, all optional and combined: `berthing_request_id`, `vessel_id`, `status`, `parse_status`. A bad value is 422.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: berthing_request_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: vessel_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [STAGED, ACTIVE, REPLACED, WITHDRAWN]
+        - name: parse_status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [PENDING, PARSED, FAILED, QUARANTINED]
+      responses:
+        '200':
+          description: A page of files.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BaplieFile'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+    post:
+      tags: [BAPLIE]
+      operationId: baplieFilesUpload
+      summary: Upload a BAPLIE file
+      description: >-
+        Port Authority Staff only (ability `baplie.manage`). Stores the file on the BAPLIE volume with its SHA-256 and
+        creates it as `STAGED` with `parse_status` `PENDING`, together with a `QUEUED` parse run (CT-12). The file is at
+        most 10 MB with the extension `.edi`, `.txt` or `.baplie`. The same file (same SHA-256) for the same request is
+        refused with 409 CONFLICT (`errors.baplie_files.duplicate_file` in `detail`) unless the earlier copy is
+        `WITHDRAWN`; the same file for another request is accepted. While another file of the request still has
+        `parse_status` `PENDING` (and is not `WITHDRAWN`), a new upload is refused with 409 CONFLICT
+        (`errors.baplie_files.parse_pending`). A request that is `COMPLETED`, `REJECTED`, `CANCELLED` or `PLAN_CANCELLED`
+        is refused with 422 (`errors.baplie_files.request_closed` on `berthing_request_id`). Without
+        `berthing_request_id`, the request is taken from the file header (FR-BQ-02, DEC-64): the vessel by the IMO number
+        in `TDT+20`, else by its call sign, and the one open request of that vessel whose `carrier_voyage_number` is the
+        voyage of `TDT+20` or of an `RFF+VON`; the ETA is not used. No open request matches: 422
+        (`errors.baplie_files.no_matching_request` on `berthing_request_id`); more than one: 422
+        (`errors.baplie_files.several_matching_requests`); nothing is stored and staff send the request id. A Bearer
+        request needs an `Idempotency-Key`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfTokenWebOnly'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadBaplieFileRequest'
+      responses:
+        '201':
+          description: Stored, `STAGED` and `PENDING`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaplieFile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '419':
           $ref: '#/components/responses/SessionExpired'
         '422':
@@ -4553,6 +4859,59 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '426':
           $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/vessels:
+    get:
+      tags: [Master data]
+      operationId: vesselsList
+      summary: List or find stored vessels
+      description: >-
+        Stored vessels ordered by name (ability `port-state.read`), each with its particulars and `version`. The
+        berthing request form (P-35) looks an IMO number up with `imo_number`: for a stored vessel the request uses the
+        stored particulars and ignores the sent ones, but the `vessel` block is still required, so the form sends the
+        values it read. `q` matches the start of the IMO number, or part of the name or call sign.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: imo_number
+          in: query
+          required: false
+          description: Exact IMO number, 7 digits without the "IMO" prefix.
+          schema:
+            type: string
+            pattern: '^[0-9]{7}$'
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: A page of rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Vessel'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
   /api/v1/vessels/{vessel}:
     get:
       tags: [Master data]
@@ -4589,8 +4948,9 @@ paths:
       summary: Edit a vessel's particulars
       description: >-
         Port Authority Staff change any particular; a field that is not sent keeps its value. `imo_number` is never edited
-        (422). `call_sign` and `flag_state` are accepted only while empty (the BAPLIE worker fills them too); sending the
-        stored value again changes nothing, any other value is 422 `errors.vessels.already_set`. A `beam` not below `loa`
+        (422). `call_sign` may be corrected but never emptied (DEC-64: required, the BAPLIE match uses it). `flag_state` is
+        accepted only while empty (the BAPLIE worker fills it too); sending the stored value again changes nothing, any
+        other value is 422 `errors.vessels.already_set`. A `beam` not below `loa`
         is 422 `errors.vessels.beam_not_below_loa`. 409 is a stale `version`. A Bearer request needs an `Idempotency-Key`.
       security:
         - cookieAuth: []
@@ -4983,6 +5343,190 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '423':
           $ref: '#/components/responses/LicenseReadOnly'
+        '426':
+          $ref: '#/components/responses/AppUpdateRequired'
+  /api/v1/baplie-files/{baplieFile}:
+    get:
+      tags: [BAPLIE]
+      operationId: baplieFilesShow
+      summary: Read one BAPLIE file
+      description: >-
+        Port Authority Staff only (`baplie.manage`). The same item as the list: uploader, vessel, latest parse run and issue
+        counts. The staged payload is never returned.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: baplieFile
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaplieFile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/baplie-files/{baplieFile}/issues:
+    get:
+      tags: [BAPLIE]
+      operationId: baplieFilesIssues
+      summary: List the parse issues of a BAPLIE file
+      description: >-
+        Port Authority Staff only (`baplie.manage`). The errors and warnings the parser found (P-31, FR-BQ-10), errors
+        first. `message` is the parser's English text, shown as it is. Filter `severity`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: baplieFile
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: severity
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ERROR, WARNING]
+      responses:
+        '200':
+          description: A page of issues.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BaplieParseIssue'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/berthing-requests/{berthingRequest}/containers:
+    get:
+      tags: [BAPLIE]
+      operationId: berthingRequestContainers
+      summary: List the containers of a request's active BAPLIE file
+      description: >-
+        The manifest lines of the request's `ACTIVE` file by bay, row and tier (P-33); none yet is an empty page. The
+        manifest is commercially sensitive (NFR-SEC-7, AIBD-024): only Port Authority Staff and the terminal the request is
+        for may read it, every other role and any other terminal is 403 and gets no data. `full_empty=MISSING` returns the
+        incomplete lines: no full/empty or no port of discharge (CT-12). `q` is the start of the container number.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: berthingRequest
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: full_empty
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [FULL, EMPTY, MISSING]
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 11
+      responses:
+        '200':
+          description: A page of manifest lines.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ManifestContainer'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/baplie-files/{baplieFile}/withdraw:
+    post:
+      tags: [BAPLIE]
+      operationId: baplieFilesWithdraw
+      summary: Withdraw a BAPLIE file
+      description: >-
+        Port Authority Staff only (`baplie.manage`), for a file uploaded by mistake (FR-BQ-12). The file becomes
+        `WITHDRAWN`; nothing is deleted. If it was `ACTIVE`, the latest `REPLACED` file of the request becomes `ACTIVE`
+        again. While the request is `PLAN_CONFIRMED`, an `ACTIVE` or `REPLACED` file is 409 CONFLICT
+        (`errors.baplie_files.used_by_plan` in `detail`): cancel the plan first. A file already withdrawn is 422 on
+        `status`. 409 is also a stale `version`. A Bearer request needs an `Idempotency-Key`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: baplieFile
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/XsrfTokenWebOnly'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WithdrawBaplieFileRequest'
+      responses:
+        '200':
+          description: The withdrawn file with its new `version`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaplieFile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/VersionConflict'
+        '419':
+          $ref: '#/components/responses/SessionExpired'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
         '426':
           $ref: '#/components/responses/AppUpdateRequired'
 components:
@@ -5754,6 +6298,41 @@ components:
           type: string
         equipment_role:
           $ref: '#/components/schemas/EquipmentRole'
+    VesselType:
+      type: object
+      required: [id, code, name]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+    CargoType:
+      type: object
+      required: [id, code, name, category, imdg_class, is_dangerous, terminal_ids]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [GENERAL_CARGO, BREAK_BULK, DRY_BULK, LIQUID_BULK, GAS, RO_RO, CONTAINERIZED]
+        imdg_class:
+          type: string
+          nullable: true
+          description: The IMDG class code (see `GET /imdg-classes`), or null.
+        is_dangerous:
+          type: boolean
+          description: True when `imdg_class` is set.
+        terminal_ids:
+          type: array
+          description: The terminals that handle this type, ascending.
+          items:
+            type: integer
     CapabilityType:
       type: object
       required: [id, code, name, unit]
@@ -6453,8 +7032,8 @@ components:
           description: Metres, above 0.
         call_sign:
           type: string
-          nullable: true
           maxLength: 10
+          description: Radio call sign; required since DEC-64.
         flag_state:
           type: string
           nullable: true
@@ -6464,9 +7043,28 @@ components:
         version:
           type: string
           example: '2026-11-27T10:15:04.123456Z'
+    CustomsApprovalAccepted:
+      description: The answer to customs approval (P3-I7).
+      allOf:
+        - $ref: '#/components/schemas/BerthingRequest'
+        - type: object
+          required: [part1_run]
+          properties:
+            part1_run:
+              type: object
+              required: [id, status, queued_at]
+              properties:
+                id:
+                  type: integer
+                  description: '`part1_runs.id`; P4-J1 reads its result.'
+                status:
+                  type: string
+                  enum: [QUEUED]
+                queued_at:
+                  $ref: '#/components/schemas/DateTime'
     BerthingRequest:
       type: object
-      required: [id, status, source, requested_terminal_id, requested_eta, arrival_draft, departure_draft, previous_port, next_port, block_coefficient, gross_tonnage, deadweight_tonnes, loading_container_count, egmsw_trip_number, submitted_by, created_at, version, vessel, cargo]
+      required: [id, status, source, requested_terminal_id, requested_eta, arrival_draft, departure_draft, previous_port, next_port, block_coefficient, gross_tonnage, deadweight_tonnes, loading_container_count, egmsw_trip_number, carrier_voyage_number, submitted_by, created_at, version, vessel, cargo]
       properties:
         id:
           type: integer
@@ -6504,6 +7102,11 @@ components:
         egmsw_trip_number:
           type: string
           nullable: true
+        carrier_voyage_number:
+          type: string
+          nullable: true
+          maxLength: 17
+          description: The carrier's voyage number, upper case (DEC-64). Null only on requests stored before it was required.
         submitted_by:
           type: integer
           nullable: true
@@ -6568,13 +7171,212 @@ components:
                     type: integer
                   name:
                     type: string
+    BaplieFile:
+      type: object
+      description: A BAPLIE file. The storage path and the staged payload are never returned.
+      required: [id, berthing_request_id, vessel_id, file_hash_sha256, status, parse_status, is_manually_corrected, uploaded_by, uploaded_at, version]
+      properties:
+        id:
+          type: integer
+        berthing_request_id:
+          type: integer
+        vessel_id:
+          type: integer
+          description: The vessel of the berthing request.
+        file_hash_sha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+        status:
+          type: string
+          enum: [STAGED, ACTIVE, REPLACED, WITHDRAWN]
+        parse_status:
+          type: string
+          enum: [PENDING, PARSED, FAILED, QUARANTINED]
+        is_manually_corrected:
+          type: boolean
+        uploaded_by:
+          type: integer
+        uploaded_at:
+          $ref: '#/components/schemas/DateTime'
+        version:
+          type: string
+          description: Opaque version token; send it back with every update.
+        uploader:
+          type: object
+          description: Present on the list and the single file, not on the upload and the withdraw.
+          required: [id, name]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        vessel:
+          type: object
+          description: Present on the list and the single file.
+          required: [id, imo_number, name]
+          properties:
+            id:
+              type: integer
+            imo_number:
+              type: string
+            name:
+              type: string
+        latest_parse_run:
+          type: object
+          nullable: true
+          description: The newest parse run; null before any run. Present on the list and the single file.
+          required: [status, outcome, error_category, container_count, queued_at, finished_at]
+          properties:
+            status:
+              type: string
+              enum: [QUEUED, RUNNING, DONE, FAILED, REPLACED]
+            outcome:
+              type: string
+              nullable: true
+              enum: [PARSED, QUARANTINED, REJECTED]
+            error_category:
+              type: string
+              nullable: true
+              enum: [INVALID_ENVELOPE, PRECONDITION_FAILED, DATA_UNAVAILABLE, CONFIGURATION_ERROR, TIMEOUT, INTERNAL_ERROR]
+            container_count:
+              type: integer
+              nullable: true
+            queued_at:
+              $ref: '#/components/schemas/DateTime'
+            finished_at:
+              type: string
+              format: date-time
+              nullable: true
+        issue_counts:
+          type: object
+          description: Present on the list and the single file.
+          required: [error, warning]
+          properties:
+            error:
+              type: integer
+            warning:
+              type: integer
+    BaplieParseIssue:
+      type: object
+      required: [id, severity, segment_ref, message]
+      properties:
+        id:
+          type: integer
+        severity:
+          type: string
+          enum: [ERROR, WARNING]
+        segment_ref:
+          type: string
+          nullable: true
+        message:
+          type: string
+          description: The parser's English text, shown as it is.
+    ManifestContainer:
+      type: object
+      description: One manifest line. Commercially sensitive.
+      required: [id, baplie_file_id, container_number, size_type, full_empty, weight_kg, imdg_class, reefer_set_temperature, stowage, port_of_load, port_of_discharge, oog]
+      properties:
+        id:
+          type: integer
+        baplie_file_id:
+          type: integer
+        container_number:
+          type: string
+        size_type:
+          type: object
+          required: [code, length_ft, is_high_cube, type_group, is_reefer, teu_factor]
+          properties:
+            code:
+              type: string
+            length_ft:
+              type: integer
+            is_high_cube:
+              type: boolean
+            type_group:
+              type: string
+              enum: [GENERAL, REEFER, TANK, OPEN_TOP, FLAT_RACK, VENTILATED, BULK]
+            is_reefer:
+              type: boolean
+            teu_factor:
+              type: number
+        full_empty:
+          type: string
+          nullable: true
+          enum: [FULL, EMPTY]
+        weight_kg:
+          type: integer
+          nullable: true
+        imdg_class:
+          type: string
+          nullable: true
+        reefer_set_temperature:
+          type: number
+          nullable: true
+        stowage:
+          type: object
+          required: [bay, row, tier]
+          properties:
+            bay:
+              type: integer
+              nullable: true
+            row:
+              type: integer
+              nullable: true
+            tier:
+              type: integer
+              nullable: true
+        port_of_load:
+          type: string
+          nullable: true
+        port_of_discharge:
+          type: string
+          nullable: true
+        oog:
+          type: object
+          nullable: true
+          description: The overhangs in cm; null when the line has none.
+          required: [front_cm, back_cm, right_cm, left_cm, height_cm]
+          properties:
+            front_cm:
+              type: integer
+              nullable: true
+            back_cm:
+              type: integer
+              nullable: true
+            right_cm:
+              type: integer
+              nullable: true
+            left_cm:
+              type: integer
+              nullable: true
+            height_cm:
+              type: integer
+              nullable: true
+    WithdrawBaplieFileRequest:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: string
+          description: The `version` last read.
+    UploadBaplieFileRequest:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+          description: At most 10 MB; extension `.edi`, `.txt` or `.baplie`.
+        berthing_request_id:
+          type: integer
+          description: The request the file belongs to. Optional; without it the file header chooses the request (P3-H2).
     CreateBerthingRequestRequest:
       type: object
-      required: [vessel, requested_terminal_id, requested_eta, arrival_draft, block_coefficient, gross_tonnage, deadweight_tonnes]
+      required: [vessel, requested_terminal_id, carrier_voyage_number, requested_eta, arrival_draft, block_coefficient, gross_tonnage, deadweight_tonnes]
       properties:
         vessel:
           type: object
-          required: [imo_number, name, vessel_type_id, loa, beam, max_draft]
+          required: [imo_number, name, vessel_type_id, loa, beam, max_draft, call_sign]
           properties:
             imo_number:
               type: string
@@ -6607,14 +7409,19 @@ components:
               maximum: 999.99
             call_sign:
               type: string
-              nullable: true
               maxLength: 10
+              description: Required (DEC-64).
             flag_state:
               type: string
               nullable: true
               pattern: '^[A-Z]{2}$'
         requested_terminal_id:
           type: integer
+        carrier_voyage_number:
+          type: string
+          maxLength: 17
+          description: The carrier's voyage number (BAPLIE `TDT` 8028 / `RFF+VON`), stored in upper case; one open request per vessel and number (DEC-64).
+          example: '012E'
         requested_eta:
           type: string
           format: date-time
@@ -6675,6 +7482,11 @@ components:
       properties:
         requested_terminal_id:
           type: integer
+        carrier_voyage_number:
+          type: string
+          maxLength: 17
+          description: The carrier's voyage number (BAPLIE `TDT` 8028 / `RFF+VON`), stored in upper case; one open request per vessel and number (DEC-64).
+          example: '012E'
         requested_eta:
           type: string
           format: date-time
@@ -7315,8 +8127,8 @@ components:
           description: Metres, above 0.
         call_sign:
           type: string
-          nullable: true
           maxLength: 10
+          description: May be corrected, never emptied (DEC-64).
         flag_state:
           type: string
           nullable: true
@@ -7743,7 +8555,10 @@ components:
             $ref: '#/components/schemas/ShiftScheduleEntry'
   responses:
     Conflict:
-      description: '409 CONFLICT. A business rule refused the change; `message_key` of the feature is in `detail` only.'
+      description: >-
+        409 CONFLICT. A business rule refused the change. `message_key` is the feature key that says which rule (for
+        example `errors.users.last_port_admin`, `errors.baplie_files.duplicate_file`); `detail` is its English text.
+        The generic `errors.conflict` (the example) is sent only for a write that lost a race with another one.
       content:
         application/problem+json:
           schema:
@@ -7754,7 +8569,7 @@ components:
             status: 409
             code: CONFLICT
             message_key: errors.conflict
-            detail: 'At least one active Port Admin must remain.'
+            detail: 'This change conflicts with the current state of the record.'
     ValidationFailed:
       description: '422 VALIDATION_FAILED'
       content:

@@ -18,6 +18,9 @@ const props = defineProps({
   describedBy: { type: String, default: undefined },
   /** A search box in the list; on by default for long lists */
   searchable: { type: Boolean, default: undefined },
+  /** Lay the chosen value out by its own text direction, so a Latin label (a terminal code and
+   *  name) is cut at its end in Arabic too, not at its start */
+  autoDir: { type: Boolean, default: false },
 })
 
 const model = defineModel({ type: [String, Number, null], default: '' })
@@ -58,6 +61,7 @@ const pt = computed(() => ({
     ],
     'aria-labelledby': `${props.id}-label`,
     'aria-describedby': props.describedBy,
+    dir: props.autoDir ? 'auto' : undefined,
   },
   dropdown: { class: 'flex shrink-0 items-center pe-3 text-fg-muted' },
   overlay: {
