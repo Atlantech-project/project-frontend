@@ -175,13 +175,6 @@ const errorCount = computed(
 )
 const translate = (map) => Object.fromEntries(Object.entries(map).map(([k, key]) => [k, t(key)]))
 
-// Until every 409 names its rule in message_key (backend PR 126), the rule's key may come as the
-// text of `detail`.
-function refusal(problem) {
-  if (problem.detail?.startsWith('errors.') && te(problem.detail)) return t(problem.detail)
-  return errorMessage(problem, i18n)
-}
-
 async function save() {
   formError.value = ''
   if (!isEdit.value && !looked.value) {
@@ -227,7 +220,7 @@ async function save() {
       errors.value = onRequest
       vesselFieldErrors.value = onVessel
       if (!errorCount.value) formError.value = other || errorMessage(problem, i18n)
-    } else formError.value = refusal(problem)
+    } else formError.value = errorMessage(problem, i18n)
   } finally {
     saving.value = false
   }

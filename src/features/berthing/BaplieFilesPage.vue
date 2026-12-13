@@ -27,7 +27,6 @@ import {
   PARSE_STATUSES,
   baplieFiles,
   baplieIssues,
-  conflictKey,
   fileParams,
   fileProblem,
   isFiltered,
@@ -152,7 +151,6 @@ function dropped(event) {
   if (file) startUpload(file)
 }
 
-const englishMessages = computed(() => i18n.getLocaleMessage('en'))
 async function send() {
   if (upload.fileError || !upload.file) return
   if (upload.mustChoose && !upload.request) {
@@ -178,8 +176,8 @@ async function send() {
     } else if (fields.file) {
       upload.fileError = fields.file
     } else {
-      const key = problem.status === 409 ? conflictKey(problem, englishMessages.value) : null
-      upload.error = key ? t(key) : errorMessage(problem, i18n)
+      // A 409 names its rule in message_key (backend PR 126); `detail` is English only.
+      upload.error = errorMessage(problem, i18n)
     }
   } finally {
     upload.busy = false
@@ -223,8 +221,7 @@ async function confirmWithdraw() {
       conflict.value = true
       return
     }
-    const key = problem.status === 409 ? conflictKey(problem, englishMessages.value) : null
-    withdrawing.error = key ? t(key) : errorMessage(problem, i18n)
+    withdrawing.error = errorMessage(problem, i18n)
   } finally {
     withdrawing.busy = false
   }
