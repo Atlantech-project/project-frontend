@@ -1862,7 +1862,9 @@
       "corrected": "مصحَّح يدويًا",
       "issues": "المشاكل ({count})",
       "shown": "عرض {from}–{to} من {total} ملف",
-      "cargo": "السفينة والبضائع"
+      "cargo": "السفينة والبضائع",
+      "label": "BAPLIE · {vessel} · الرحلة {voyage} · {day} {time}",
+      "labelNoVoyage": "BAPLIE · {vessel} · {day} {time}"
     },
     "error": "تعذّر تحميل ملفات BAPLIE.",
     "empty": {
