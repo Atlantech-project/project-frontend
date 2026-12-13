@@ -351,7 +351,18 @@
       "moulded_depth_required": "Enter the moulded depth of the vessel before approving the request.",
       "manifest_incomplete": "Customs approval is blocked: at least one container line in the BAPLIE manifest has no full or empty status, or no port of discharge.",
       "reason_required": "Enter a reason.",
-      "reason_too_long": "The reason cannot be longer than 500 characters."
+      "reason_too_long": "The reason cannot be longer than 500 characters.",
+      "not_editable": "A request can be edited only before preliminary approval.",
+      "terminal_inactive": "A request can't be made for an inactive terminal.",
+      "trip_number_taken": "Another request already uses this EGMSW trip number.",
+      "cargo_required": "A vessel that is not a container ship needs at least one cargo line.",
+      "cargo_line_duplicate": "Each cargo type appears once per operation.",
+      "cargo_type_not_handled": "The requested terminal doesn't handle this cargo type.",
+      "loading_count_not_container": "A loading container count is only for a container ship.",
+      "arrival_draft_exceeds_max": "The arrival draft can't be deeper than the vessel's max draft.",
+      "eta_too_old": "The requested arrival time is too far in the past.",
+      "vessel_has_open_request": "The vessel already has an open request with an arrival time close to this one.",
+      "voyage_taken": "The vessel already has an open request with this carrier voyage number."
     },
     "baplie_files": {
       "duplicate_file": "This file was already uploaded for this berthing request.",
@@ -378,6 +389,10 @@
       "run_in_progress": "A yard placement run is in progress. Try again when it ends.",
       "slots_in_use": "A slot holds a container, is blocked or is used by a placement, so nothing was changed.",
       "slot_occupied": "A slot that holds a container can't be blocked."
+    },
+    "vessels": {
+      "imo_check_digit": "The IMO number must be 7 digits with a correct check digit.",
+      "beam_not_below_loa": "The beam must be less than the LOA."
     }
   },
   "validation": {
@@ -2544,6 +2559,123 @@
       "rows": "A whole number from 1 to 200.",
       "tiers": "A whole number from 1 to 20.",
       "tooMany": "Bays × rows × tiers can't be more than 5,000 slots."
+    }
+  },
+  "requestForm": {
+    "newTitle": "New Berthing Request",
+    "editTitle": "Edit Berthing Request",
+    "subject": "berthing request",
+    "backToList": "Back to Berthing Requests",
+    "backToRequest": "Back to Request Details",
+    "loadError": "Couldn't load the berthing request",
+    "requestId": "Request {id}",
+    "currentStatus": "Current status",
+    "editOpen": {
+      "title": "Editing permitted",
+      "body": "The request can be changed until preliminary approval. The vessel stays as it is."
+    },
+    "editClosed": {
+      "title": "Editing window closed",
+      "body": "A request can be edited only while it is Submitted or Needs revision."
+    },
+    "submit": "Submit Request",
+    "save": "Save Changes",
+    "created": "Berthing request {id} submitted.",
+    "saved": "Berthing request {id} saved.",
+    "optional": "Optional.",
+    "optionalForApproval": "Optional now; needed before preliminary approval.",
+    "notProvided": "Not provided",
+    "metres": "{value} m",
+    "vessel": {
+      "title": "Vessel",
+      "intro": "Find the vessel by its IMO number. A stored vessel is reused as it is; a new one is added with this request.",
+      "fixed": "The vessel of a request can't change.",
+      "imo": "IMO number",
+      "imoHint": "7 digits, without \"IMO\".",
+      "find": "Find Vessel",
+      "lookFirst": "Find the vessel by its IMO number first.",
+      "stored": "Stored vessel",
+      "change": "Use another IMO number",
+      "storedNote": "Stored particulars are used as they are. Correct them in Vessel & Cargo Data if needed.",
+      "new": {
+        "title": "No stored vessel with IMO {imo}",
+        "body": "Enter its particulars: the vessel is added with this request."
+      },
+      "typePlaceholder": "Choose a vessel type",
+      "flagHint": "2-letter country code, e.g. EG. Optional.",
+      "facts": {
+        "name": "Vessel name",
+        "imo": "IMO number",
+        "type": "Vessel type",
+        "loa": "LOA",
+        "beam": "Beam",
+        "maxDraft": "Max draft",
+        "callSign": "Call sign",
+        "flag": "Flag state"
+      },
+      "fields": {
+        "loa": "LOA (m)",
+        "beam": "Beam (m)",
+        "max_draft": "Max draft (m)",
+        "net_tonnage": "Net tonnage",
+        "moulded_depth": "Moulded depth (m)"
+      }
+    },
+    "call": {
+      "title": "The call",
+      "terminal": "Requested terminal",
+      "terminalPlaceholder": "Choose a terminal",
+      "voyage": "Carrier voyage number",
+      "voyageHint": "As in the BAPLIE file, e.g. 041E.",
+      "eta": "Requested ETA",
+      "arrivalDraft": "Arrival draft (m)",
+      "maxDraft": "At most the vessel's max draft, {value} m.",
+      "departureDraft": "Departure draft (m)",
+      "trip": "EGMSW trip number",
+      "previousPort": "Previous port",
+      "nextPort": "Next port",
+      "locodeHint": "UN/LOCODE, e.g. GRPIR. Optional."
+    },
+    "figures": {
+      "title": "Figures for this call",
+      "blockCoefficient": "Block coefficient",
+      "blockCoefficientHint": "Above 0.3 and below 1, e.g. 0.68.",
+      "grossTonnage": "Gross tonnage",
+      "deadweight": "Deadweight (t)",
+      "containerCount": "Containers to load"
+    },
+    "cargo": {
+      "title": "Cargo",
+      "required": "This vessel is not a container ship: add at least one cargo line.",
+      "optional": "Optional for a container ship.",
+      "pickVessel": "Required unless the vessel is a container ship.",
+      "pickTerminal": "Choose the terminal first: only the cargo types it handles are offered.",
+      "type": "Cargo type",
+      "typePlaceholder": "Choose a cargo type",
+      "operation": "Operation",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "add": "Add Cargo Line",
+      "remove": "Remove cargo line {n}",
+      "units": {
+        "TONNES": "Tonnes",
+        "CUBIC_METRES": "Cubic metres",
+        "UNITS": "Units"
+      }
+    },
+    "errors": {
+      "nameLength": "At most 120 characters.",
+      "metres": "A number above 0, at most 2 decimals.",
+      "beamBelowLoa": "The beam must be less than the LOA.",
+      "whole": "A whole number, 1 or more.",
+      "callSign": "At most 10 characters.",
+      "flag": "Two letters, e.g. EG.",
+      "voyage": "At most 17 characters.",
+      "locode": "5 characters, e.g. GRPIR.",
+      "blockCoefficient": "Above 0.3 and below 1, at most 3 decimals.",
+      "count": "A whole number, 0 or more.",
+      "trip": "At most 100 characters.",
+      "quantity": "A number above 0, at most 2 decimals."
     }
   }
 }

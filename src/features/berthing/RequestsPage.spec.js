@@ -160,9 +160,9 @@ describe('P-34 Berthing Requests', () => {
     expect(wrapper.text()).toContain('Showing 26–30 of 30')
   })
 
-  it('opens each request, with no create action until the form page exists', async () => {
+  it('opens each request and offers a new one (P-35)', async () => {
     const { wrapper } = await openPage()
-    expect(wrapper.text()).not.toContain('New request')
+    expect(wrapper.text()).toContain('New request')
     expect(wrapper.findAll('tbody tr button').filter((b) => b.text() === 'Open')).toHaveLength(6)
   })
 
