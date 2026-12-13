@@ -2335,7 +2335,9 @@
         "overheadHint": "Time per call besides the moves, e.g. lashing and gangway.",
         "from": "Valid from",
         "to": "Valid to",
-        "toHint": "Optional. Leave empty for no end."
+        "toHint": "Optional. Leave empty for no end.",
+        "vesselType": "Vessel type",
+        "vesselTypeHint": "The default applies to every vessel type without a profile of its own."
       },
       "errors": {
         "rate": "A number above 0, at most 2 decimals.",
