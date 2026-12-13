@@ -10,11 +10,14 @@ import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
 import AtlAlert from '@/components/ui/AtlAlert.vue'
 import AtlButton from '@/components/ui/AtlButton.vue'
 import AtlDialog from '@/components/ui/AtlDialog.vue'
+import AtlField from '@/components/ui/AtlField.vue'
 import AtlInput from '@/components/ui/AtlInput.vue'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
 import { errorMessage, toApiError } from '@/api/errors'
 import { ROLES } from '@/app/roles'
 import { useToast } from '@/composables/useToast'
+import { requestForms } from '@/features/berthing/requestForm'
 import { isoDate } from '@/features/pilots/pilots'
 import { useSessionStore } from '@/stores/session'
 import {
@@ -44,12 +47,31 @@ const { data, isPending, isError, error, isFetching, refetch } = useQuery({
 })
 const rows = computed(() => data.value ?? [])
 
-// There is no vessel type list in the API yet: the default profile is named, a type-specific
-// one shows its id.
+// Vessel type names from GET /vessel-types (port-api 1.30.0); a type the list doesn't hold
+// shows its id.
+const { data: vesselTypes } = useQuery({
+  queryKey: ['/vessel-types'],
+  queryFn: requestForms.vesselTypes,
+  staleTime: 5 * 60_000,
+})
+const typeNames = computed(() => new Map((vesselTypes.value ?? []).map((v) => [v.id, v.name])))
 const vesselTypeOf = (p) =>
   p.vessel_type_id == null
     ? t('equipment.productivity.default')
-    : t('equipment.productivity.vesselType', { id: p.vessel_type_id })
+    : (typeNames.value.get(p.vessel_type_id) ??
+      t('equipment.productivity.vesselType', { id: p.vessel_type_id }))
+const typeOptions = computed(() => [
+  { value: 'DEFAULT', label: t('equipment.productivity.default') },
+  ...(vesselTypes.value ?? []).map((v) => ({ value: v.id, label: v.name })),
+])
+// A new profile's vessel type; an existing profile keeps its own.
+const newType = ref('DEFAULT')
+const chosenType = () =>
+  editing.value
+    ? (editing.value.vessel_type_id ?? null)
+    : newType.value === 'DEFAULT'
+      ? null
+      : newType.value
 const dateOf = (iso) => {
   if (!iso) return null
   const [y, m, d] = iso.split('-').map(Number)
@@ -71,7 +93,10 @@ const errorCount = computed(() => Object.keys(errors.value).length)
 function start(profile) {
   editing.value = profile
   Object.assign(form, profileForm(profile))
-  if (!profile) form.valid_from = today
+  if (!profile) {
+    form.valid_from = today
+    newType.value = 'DEFAULT'
+  }
   errors.value = {}
   formError.value = ''
   open.value = true
@@ -80,7 +105,7 @@ function start(profile) {
 async function save() {
   formError.value = ''
   const found = profileErrors(form, {
-    vesselTypeId: editing.value?.vessel_type_id ?? null,
+    vesselTypeId: chosenType(),
     others: rows.value,
     selfId: editing.value?.id ?? null,
   })
@@ -93,7 +118,11 @@ async function save() {
         ...profileBody(form),
         version: editing.value.version,
       })
-    else await profiles.create(terminalId.value, { ...profileBody(form), vessel_type_id: null })
+    else
+      await profiles.create(terminalId.value, {
+        ...profileBody(form),
+        vessel_type_id: chosenType(),
+      })
     open.value = false
     toast.success(t('equipment.productivity.saved'))
     queryClient.invalidateQueries({ queryKey: key.value })
@@ -269,12 +298,24 @@ const rowButton =
           {{ t('form.invalid.body') }}
         </AtlAlert>
         <AtlAlert v-else-if="formError" tone="danger" live="assertive">{{ formError }}</AtlAlert>
-        <p class="type-body-s text-fg">
+        <p v-if="editing" class="type-body-s text-fg">
           {{ t('equipment.productivity.appliesTo') }}
-          <strong>{{
-            editing ? vesselTypeOf(editing) : t('equipment.productivity.default')
-          }}</strong>
+          <strong>{{ vesselTypeOf(editing) }}</strong>
         </p>
+        <AtlField
+          v-else
+          id="profile-vessel-type"
+          :label="t('equipment.productivity.form.vesselType')"
+          :hint="t('equipment.productivity.form.vesselTypeHint')"
+          :error="errors.vessel_type_id"
+        >
+          <AtlSelect
+            id="profile-vessel-type"
+            v-model="newType"
+            :options="typeOptions"
+            :invalid="!!errors.vessel_type_id"
+          />
+        </AtlField>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AtlInput
             id="profile-rate"

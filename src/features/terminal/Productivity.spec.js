@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { db } from '@/mocks/handlers'
+import { choose, selectOptions } from '@/mocks/select'
 import { mountAt } from '@/features/users/testing'
 import { overlaps, periodState, profileBody, profileErrors, profileForm } from './productivity'
 
@@ -10,7 +11,7 @@ async function openTab() {
   const { wrapper } = await mountAt('/terminal/equipment?tab=productivity', {
     as: 'terminal.admin',
   })
-  await vi.waitFor(() => expect(wrapper.text()).toContain('Vessel type 1'))
+  await vi.waitFor(() => expect(wrapper.text()).toContain('Container ship'))
   return wrapper
 }
 const settle = async () => {
@@ -115,6 +116,30 @@ describe('P-48 Productivity profiles tab', () => {
       valid_from: '2027-07-01',
       valid_to: null,
     })
+  })
+
+  it('adds a profile for a vessel type from the vessel type list', async () => {
+    const wrapper = await openTab()
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Add Profile'))
+      .trigger('click')
+    await settle()
+    expect(selectOptions(wrapper, '#profile-vessel-type').map((o) => o.label)).toContain(
+      'Bulk carrier',
+    )
+    await choose(wrapper, '#profile-vessel-type', 3)
+    set('#profile-rate', '18')
+    set('#profile-overhead', '60')
+    set('#profile-from', '2027-01-01')
+    await settle()
+    bodyButton('Add Profile').click()
+    await settle()
+    expect(db.productivityProfiles.at(-1)).toMatchObject({
+      vessel_type_id: 3,
+      productivity_rate: 18,
+    })
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Bulk carrier'))
   })
 
   it('switches between the two tabs', async () => {
