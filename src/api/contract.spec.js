@@ -2,7 +2,7 @@
 // OpenAPI file; when the backend changes it, these tests fail in CI until the app follows.
 import { describe, it, expect, beforeEach } from 'vitest'
 import { ROLES } from '@/app/roles'
-import { db, signInAs } from '@/mocks/handlers'
+import { REQUEST_MOVES, db, handlers, signInAs } from '@/mocks/handlers'
 import { NEW_PASSWORD, TEMP_PASSWORD } from '@/mocks/fixtures'
 import { loadSpec, operations, schemaErrors } from '../../scripts/api-contract.mjs'
 import { generate } from '../../scripts/api-types.mjs'
@@ -12,6 +12,8 @@ import { fetchSystemInfo } from './system'
 import { createResource } from './resource'
 import { ERROR_CODES, OPERATIONS } from './types.gen'
 import generated from './types.gen.js?raw'
+import en from '@/i18n/en.json'
+import ar from '@/i18n/ar.json'
 
 const spec = loadSpec()
 const ops = operations(spec)
@@ -72,6 +74,52 @@ describe('the app follows the contract', () => {
     )
     expect(codes.length).toBeGreaterThan(5)
     expect(ERROR_CODES).toEqual(expect.arrayContaining([...new Set(codes)]))
+  })
+})
+
+// FE-101: tests only reach the mock API (an unknown call fails the test), so a mock route that is
+// not in the contract would hide an app call the real API does not have.
+describe('the mock API only answers routes of the contract', () => {
+  const shape = (method, path) => `${method} ${path.replace(/\{[^}]+\}|:[A-Za-z]+/g, '{}')}`
+  const known = new Set(ops.map((op) => shape(op.method, op.path)))
+  const routes = handlers
+    .map((handler) => handler.info)
+    .filter((info) => typeof info.path === 'string' && info.path.includes('/api/v1/'))
+    .flatMap(({ method, path }) => {
+      const local = path.replace(/^.*\/api\/v1/, '')
+      // One mock answers every P-36 decision (POST /berthing-requests/:id/:action).
+      const paths = local.endsWith('/:action')
+        ? Object.keys(REQUEST_MOVES).map((move) => local.replace(':action', move))
+        : [local]
+      return paths.map((p) => shape(method, p))
+    })
+
+  it('finds the mock routes', () => {
+    expect(routes.length).toBeGreaterThan(50)
+  })
+
+  it.each([...new Set(routes)].sort())('%s', (route) => {
+    expect(known.has(route)).toBe(true)
+  })
+})
+
+// FE-101: every message_key the contract names has English and Arabic text, so a new backend
+// refusal never reaches the user as a raw key.
+describe('every message_key in the contract is translated', () => {
+  const text = (messages, key) => key.split('.').reduce((node, part) => node?.[part], messages)
+  const raw = JSON.stringify(spec)
+  // 'errors.port_settings.*' names a group of keys, not one key.
+  const keys = [...new Set(raw.match(/errors\.[a-z0-9_]+(?:\.[a-z0-9_]+)*/g))].filter(
+    (key) => !raw.includes(`${key}.*`),
+  )
+
+  it('finds the keys', () => {
+    expect(keys.length).toBeGreaterThan(40)
+  })
+
+  it.each(keys.sort())('%s', (key) => {
+    expect(typeof text(en, key), `en ${key}`).toBe('string')
+    expect(typeof text(ar, key), `ar ${key}`).toBe('string')
   })
 })
 

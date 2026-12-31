@@ -1275,7 +1275,7 @@ function berthingRequestsHandlers() {
   ]
 }
 
-const REQUEST_MOVES = {
+export const REQUEST_MOVES = {
   'preliminary-approval': { from: ['SUBMITTED'], to: 'PRELIMINARY_APPROVED' },
   return: { from: ['SUBMITTED'], to: 'NEEDS_REVISION', reason: true },
   reject: { from: ['SUBMITTED'], to: 'REJECTED', reason: true },
