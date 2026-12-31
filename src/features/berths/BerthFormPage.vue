@@ -277,7 +277,7 @@ const numberInputs = [
               <input
                 :id="`berth-terminal-${terminal.id}`"
                 type="checkbox"
-                class="size-4 accent-brand"
+                class="size-4"
                 :checked="form.terminal_ids.includes(terminal.id)"
                 :disabled="readOnly || !terminal.selectable"
                 @change="toggleTerminal(terminal.id, $event.target.checked)"
