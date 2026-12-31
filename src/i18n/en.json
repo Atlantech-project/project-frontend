@@ -362,7 +362,9 @@
       "arrival_draft_exceeds_max": "The arrival draft can't be deeper than the vessel's max draft.",
       "eta_too_old": "The requested arrival time is too far in the past.",
       "vessel_has_open_request": "The vessel already has an open request with an arrival time close to this one.",
-      "voyage_taken": "The vessel already has an open request with this carrier voyage number."
+      "voyage_taken": "The vessel already has an open request with this carrier voyage number.",
+      "tasks_open": "The departure cannot be recorded: at least one task of this plan is not done.",
+      "yard_open": "The departure cannot be recorded: the yard work of this container ship is not finished."
     },
     "baplie_files": {
       "duplicate_file": "This file was already uploaded for this berthing request.",
@@ -393,6 +395,24 @@
     "vessels": {
       "imo_check_digit": "The IMO number must be 7 digits with a correct check digit.",
       "beam_not_below_loa": "The beam must be less than the LOA."
+    },
+    "resource_unavailable": "A berth, tug or pilot is not available for the requested time.",
+    "entry_windows": {
+      "not_latest_result": "A newer entry-window calculation exists. Reload the latest result.",
+      "not_open": "These entry windows are no longer open for a decision. Reload the result.",
+      "window_passed": "This window has already ended. Recompute to get new windows.",
+      "forecast_outdated": "The weather data behind this window is no longer the latest usable forecast. Recompute to get new windows.",
+      "plan_confirmed": "The plan is already confirmed, so the entry window cannot be reopened.",
+      "solve_running": "A recommendation is being calculated. Wait for its result, then reopen the entry window."
+    },
+    "recommendations": {
+      "plan_confirmed": "The plan of this berthing request is already confirmed.",
+      "not_confirmable": "This recommendation can no longer be confirmed. Request a new one.",
+      "not_reviewed": "Open and review this recommendation before you confirm it.",
+      "option_not_in_version": "The chosen option does not belong to the current recommendation.",
+      "option_incomplete": "This option has no pilot, so it cannot be confirmed.",
+      "option_expired": "The start time of this option has passed. Choose another option or request a new recommendation.",
+      "regeneration_pending": "A new recommendation is already on its way. Wait for its result."
     }
   },
   "validation": {
@@ -1807,7 +1827,8 @@
         "cancel": "Cancellation is final: the request cannot be reopened."
       }
     },
-    "baplieFiles": "BAPLIE files"
+    "baplieFiles": "BAPLIE files",
+    "reviewWindows": "Review entry windows"
   },
   "baplie": {
     "title": "BAPLIE files",
@@ -2680,6 +2701,118 @@
       "count": "A whole number, 0 or more.",
       "trip": "At most 100 characters.",
       "quantity": "A number above 0, at most 2 decimals."
+    }
+  },
+  "entryWindow": {
+    "title": "Entry-Time Window Review",
+    "back": "Back to request details",
+    "error": "We couldn't load the entry windows.",
+    "subject": "entry-window result",
+    "utc": "All times UTC",
+    "requestedEta": "Requested entry: {time} UTC",
+    "readOnly": "Only Port Authority Staff decide on entry windows. You can view them.",
+    "selected": "Selected safe window: {range} UTC",
+    "confirmHint": "Confirm asks the AI for the berth, tug and pilot plan.",
+    "noConfirmHint": "There is no window to confirm in this result.",
+    "sources": {
+      "title": "Data behind this result",
+      "kinds": {
+        "FORECAST": "Weather forecast",
+        "TIDE": "Tide"
+      },
+      "ranks": {
+        "PRIMARY": "Primary source",
+        "SECONDARY": "Secondary source",
+        "MANUAL": "Entered by hand"
+      },
+      "pulled": "Updated {time} UTC",
+      "age": "less than an hour old | {count} hour old | {count} hours old",
+      "stale": "Stale",
+      "staleBody": "Some data behind this result is old. Check it, or recompute when newer data arrives.",
+      "ageDays": "{count} day old | {count} day old | {count} days old"
+    },
+    "none": {
+      "title": "No calculation yet",
+      "body": "The AI has not calculated entry windows for this request. Recompute to start."
+    },
+    "states": {
+      "calculating": {
+        "title": "Calculating entry windows",
+        "body": "The AI is checking weather, tide and the safety limits. This page updates by itself when the result arrives."
+      },
+      "failed": {
+        "title": "The calculation failed",
+        "body": "No result came back for this request. Recompute to try again."
+      },
+      "noData": {
+        "title": "Weather or tide data is missing",
+        "body": "The safety check could not run. This does not mean the weather is unsafe. Recompute when the data is back."
+      },
+      "noWindow": {
+        "title": "No safe entry window",
+        "body": "Every period in the planning horizon breaks a safety limit. The blocked periods and their reasons are below. Recompute later, or reject."
+      }
+    },
+    "confirmed": {
+      "title": "Entry window confirmed"
+    },
+    "rejected": {
+      "title": "All windows rejected",
+      "body": "Recompute to get new windows."
+    },
+    "strip": {
+      "title": "Proposed intervals",
+      "legend": "Solid: safe · Dashed: blocked · Heavy border: selected",
+      "safe": "Safe",
+      "blocked": "Blocked",
+      "congestion": "Peak congestion in these windows: {value}%",
+      "note": "Blocked periods come from strict safety limits and cannot be chosen. Confidence comes from the AI and is guidance, not a safety guarantee."
+    },
+    "windows": {
+      "title": "Proposed windows",
+      "selection": "Selection",
+      "start": "Start · UTC",
+      "end": "End · UTC",
+      "confidence": "Confidence",
+      "select": "Select",
+      "selected": "Selected",
+      "confirmed": "Confirmed",
+      "percent": "{value}%"
+    },
+    "actions": {
+      "confirm": "Confirm window",
+      "reject": "Reject all",
+      "recompute": "Recompute",
+      "reopen": "Reopen entry window",
+      "reload": "Reload"
+    },
+    "reason": {
+      "label": "Reason",
+      "required": "Write a reason.",
+      "tooLong": "Use 500 characters or fewer.",
+      "hint": "{count} / {max} characters"
+    },
+    "dialogs": {
+      "back": "Back",
+      "confirm": {
+        "title": "Confirm this entry window?",
+        "body": "{vessel} will enter on {range} UTC.",
+        "next": "The request moves to Entry window confirmed, and the AI starts the berth, tug and pilot recommendation."
+      },
+      "reject": {
+        "title": "Reject all windows for request {id}?",
+        "body": "No window is confirmed. The request stays Customs approved, and you can recompute later."
+      },
+      "reopen": {
+        "title": "Reopen the entry window of request {id}?",
+        "body": "This cancels the confirmed window and the current recommendation, and starts a new entry-window calculation."
+      }
+    },
+    "done": {
+      "confirm": "Entry window confirmed for request {id}. The recommendation is being calculated.",
+      "reject": "All windows rejected for request {id}.",
+      "recompute": "A new calculation started for request {id}.",
+      "reopen": "Entry window reopened for request {id}. A new calculation started."
     }
   }
 }

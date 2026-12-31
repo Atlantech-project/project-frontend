@@ -8,6 +8,7 @@ export const PORT = Object.freeze({
   license_mode: 'FULL',
   token_warning_days_left: null,
   min_app_version: '1.0.0',
+  realtime: null,
 })
 
 // Seeded-style accounts (backend DemoUserSeeder): every one starts on a one-time password.
@@ -967,4 +968,63 @@ export function seedStoredVessels() {
       version: 'v90-1',
     },
   ]
+}
+
+// P-37 entry windows (FE-057): the latest Part 1 result per request id (port-api.yaml
+// Part1Result). Coastal Horizon (1552, Customs approved) has two safe windows around a wind block.
+export function seedPart1Results() {
+  return {
+    1552: {
+      run: {
+        id: 82,
+        status: 'DONE',
+        outcome: 'WINDOWS_FOUND',
+        finished_at: '2026-12-12T10:02:14.000000Z',
+      },
+      proposal: {
+        id: 56,
+        version: 'ewp56-1',
+        status: 'PROPOSED',
+        peak_congestion_score: 0.41,
+        confirmed_window_id: null,
+      },
+      windows: [
+        {
+          id: 38,
+          window_start: '2026-12-13T04:00:00.000000Z',
+          window_end: '2026-12-13T09:00:00.000000Z',
+          confidence: 0.87,
+        },
+        {
+          id: 37,
+          window_start: '2026-12-13T13:00:00.000000Z',
+          window_end: '2026-12-13T16:00:00.000000Z',
+          confidence: null,
+        },
+      ],
+      blocked_periods: [
+        {
+          period_start: '2026-12-13T09:00:00.000000Z',
+          period_end: '2026-12-13T13:00:00.000000Z',
+          limiting_constraint: { id: 1, code: 'MAX_WIND_KN' },
+        },
+      ],
+      data_sources: [
+        {
+          kind: 'FORECAST',
+          source: 'Open-Meteo',
+          provider_rank: 'SECONDARY',
+          pulled_at: '2026-12-12T10:00:00.000000Z',
+          data_stale: true,
+        },
+        {
+          kind: 'TIDE',
+          source: 'TIDE-2026-A',
+          provider_rank: null,
+          pulled_at: '2026-12-12T00:00:00.000000Z',
+          data_stale: false,
+        },
+      ],
+    },
+  }
 }

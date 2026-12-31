@@ -27,6 +27,7 @@ import {
   decide,
   lastChangeTo,
 } from './requests'
+import { REVIEW_STATUSES } from './entryWindow'
 import { useRequestLabels } from './useRequestLabels'
 
 const i18n = useI18n()
@@ -61,6 +62,9 @@ const canEdit = computed(
     session.role === 'PORT_STAFF' &&
     EDITABLE_STATUSES.includes(request.value?.status) &&
     router.hasRoute('berthing-request-edit'),
+)
+const canReviewWindows = computed(
+  () => REVIEW_STATUSES.includes(request.value?.status) && router.hasRoute('berthing-entry-window'),
 )
 const isCreator = computed(() => request.value?.submitted_by === session.user?.id)
 
@@ -287,6 +291,14 @@ const actionButton = {
             >
               <AppIcon name="file" />
               {{ t('requestDetails.baplieFiles') }}
+            </RouterLink>
+            <RouterLink
+              v-if="canReviewWindows"
+              :to="{ name: 'berthing-entry-window', params: { id: request.id } }"
+              class="inline-flex h-10 items-center gap-1.5 px-2 type-label-m text-fg-link hover:underline"
+            >
+              <AppIcon name="calendar" />
+              {{ t('requestDetails.reviewWindows') }}
             </RouterLink>
             <AtlButton
               v-if="canEdit"
