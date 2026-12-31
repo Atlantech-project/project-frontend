@@ -1,7 +1,7 @@
 // GENERATED from contracts/port-api.yaml by scripts/api-types.mjs. Do not edit by hand:
 // change the contract file and run `pnpm api:types`. Types are JSDoc only (no TypeScript).
 
-export const API_VERSION = '1.42.0'
+export const API_VERSION = '1.43.0'
 
 // ---- Schemas ----
 
@@ -770,6 +770,22 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  */
 
 /**
+ * One row of the plans list (P-39). The components are not included.
+ * @typedef {object} OperationalPlanSummary
+ * @property {number} id
+ * @property {DateTime} version
+ * @property {'CONFIRMED' | 'CANCELLED' | 'COMPLETED'} status
+ * @property {{ id: number, status: BerthingRequestStatus, carrier_voyage_number: string | null }} berthing_request
+ * @property {{ id: number, imo_number: string, name: string }} vessel
+ * @property {{ id: number, code: string, name: string }} terminal
+ * @property {{ id: number, code: string, name: string | null } | null} berth
+ * @property {DateTime | null} planned_start Planned start of the time at the berth.
+ * @property {DateTime | null} planned_end
+ * @property {{ id: number, name: string }} confirmed_by
+ * @property {DateTime} confirmed_at
+ */
+
+/**
  * A confirmed plan with one component per booked resource (P4-L1, FR-PL-03).
  * @typedef {object} OperationalPlan
  * @property {number} id
@@ -1440,6 +1456,8 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  * @typedef {object} UsersListQuery
  * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
  * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {'PORT_GM' | 'PORT_STAFF' | 'MARINE_SAFETY_OFFICER' | 'PILOTAGE_MANAGER' | 'PILOTAGE_OFFICER' | 'MARINE_PILOT' | 'TUG_MANAGER' | 'TUG_OFFICER' | 'TUG_MASTER' | 'TERMINAL_ADMIN' | 'TERMINAL_OFFICER' | 'TERMINAL_SUPERVISOR'} [role]
+ * @property {number} [terminal_id] Users whose active role belongs to this terminal. A terminal without users is an empty page.
  * @property {boolean} [is_active]
  * @property {string} [q]
  */
@@ -2803,6 +2821,26 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  */
 
 /**
+ * Query of GET /operational-plans.
+ * @typedef {object} OperationalPlansListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {'CONFIRMED' | 'CANCELLED' | 'COMPLETED'} [status]
+ * @property {number} [terminal_id]
+ * @property {number} [vessel_id]
+ * @property {string} [q]
+ * @property {DateTime} [planned_from]
+ * @property {DateTime} [planned_to]
+ */
+
+/**
+ * Answer of GET /operational-plans (200).
+ * @typedef {object} OperationalPlansListResponse
+ * @property {Array<OperationalPlanSummary>} data
+ * @property {PageMeta} meta
+ */
+
+/**
  * Body of POST /berthing-requests/{berthingRequest}/recommendation/confirm.
  * @typedef {ConfirmPlanRequest} BerthingRequestRecommendationConfirmBody
  */
@@ -3046,6 +3084,7 @@ export const OPERATIONS = Object.freeze({
     method: 'GET',
     path: '/berthing-requests/{berthingRequest}/recommendation',
   },
+  operationalPlansList: { method: 'GET', path: '/operational-plans' },
   berthingRequestRecommendationConfirm: {
     method: 'POST',
     path: '/berthing-requests/{berthingRequest}/recommendation/confirm',

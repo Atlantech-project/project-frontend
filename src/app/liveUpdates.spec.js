@@ -98,7 +98,10 @@ describe('event map (CT-05)', () => {
   })
 
   it('names the paths an event makes stale', () => {
-    expect(stalePaths('REQUEST_STATUS_CHANGED', {})).toEqual(['/berthing-requests'])
+    expect(stalePaths('REQUEST_STATUS_CHANGED', {})).toEqual([
+      '/berthing-requests',
+      '/operational-plans',
+    ])
     expect(stalePaths('RUN_FAILED', { run_type: 'PART1' })).toEqual(['/berthing-requests'])
     expect(stalePaths('RUN_FAILED', { run_type: 'BAPLIE' })).toContain('/baplie-files')
     expect(stalePaths('SOMETHING_NEW', {})).toEqual([])

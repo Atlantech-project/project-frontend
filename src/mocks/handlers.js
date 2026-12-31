@@ -32,6 +32,7 @@ import {
   seedBerthingRequests,
   seedPart1Results,
   seedRecommendations,
+  seedPlans,
   seedUsers,
   seedConstraintTypes,
   seedSafetyConstraints,
@@ -67,6 +68,7 @@ export const db = {
   berthingRequests: [],
   part1Results: {},
   recommendations: {},
+  plans: [],
   reviewed: [],
   regenerations: [],
   baplieFiles: [],
@@ -101,6 +103,7 @@ export function resetMockDb() {
   db.berthingRequests = seedBerthingRequests()
   db.part1Results = seedPart1Results()
   db.recommendations = seedRecommendations()
+  db.plans = seedPlans()
   db.reviewed = []
   db.regenerations = []
   db.baplieFiles = seedBaplieFiles()
@@ -229,6 +232,7 @@ export const handlers = [
   ...requestFormHandlers(),
   ...entryWindowHandlers(),
   ...recommendationHandlers(),
+  ...planHandlers(),
   ...berthingRequestsHandlers(),
   ...baplieHandlers(),
   ...vesselCargoHandlers(),
@@ -1301,6 +1305,45 @@ const queuedPart1 = (requestId) => ({
   blocked_periods: [],
   data_sources: [],
 })
+
+// P-39 operational plans (FE-062): every office role reads them; a terminal role gets only its
+// terminal's plans and 403 for another terminal. Filters as in the contract.
+const PLAN_READERS = ['PORT_GM', 'PORT_STAFF', 'TERMINAL_ADMIN', 'TERMINAL_OFFICER']
+function planHandlers() {
+  return [
+    http.get(`${API}/operational-plans`, ({ request }) => {
+      const me = currentUser()
+      if (!me) return problem(401, 'UNAUTHENTICATED')
+      if (!PLAN_READERS.includes(me.role)) return problem(403, 'FORBIDDEN')
+      const url = new URL(request.url)
+      const get = (k) => url.searchParams.get(k)
+      const scoped = me.role.startsWith('TERMINAL_') ? me.terminal_ids : null
+      if (scoped && get('terminal_id') && !scoped.includes(Number(get('terminal_id'))))
+        return problem(403, 'FORBIDDEN')
+      const from = get('planned_from')
+      const to = get('planned_to')
+      if (from && to && to < from)
+        return problem(422, 'VALIDATION_FAILED', { errors: { planned_to: ['validation.invalid'] } })
+      const q = get('q')?.toLowerCase()
+      const rows = db.plans.filter(
+        (p) =>
+          (!scoped || scoped.includes(p.terminal.id)) &&
+          (!get('status') || p.status === get('status')) &&
+          (!get('terminal_id') || p.terminal.id === Number(get('terminal_id'))) &&
+          (!get('vessel_id') || p.vessel.id === Number(get('vessel_id'))) &&
+          (!q || p.vessel.imo_number.startsWith(q) || p.vessel.name.toLowerCase().includes(q)) &&
+          (!from || (p.planned_end && p.planned_end >= from)) &&
+          (!to || (p.planned_start && p.planned_start <= to)),
+      )
+      const page = Number(get('page') ?? 1)
+      const perPage = Number(get('per_page') ?? 25)
+      return HttpResponse.json({
+        data: rows.slice((page - 1) * perPage, page * perPage),
+        meta: { page, per_page: perPage, total: rows.length },
+      })
+    }),
+  ]
+}
 
 // P-38 recommendations (FE-059, FE-061). Each GET of the current version records a review
 // (db.reviewed holds `${userId}:${recommendationId}`); confirm needs one. `takenResources` on a

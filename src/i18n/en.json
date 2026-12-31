@@ -2954,5 +2954,47 @@
       "regenerate": "A new recommendation was requested for request {id}.",
       "confirm": "Plan confirmed for request {id}."
     }
+  },
+  "plans": {
+    "title": "Operational Plans",
+    "intro": "Every confirmed plan of the port, the last confirmed first: the vessel, its request, the terminal and berth, and the time at the berth.",
+    "error": "Plans couldn't be loaded.",
+    "filters": {
+      "search": "Vessel",
+      "searchPlaceholder": "Name or IMO number",
+      "status": "Plan status",
+      "allStatuses": "All statuses",
+      "terminal": "Terminal",
+      "allTerminals": "All terminals",
+      "from": "At the berth from",
+      "to": "At the berth to",
+      "badRange": "The end is before the start.",
+      "clear": "Clear filters"
+    },
+    "empty": {
+      "title": "No plans yet",
+      "body": "A plan appears here once a recommendation is confirmed.",
+      "filteredTitle": "No plans match these filters",
+      "filteredBody": "Try other dates or fewer filters."
+    },
+    "table": {
+      "title": "Plan register",
+      "utc": "Times in UTC",
+      "vessel": "Vessel",
+      "request": "Request",
+      "terminal": "Terminal",
+      "berth": "Berth",
+      "planned": "At the berth",
+      "status": "Status",
+      "confirmed": "Confirmed by",
+      "imo": "IMO {imo}",
+      "requestNumber": "Request {id}",
+      "openRequest": "Open request {id}",
+      "confirmedAt": "{day} · {time} UTC",
+      "shown": "Showing {from}–{to} of {total}",
+      "page": "Page {page} of {pages}",
+      "previous": "Previous",
+      "next": "Next"
+    }
   }
 }

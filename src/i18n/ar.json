@@ -2954,5 +2954,47 @@
       "regenerate": "تم طلب توصية جديدة للطلب {id}.",
       "confirm": "تم تأكيد الخطة للطلب {id}."
     }
+  },
+  "plans": {
+    "title": "الخطط التشغيلية",
+    "intro": "كل الخطط المؤكدة في الميناء، الأحدث تأكيدًا أولًا: السفينة وطلبها والمحطة والرصيف ووقت البقاء على الرصيف.",
+    "error": "تعذّر تحميل الخطط.",
+    "filters": {
+      "search": "السفينة",
+      "searchPlaceholder": "الاسم أو رقم IMO",
+      "status": "حالة الخطة",
+      "allStatuses": "كل الحالات",
+      "terminal": "المحطة",
+      "allTerminals": "كل المحطات",
+      "from": "على الرصيف من",
+      "to": "على الرصيف حتى",
+      "badRange": "النهاية قبل البداية.",
+      "clear": "مسح الفلاتر"
+    },
+    "empty": {
+      "title": "لا توجد خطط بعد",
+      "body": "تظهر الخطة هنا بعد تأكيد توصية.",
+      "filteredTitle": "لا توجد خطط تطابق هذه الفلاتر",
+      "filteredBody": "جرّب تواريخ أخرى أو فلاتر أقل."
+    },
+    "table": {
+      "title": "سجل الخطط",
+      "utc": "الأوقات بتوقيت UTC",
+      "vessel": "السفينة",
+      "request": "الطلب",
+      "terminal": "المحطة",
+      "berth": "الرصيف",
+      "planned": "على الرصيف",
+      "status": "الحالة",
+      "confirmed": "أكّدها",
+      "imo": "IMO {imo}",
+      "requestNumber": "طلب {id}",
+      "openRequest": "فتح الطلب {id}",
+      "confirmedAt": "{day} · {time} UTC",
+      "shown": "عرض {from}–{to} من {total}",
+      "page": "صفحة {page} من {pages}",
+      "previous": "السابق",
+      "next": "التالي"
+    }
   }
 }
