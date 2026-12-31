@@ -164,7 +164,7 @@
   --spacing-control-sm: 32px;
   --spacing-control: 40px;
   --spacing-control-lg: 48px;
-  --spacing-sidebar: 232px;
+  --spacing-sidebar: 264px;
 }
 
 /* Type styles (Figma text styles). Spacing uses the default 4 px scale: p-1 = 4 px, p-2 = 8 px ... */

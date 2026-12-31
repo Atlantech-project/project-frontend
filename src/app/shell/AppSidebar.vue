@@ -84,8 +84,8 @@ function toggleLocale() {
             :class="{ '!bg-brand-secondary type-strong-m !text-card': item.path === parentPath }"
             v-bind="item.path === parentPath ? { 'aria-current': 'page' } : {}"
           >
-            <AppIcon :name="pageIcon(item.pageId)" />
-            {{ t(item.labelKey) }}
+            <AppIcon :name="pageIcon(item.pageId)" class="shrink-0" />
+            <span class="truncate whitespace-nowrap">{{ t(item.labelKey) }}</span>
           </RouterLink>
         </li>
       </ul>
