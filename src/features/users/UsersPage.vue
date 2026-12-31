@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useQueryClient } from '@tanstack/vue-query'
 import AppIcon from '@/components/AppIcon.vue'
 import AtlEmptyState from '@/components/states/AtlEmptyState.vue'
 import AtlErrorState from '@/components/states/AtlErrorState.vue'
@@ -22,11 +22,9 @@ import {
   ASSIGNABLE_ROLES,
   PAGE_SIZE,
   STATUS_FILTERS,
-  listAllUsers,
   userActions,
   userParams,
   users,
-  inBrowser,
 } from './users'
 
 const i18n = useI18n()
@@ -54,36 +52,12 @@ function clearFilters() {
   Object.assign(filters, { q: '', status: '', role: '', terminal: '' })
 }
 
-// Without a role or terminal the server pages the list. With either, every matching user is
-// loaded once (listAllUsers) and filtered and paged here, since GET /users has neither filter.
-const byRole = computed(() => !!filters.role || !!filters.terminal)
 const params = computed(() => userParams({ ...filters, page: page.value }))
-const serverPage = useResourceList(users, params, { enabled: () => !byRole.value })
-
-const allParams = computed(() => ({ q: filters.q, status: filters.status }))
-const everyone = useQuery({
-  queryKey: computed(() => [...resourceKeys(users.path).lists, 'all', allParams.value]),
-  queryFn: () => listAllUsers(allParams.value),
-  enabled: byRole,
-  placeholderData: keepPreviousData,
-})
-const roleRows = computed(() => inBrowser(everyone.data.value ?? [], filters))
-
-const active = computed(() => (byRole.value ? everyone : serverPage))
-const isPending = computed(() => active.value.isPending.value)
-const isError = computed(() => active.value.isError.value)
-const error = computed(() => active.value.error.value)
-const isFetching = computed(() => active.value.isFetching.value)
-const refetch = () => active.value.refetch()
-
-const items = computed(() =>
-  byRole.value
-    ? roleRows.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE)
-    : serverPage.items.value,
+const { items, meta, isPending, isError, error, isFetching, refetch } = useResourceList(
+  users,
+  params,
 )
-const total = computed(() =>
-  byRole.value ? roleRows.value.length : (serverPage.meta.value?.total ?? 0),
-)
+const total = computed(() => meta.value?.total ?? 0)
 const lastPage = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
 const firstRow = computed(() => (total.value ? (page.value - 1) * PAGE_SIZE + 1 : 0))
 const lastRow = computed(() => firstRow.value + items.value.length - (items.value.length ? 1 : 0))
@@ -112,9 +86,8 @@ const rowButton =
 </script>
 
 <!-- P-23 User Management (FE-045), Figma "P-23 / User Management / Normal": the port's user
-     accounts with search, role and status filters, Create User, and Deactivate. The role filter
-     and terminal filters work in the browser (decided 2026-12-04 and 2026-12-09) until GET /users
-     has them. -->
+     accounts with search, role, terminal and status filters (all on GET /users), Create User,
+     and Deactivate. -->
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
