@@ -8,6 +8,7 @@ export const PORT = Object.freeze({
   license_mode: 'FULL',
   token_warning_days_left: null,
   min_app_version: '1.0.0',
+  realtime: null,
 })
 
 // Seeded-style accounts (backend DemoUserSeeder): every one starts on a one-time password.
