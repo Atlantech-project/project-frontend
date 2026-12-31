@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { db, signInAs } from '@/mocks/handlers'
 import { bodyButton, mountAt } from '@/features/users/testing'
 import { notify } from '@/app/liveUpdates'
+import { choose } from '@/mocks/select'
 import { loadSpec, operations, schemaErrors } from '../../../scripts/api-contract.mjs'
 import { http as api } from '@/api/http'
 import { canConfirm, latestRunNote, recommendationState } from './recommendation'
@@ -220,7 +221,7 @@ describe('P-38 Recommendation Review', () => {
 
   it('opens an older version read-only', async () => {
     const { wrapper } = await openRec()
-    await wrapper.find('#rec-version').setValue('1')
+    await choose(wrapper, 'rec-version', '1')
     await settle()
     expect(wrapper.text()).toContain('Older versions are read-only.')
     expect(wrapper.find('[data-test="version-line"]').text()).toContain('Version 1')
