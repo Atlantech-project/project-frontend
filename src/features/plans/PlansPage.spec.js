@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
+import { pickDate } from '@/mocks/date'
 import { flushPromises } from '@vue/test-utils'
 import { http, HttpResponse } from 'msw'
 import { problem } from '@/mocks/handlers'
@@ -103,8 +104,8 @@ describe('P-39 Operational plans', () => {
 
   it('says when the date range is backwards and does not send it', async () => {
     const { wrapper } = await openPage()
-    await wrapper.find('#plans-from').setValue('2027-01-05')
-    await wrapper.find('#plans-to').setValue('2027-01-01')
+    await pickDate(wrapper, '#plans-from', '2027-01-05')
+    await pickDate(wrapper, '#plans-to', '2027-01-01')
     await flushPromises()
     expect(wrapper.text()).toContain('The end is before the start.')
     expect(planIds(wrapper)).toEqual([43, 42, 41, 40])

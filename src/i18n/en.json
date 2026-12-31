@@ -2996,5 +2996,22 @@
       "previous": "Previous",
       "next": "Next"
     }
+  },
+  "datePicker": {
+    "placeholder": {
+      "date": "Pick a date",
+      "datetime": "Pick a date and time",
+      "time": "Pick a time"
+    },
+    "previous": "Previous month",
+    "next": "Next month",
+    "time": "Time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "today": "Today",
+    "now": "Now",
+    "clear": "Clear",
+    "done": "Done",
+    "pickDayFirst": "Pick a day, then set the time."
   }
 }

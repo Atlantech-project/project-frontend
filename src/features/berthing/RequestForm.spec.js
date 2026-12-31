@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
+import { pickDate } from '@/mocks/date'
 import { flushPromises } from '@vue/test-utils'
 import { db } from '@/mocks/handlers'
 import { choose } from '@/mocks/select'
@@ -18,7 +19,7 @@ async function type(wrapper, id, value) {
 async function fillCall(wrapper, { terminal = 1, voyage = '041E' } = {}) {
   await choose(wrapper, '#request-terminal', terminal)
   await type(wrapper, '#request-voyage', voyage)
-  await type(wrapper, '#request-eta', '2027-01-10T08:00')
+  await pickDate(wrapper, '#request-eta', '2027-01-10T08:00')
   await type(wrapper, '#request-arrival-draft', '10.2')
   await type(wrapper, '#request-block-coefficient', '0.68')
   await type(wrapper, '#request-gross-tonnage', '35000')
