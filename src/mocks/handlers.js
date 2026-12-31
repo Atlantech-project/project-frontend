@@ -1237,6 +1237,10 @@ function berthingRequestsHandlers() {
         return problem(422, 'VALIDATION_FAILED', {
           errors: { manifest: ['errors.berthing_requests.manifest_incomplete'] },
         })
+      if (params.action === 'departure' && found.openTasks)
+        return problem(409, 'CONFLICT', {
+          message_key: `errors.berthing_requests.${found.openTasks}`,
+        })
       const changedAt = new Date().toISOString()
       if (params.action === 'reopen-window' && found.planConfirmed)
         return problem(409, 'CONFLICT', { message_key: 'errors.entry_windows.plan_confirmed' })
@@ -1278,6 +1282,8 @@ const REQUEST_MOVES = {
   resubmit: { from: ['NEEDS_REVISION'], to: 'SUBMITTED' },
   cancel: { from: ['SUBMITTED', 'NEEDS_REVISION'], to: 'CANCELLED', reason: true },
   'customs-approval': { from: ['PRELIMINARY_APPROVED'], to: 'CUSTOMS_APPROVED' },
+  // P-36 departure: refused while a task of the plan is open (`openTasks` on the request).
+  departure: { from: ['PLAN_CONFIRMED'], to: 'COMPLETED' },
   // P-37 (FE-057): both answer 202 with a new QUEUED Part 1 run.
   'recompute-windows': { from: ['CUSTOMS_APPROVED'], to: 'CUSTOMS_APPROVED', part1: true },
   'reopen-window': {
