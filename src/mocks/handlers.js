@@ -30,6 +30,7 @@ import {
   seedCargoTypes,
   seedStoredVessels,
   seedBerthingRequests,
+  seedPart1Results,
   seedUsers,
   seedConstraintTypes,
   seedSafetyConstraints,
@@ -63,6 +64,7 @@ export const db = {
   yardRunning: false,
   storedVessels: [],
   berthingRequests: [],
+  part1Results: {},
   baplieFiles: [],
   baplieIssues: {},
   manifest: {},
@@ -93,6 +95,7 @@ export function resetMockDb() {
   db.yardRunning = false
   db.storedVessels = seedStoredVessels()
   db.berthingRequests = seedBerthingRequests()
+  db.part1Results = seedPart1Results()
   db.baplieFiles = seedBaplieFiles()
   db.baplieIssues = seedBaplieIssues()
   db.manifest = seedManifest()
@@ -217,6 +220,7 @@ export const handlers = [
   ...productivityHandlers(),
   ...yardHandlers(),
   ...requestFormHandlers(),
+  ...entryWindowHandlers(),
   ...berthingRequestsHandlers(),
   ...baplieHandlers(),
   ...vesselCargoHandlers(),
@@ -1226,6 +1230,17 @@ function berthingRequestsHandlers() {
           errors: { manifest: ['errors.berthing_requests.manifest_incomplete'] },
         })
       const changedAt = new Date().toISOString()
+      if (params.action === 'reopen-window' && found.planConfirmed)
+        return problem(409, 'CONFLICT', { message_key: 'errors.entry_windows.plan_confirmed' })
+      // Recompute keeps the status (and its version); a new QUEUED run replaces the result.
+      if (move.part1) {
+        db.part1Results[found.id] = queuedPart1(found.id)
+        if (params.action === 'recompute-windows')
+          return HttpResponse.json(
+            { ...found, part1_run: { id: 900 + found.id, status: 'QUEUED', queued_at: changedAt } },
+            { status: 202 },
+          )
+      }
       found.status_history = [
         ...found.status_history,
         {
@@ -1239,7 +1254,7 @@ function berthingRequestsHandlers() {
       found.status = move.to
       const [, n = '1'] = found.version.split('-')
       found.version = `br${found.id}-${Number(n) + 1}`
-      if (params.action !== 'customs-approval') return HttpResponse.json(found)
+      if (params.action !== 'customs-approval' && !move.part1) return HttpResponse.json(found)
       return HttpResponse.json(
         { ...found, part1_run: { id: 900 + found.id, status: 'QUEUED', queued_at: changedAt } },
         { status: 202 },
@@ -1255,6 +1270,114 @@ const REQUEST_MOVES = {
   resubmit: { from: ['NEEDS_REVISION'], to: 'SUBMITTED' },
   cancel: { from: ['SUBMITTED', 'NEEDS_REVISION'], to: 'CANCELLED', reason: true },
   'customs-approval': { from: ['PRELIMINARY_APPROVED'], to: 'CUSTOMS_APPROVED' },
+  // P-37 (FE-057): both answer 202 with a new QUEUED Part 1 run.
+  'recompute-windows': { from: ['CUSTOMS_APPROVED'], to: 'CUSTOMS_APPROVED', part1: true },
+  'reopen-window': {
+    from: ['ENTRY_WINDOW_CONFIRMED', 'RECOMMENDATION_GENERATED'],
+    to: 'CUSTOMS_APPROVED',
+    reason: true,
+    part1: true,
+  },
+}
+
+const queuedPart1 = (requestId) => ({
+  run: { id: 900 + requestId, status: 'QUEUED', outcome: null, finished_at: null },
+  proposal: null,
+  windows: [],
+  blocked_periods: [],
+  data_sources: [],
+})
+
+// P-37 entry windows (FE-057): the latest Part 1 result, and the decision on its proposal. Each
+// write checks the version of the proposal; `forecastOutdated` on a result stands for a newer
+// forecast having arrived since (409 forecast_outdated).
+function entryWindowHandlers() {
+  const staffOnly = () => {
+    const me = currentUser()
+    if (!me) return problem(401, 'UNAUTHENTICATED')
+    if (me.role !== 'PORT_STAFF') return problem(403, 'FORBIDDEN')
+    return null
+  }
+  const findProposal = (proposalId) => {
+    const entry = Object.entries(db.part1Results).find(
+      ([, r]) => r.proposal?.id === Number(proposalId),
+    )
+    if (!entry) return {}
+    const request = db.berthingRequests.find((r) => r.id === Number(entry[0]))
+    return { result: entry[1], request }
+  }
+  const refusal = (result, request, body) => {
+    if (body.version !== result.proposal.version)
+      return problem(409, 'VERSION_CONFLICT', {
+        current: { id: result.proposal.id, version: result.proposal.version },
+      })
+    if (request.status !== 'CUSTOMS_APPROVED')
+      return problem(409, 'CONFLICT', {
+        message_key: 'errors.berthing_requests.illegal_transition',
+      })
+    if (result.proposal.status !== 'PROPOSED')
+      return problem(409, 'CONFLICT', { message_key: 'errors.entry_windows.not_open' })
+    return null
+  }
+  const bumpProposal = (proposal) => {
+    const [, n = '1'] = proposal.version.split('-')
+    proposal.version = `ewp${proposal.id}-${Number(n) + 1}`
+  }
+  return [
+    http.get(`${API}/berthing-requests/:id/part1-result`, ({ params }) => {
+      const denied = staffOnly()
+      if (denied) return denied
+      const result = db.part1Results[Number(params.id)]
+      return result ? HttpResponse.json(result) : problem(404, 'NOT_FOUND')
+    }),
+    http.post(`${API}/entry-window-proposals/:id/confirm`, async ({ params, request: req }) => {
+      const denied = staffOnly()
+      if (denied) return denied
+      const { result, request } = findProposal(params.id)
+      if (!result) return problem(404, 'NOT_FOUND')
+      const body = await req.json().catch(() => ({}))
+      const refused = refusal(result, request, body)
+      if (refused) return refused
+      if (!result.windows.some((w) => w.id === body.window_id))
+        return problem(422, 'VALIDATION_FAILED', {
+          errors: { window_id: ['validation.exists'] },
+        })
+      if (result.forecastOutdated)
+        return problem(409, 'CONFLICT', { message_key: 'errors.entry_windows.forecast_outdated' })
+      const me = currentUser()
+      result.proposal.status = 'CONFIRMED'
+      result.proposal.confirmed_window_id = body.window_id
+      bumpProposal(result.proposal)
+      request.status_history = [
+        ...request.status_history,
+        {
+          from_status: request.status,
+          to_status: 'ENTRY_WINDOW_CONFIRMED',
+          changed_at: new Date().toISOString(),
+          note: null,
+          changed_by: { id: me.id, name: me.name },
+        },
+      ]
+      request.status = 'ENTRY_WINDOW_CONFIRMED'
+      const [, n = '1'] = request.version.split('-')
+      request.version = `br${request.id}-${Number(n) + 1}`
+      return HttpResponse.json(request)
+    }),
+    http.post(`${API}/entry-window-proposals/:id/reject`, async ({ params, request: req }) => {
+      const denied = staffOnly()
+      if (denied) return denied
+      const { result, request } = findProposal(params.id)
+      if (!result) return problem(404, 'NOT_FOUND')
+      const body = await req.json().catch(() => ({}))
+      const refused = refusal(result, request, body)
+      if (refused) return refused
+      if (!String(body.reason ?? '').trim())
+        return problem(422, 'VALIDATION_FAILED', { errors: { reason: ['validation.required'] } })
+      result.proposal.status = 'REJECTED'
+      bumpProposal(result.proposal)
+      return HttpResponse.json(result)
+    }),
+  ]
 }
 
 // /tugboats (FE-068). The Tug Manager changes the fleet; any signed-in user reads it. BUSY is the
