@@ -159,7 +159,11 @@ async function reload() {
         {{ t('terminals.title') }} /
         {{ isNew ? t('terminals.form.newTitle') : (terminal?.name ?? '') }}
       </p>
-      <RouterLink :to="{ name: 'terminals' }" class="type-body-m text-fg-link hover:underline">
+      <RouterLink
+        :to="{ name: 'terminals' }"
+        class="inline-flex w-fit items-center gap-1.5 type-body-m text-fg-link hover:underline"
+      >
+        <AppIcon name="arrowleft" class="rtl:rotate-180" />
         {{ t('terminals.form.back') }}
       </RouterLink>
     </nav>

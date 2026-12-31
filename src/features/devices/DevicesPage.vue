@@ -117,8 +117,9 @@ const rowButton =
     <p class="type-body-l text-fg-muted">{{ t('devices.intro') }}</p>
     <RouterLink
       :to="{ name: 'user-details', params: { id: userId } }"
-      class="type-body-m text-fg-link hover:underline"
+      class="inline-flex w-fit items-center gap-1.5 type-body-m text-fg-link hover:underline"
     >
+      <AppIcon name="arrowleft" class="rtl:rotate-180" />
       {{ user ? t('devices.backTo', { name: user.name }) : t('devices.back') }}
     </RouterLink>
 
