@@ -11,6 +11,7 @@ import AtlLoadingState from '@/components/states/AtlLoadingState.vue'
 import AtlAlert from '@/components/ui/AtlAlert.vue'
 import AtlButton from '@/components/ui/AtlButton.vue'
 import AtlDialog from '@/components/ui/AtlDialog.vue'
+import AtlSelect from '@/components/ui/AtlSelect.vue'
 import AtlStatusBadge from '@/components/ui/AtlStatusBadge.vue'
 import { inputClasses } from '@/components/ui/inputClasses'
 import { errorMessage, fieldMessages, toApiError } from '@/api/errors'
@@ -186,6 +187,21 @@ const known = (group, code) =>
   te(`recommendation.${group}.${code}`) ? t(`recommendation.${group}.${code}`) : code
 const constraintName = (code) =>
   te(`safety.types.${code}`) ? t(`safety.types.${code}`) : known('constraints', code)
+// The version picker: '' is the current version, a number an older one.
+const versionChoice = computed({
+  get: () => (versionNo.value == null ? '' : String(versionNo.value)),
+  set: (value) => (versionNo.value = value === '' ? null : Number(value)),
+})
+const versionOptions = computed(() =>
+  versions.value.map((v) => ({
+    value: v.version_no === currentVersionNo.value ? '' : String(v.version_no),
+    label: `${versionLabel(v)} · ${
+      v.version_no === currentVersionNo.value
+        ? t('recommendation.versions.current')
+        : t(`status.${v.status}`)
+    }`,
+  })),
+)
 const versionLabel = (v) =>
   t('recommendation.versions.label', {
     no: v.version_no,
@@ -517,25 +533,9 @@ watch(id, () => {
         <label for="rec-version" class="type-strong-s text-fg">
           {{ t('recommendation.versions.title') }}
         </label>
-        <select
-          id="rec-version"
-          :value="versionNo ?? ''"
-          :class="[inputClasses({}), '!w-auto max-w-md min-w-72']"
-          @change="versionNo = $event.target.value === '' ? null : Number($event.target.value)"
-        >
-          <option
-            v-for="v in versions"
-            :key="v.recommendation_id"
-            :value="v.version_no === currentVersionNo ? '' : v.version_no"
-          >
-            {{ versionLabel(v) }} ·
-            {{
-              v.version_no === currentVersionNo
-                ? t('recommendation.versions.current')
-                : t(`status.${v.status}`)
-            }}
-          </option>
-        </select>
+        <div class="w-full max-w-md">
+          <AtlSelect id="rec-version" v-model="versionChoice" :options="versionOptions" />
+        </div>
         <p v-if="viewingOlder" class="type-caption text-fg-muted">
           {{ t('recommendation.versions.olderHint') }}
         </p>
