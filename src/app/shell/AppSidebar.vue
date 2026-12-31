@@ -62,7 +62,7 @@ function toggleLocale() {
      menu, and the signed-in user with sign-out. -->
 <template>
   <aside
-    class="fixed inset-y-0 start-0 flex w-sidebar flex-col gap-4 overflow-y-auto bg-inverse px-4 py-7 text-fg-inverse"
+    class="fixed inset-y-0 start-0 flex w-sidebar flex-col gap-4 overflow-y-auto bg-inverse px-3 py-7 text-fg-inverse"
   >
     <div class="flex flex-col gap-2 px-3">
       <!-- Name only, cropped above the tagline like the landing nav (the tagline is unreadable
@@ -79,13 +79,15 @@ function toggleLocale() {
         <li v-for="item in items" :key="item.pageId">
           <RouterLink
             :to="item.path"
-            class="flex h-11 items-center gap-3 rounded-control px-3 type-body-m text-fg-inverse transition-colors hover:bg-navy-700 focus-visible:shadow-focus focus-visible:outline-none"
+            class="flex h-11 items-center gap-2.5 rounded-control px-3 type-body-m text-fg-inverse transition-colors hover:bg-navy-700 focus-visible:shadow-focus focus-visible:outline-none"
             active-class="!bg-brand-secondary type-strong-m !text-card"
             :class="{ '!bg-brand-secondary type-strong-m !text-card': item.path === parentPath }"
             v-bind="item.path === parentPath ? { 'aria-current': 'page' } : {}"
           >
             <AppIcon :name="pageIcon(item.pageId)" class="shrink-0" />
-            <span class="truncate whitespace-nowrap">{{ t(item.labelKey) }}</span>
+            <span class="truncate whitespace-nowrap" :title="t(item.labelKey)">{{
+              t(item.labelKey)
+            }}</span>
           </RouterLink>
         </li>
       </ul>
