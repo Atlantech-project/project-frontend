@@ -31,6 +31,7 @@ import {
   seedStoredVessels,
   seedBerthingRequests,
   seedPart1Results,
+  seedRecommendations,
   seedUsers,
   seedConstraintTypes,
   seedSafetyConstraints,
@@ -65,6 +66,9 @@ export const db = {
   storedVessels: [],
   berthingRequests: [],
   part1Results: {},
+  recommendations: {},
+  reviewed: [],
+  regenerations: [],
   baplieFiles: [],
   baplieIssues: {},
   manifest: {},
@@ -96,6 +100,9 @@ export function resetMockDb() {
   db.storedVessels = seedStoredVessels()
   db.berthingRequests = seedBerthingRequests()
   db.part1Results = seedPart1Results()
+  db.recommendations = seedRecommendations()
+  db.reviewed = []
+  db.regenerations = []
   db.baplieFiles = seedBaplieFiles()
   db.baplieIssues = seedBaplieIssues()
   db.manifest = seedManifest()
@@ -221,6 +228,7 @@ export const handlers = [
   ...yardHandlers(),
   ...requestFormHandlers(),
   ...entryWindowHandlers(),
+  ...recommendationHandlers(),
   ...berthingRequestsHandlers(),
   ...baplieHandlers(),
   ...vesselCargoHandlers(),
@@ -1287,6 +1295,143 @@ const queuedPart1 = (requestId) => ({
   blocked_periods: [],
   data_sources: [],
 })
+
+// P-38 recommendations (FE-059, FE-061). Each GET of the current version records a review
+// (db.reviewed holds `${userId}:${recommendationId}`); confirm needs one. `takenResources` on a
+// recommendation stands for a berth, tug or pilot booked meanwhile (409 RESOURCE_UNAVAILABLE).
+function recommendationHandlers() {
+  const staff = () => {
+    const me = currentUser()
+    if (!me) return [null, problem(401, 'UNAUTHENTICATED')]
+    if (me.role !== 'PORT_STAFF') return [null, problem(403, 'FORBIDDEN')]
+    return [me, null]
+  }
+  const bumpRequest = (request, to, me) => {
+    request.status_history = [
+      ...request.status_history,
+      {
+        from_status: request.status,
+        to_status: to,
+        changed_at: new Date().toISOString(),
+        note: null,
+        changed_by: { id: me.id, name: me.name },
+      },
+    ]
+    request.status = to
+    const [, n = '1'] = request.version.split('-')
+    request.version = `br${request.id}-${Number(n) + 1}`
+  }
+  return [
+    http.get(`${API}/berthing-requests/:id/recommendation`, ({ params, request: req }) => {
+      const [me, denied] = staff()
+      if (denied) return denied
+      const rec = db.recommendations[Number(params.id)]
+      if (!rec) return problem(404, 'NOT_FOUND')
+      const wanted = new URL(req.url).searchParams.get('version_no')
+      if (wanted && Number(wanted) !== rec.version_no) {
+        const older = rec.versions.find((v) => v.version_no === Number(wanted))
+        if (!older) return problem(404, 'NOT_FOUND')
+        return HttpResponse.json({
+          ...rec,
+          recommendation_id: older.recommendation_id,
+          version: `rec${older.recommendation_id}-1`,
+          version_no: older.version_no,
+          status: older.status,
+        })
+      }
+      if (rec.recommendation_id) db.reviewed.push(`${me.id}:${rec.recommendation_id}`)
+      return HttpResponse.json(rec)
+    }),
+    http.post(
+      `${API}/berthing-requests/:id/recommendation/regenerate`,
+      async ({ params, request: req }) => {
+        const [, denied] = staff()
+        if (denied) return denied
+        const request = db.berthingRequests.find((r) => r.id === Number(params.id))
+        if (!request) return problem(404, 'NOT_FOUND')
+        const rec = db.recommendations[request.id]
+        const body = await req.json().catch(() => ({}))
+        if ((body.version ?? null) !== (rec?.version ?? null))
+          return problem(409, 'VERSION_CONFLICT', { current: { version: rec?.version ?? null } })
+        if (request.status === 'PLAN_CONFIRMED')
+          return problem(409, 'CONFLICT', { message_key: 'errors.recommendations.plan_confirmed' })
+        if (!['ENTRY_WINDOW_CONFIRMED', 'RECOMMENDATION_GENERATED'].includes(request.status))
+          return problem(409, 'CONFLICT', {
+            message_key: 'errors.berthing_requests.illegal_transition',
+          })
+        if (db.regenerations.includes(request.id))
+          return problem(409, 'CONFLICT', {
+            message_key: 'errors.recommendations.regeneration_pending',
+          })
+        db.regenerations.push(request.id)
+        return HttpResponse.json({ accepted: true }, { status: 202 })
+      },
+    ),
+    http.post(
+      `${API}/berthing-requests/:id/recommendation/confirm`,
+      async ({ params, request: req }) => {
+        const [me, denied] = staff()
+        if (denied) return denied
+        const request = db.berthingRequests.find((r) => r.id === Number(params.id))
+        const rec = request && db.recommendations[request.id]
+        if (!rec) return problem(404, 'NOT_FOUND')
+        const body = await req.json().catch(() => ({}))
+        if (body.version !== rec.version)
+          return problem(409, 'VERSION_CONFLICT', { current: { version: rec.version } })
+        if (request.status === 'PLAN_CONFIRMED')
+          return problem(409, 'CONFLICT', { message_key: 'errors.recommendations.plan_confirmed' })
+        if (request.status !== 'RECOMMENDATION_GENERATED')
+          return problem(409, 'CONFLICT', {
+            message_key: 'errors.berthing_requests.illegal_transition',
+          })
+        if (!db.reviewed.includes(`${me.id}:${rec.recommendation_id}`))
+          return problem(409, 'CONFLICT', { message_key: 'errors.recommendations.not_reviewed' })
+        const option = rec.options.find((o) => o.id === body.recommendation_option_id)
+        if (!option)
+          return problem(422, 'VALIDATION_FAILED', {
+            errors: {
+              recommendation_option_id: ['errors.recommendations.option_not_in_version'],
+            },
+          })
+        if (!option.pilot)
+          return problem(409, 'CONFLICT', {
+            message_key: 'errors.recommendations.option_incomplete',
+          })
+        if (rec.takenResources)
+          return problem(409, 'RESOURCE_UNAVAILABLE', { resources: rec.takenResources })
+        rec.status = 'CONFIRMED'
+        rec.versions[0].status = 'CONFIRMED'
+        bumpRequest(request, 'PLAN_CONFIRMED', me)
+        const part = (pid, type, extra) => ({
+          id: pid,
+          component_type: type,
+          berth_id: null,
+          tugboat_id: null,
+          terminal_id: null,
+          planned_start: option.planned_start,
+          planned_end: option.planned_end,
+          reservation_state: 'RESERVED',
+          ...extra,
+        })
+        return HttpResponse.json({
+          id: 3,
+          version: 'plan3-1',
+          status: 'CONFIRMED',
+          berthing_request_id: request.id,
+          recommendation_id: rec.recommendation_id,
+          recommendation_option_id: option.id,
+          confirmed_by: me.id,
+          confirmed_at: new Date().toISOString(),
+          components: [
+            part(8, 'BERTH', { berth_id: option.berth.id }),
+            part(9, 'PILOT'),
+            ...option.tugs.map((tug, i) => part(10 + i, 'TUG', { tugboat_id: tug.id })),
+          ],
+        })
+      },
+    ),
+  ]
+}
 
 // P-37 entry windows (FE-057): the latest Part 1 result, and the decision on its proposal. Each
 // write checks the version of the proposal; `forecastOutdated` on a result stands for a newer

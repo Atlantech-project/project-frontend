@@ -1828,7 +1828,8 @@
       }
     },
     "baplieFiles": "BAPLIE files",
-    "reviewWindows": "Review entry windows"
+    "reviewWindows": "Review entry windows",
+    "reviewRecommendation": "Review recommendation"
   },
   "baplie": {
     "title": "BAPLIE files",
@@ -2813,6 +2814,116 @@
       "reject": "All windows rejected for request {id}.",
       "recompute": "A new calculation started for request {id}.",
       "reopen": "Entry window reopened for request {id}. A new calculation started."
+    }
+  },
+  "recommendation": {
+    "title": "Recommendation Review",
+    "error": "We couldn't load the recommendation.",
+    "subject": "recommendation",
+    "readOnly": "Only Port Authority Staff review recommendations and confirm plans.",
+    "window": "Confirmed entry window: {range} UTC",
+    "versionLine": "Version {no} · {source} · {status}",
+    "sources": {
+      "AI": "AI",
+      "FIFO": "First come, first served"
+    },
+    "selected": "Option {rank} selected",
+    "confirmHint": "A recommendation is not a plan until you confirm it.",
+    "takenHint": "Nothing was saved. Choose another option, or ask for a new recommendation.",
+    "calculating": {
+      "title": "Calculating the recommendation",
+      "body": "The AI is choosing the berth, tugs and pilot. This page updates by itself when the result arrives.",
+      "keepBody": "A new recommendation is being calculated. The current one stays on screen until the result arrives."
+    },
+    "runEnded": {
+      "noPlanTitle": "The new calculation found no plan",
+      "keptBody": "The version below stays current. You can confirm it, or ask again later.",
+      "failedTitle": "The new calculation failed",
+      "failedBody": "This was a technical failure, not a missing plan. Ask for a new recommendation to try again."
+    },
+    "fifo": {
+      "title": "First-come, first-served fallback",
+      "body": "The optimiser could not finish, so these options follow the arrival order. Check them carefully before you confirm."
+    },
+    "none": {
+      "title": "No recommendation yet",
+      "body": "A recommendation is calculated after the entry window is confirmed on P-37."
+    },
+    "noPlan": {
+      "title": "No feasible plan",
+      "body": "The AI found no berth, tug and pilot combination that meets every rule. The reasons are below."
+    },
+    "failed": {
+      "title": "The recommendation could not be generated",
+      "body": "The calculation failed. Ask for a new recommendation to try again."
+    },
+    "versions": {
+      "title": "Version",
+      "label": "Version {no} · {source} · {time}",
+      "current": "Current",
+      "olderHint": "Older versions are read-only."
+    },
+    "options": {
+      "title": "Ranked operational options",
+      "rank": "Rank {rank}",
+      "berth": "Berth",
+      "time": "Planned time · UTC",
+      "tugs": "Tugs",
+      "pilot": "Pilot",
+      "service": "Service time P50 / P90",
+      "serviceValue": "{p50} h / {p90}",
+      "delayRisk": "Delay risk",
+      "notAssessed": "Not assessed",
+      "percent": "{value}%",
+      "rationale": "Why",
+      "noRationale": "No explanation was given.",
+      "noPilot": "No pilot · cannot be confirmed",
+      "note": "Estimates and rankings come from the AI and are guidance. P90 is the time that 9 in 10 calls stay within.",
+      "hours": "{value} h"
+    },
+    "factors": {
+      "RESOURCE_COST": "Resource cost",
+      "WAITING_TIME": "Waiting time",
+      "DELAY_RISK": "Delay risk",
+      "BERTH_PREFERENCE": "Berth preference"
+    },
+    "constraints": {
+      "MAX_LOA": "Maximum length"
+    },
+    "resources": {
+      "BERTH": "Berth",
+      "TUG": "Tug",
+      "PILOT": "Pilot"
+    },
+    "components": {
+      "BERTH": "Berth",
+      "PILOT": "Pilot",
+      "TUG": "Tug",
+      "TERMINAL_OPS": "Yard work"
+    },
+    "actions": {
+      "regenerate": "Ask for a new recommendation",
+      "confirm": "Confirm plan"
+    },
+    "regenerate": {
+      "title": "Ask for a new recommendation for request {id}?",
+      "body": "The AI calculates again with the latest berths, tugs and pilots. The current version stays until the new one arrives.",
+      "noteLabel": "Note (optional)",
+      "noteHint": "Kept with the request for the record. It does not change the result. {count} / {max} characters",
+      "tooLong": "Use 500 characters or fewer."
+    },
+    "confirm": {
+      "title": "Confirm the plan for request {id}?",
+      "body": "Option {rank}: berth {berth}, {range} UTC. The berth, tugs and pilot are booked.",
+      "warning": "A confirmed plan cannot be cancelled from the system yet."
+    },
+    "confirmed": {
+      "title": "Plan confirmed",
+      "body": "The berth, tugs and pilot are booked. The pilot and tug officers assign their people next."
+    },
+    "done": {
+      "regenerate": "A new recommendation was requested for request {id}.",
+      "confirm": "Plan confirmed for request {id}."
     }
   }
 }

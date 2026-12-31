@@ -1028,3 +1028,82 @@ export function seedPart1Results() {
     },
   }
 }
+
+// P-38 recommendations (FE-059): the current version per request id (port-api.yaml
+// Recommendation). For Coastal Horizon (1552): version 2 with two options, the second without a
+// pilot; version 1 was replaced.
+export function seedRecommendations() {
+  const option = (id, rank, berth, start, end, extra = {}) => ({
+    id,
+    rank,
+    berth,
+    planned_start: start,
+    planned_end: end,
+    pilot: { id: 21 },
+    tugs: [{ id: 1 }, { id: 2 }],
+    service_time_method: 'FORMULA',
+    service_time_p50_hours: 8,
+    service_time_p90_hours: 10.5,
+    delay_risk: 0.1,
+    objective_score: 100,
+    rationale: 'Earliest berth in the entry window, with no waiting.',
+    factors: [
+      { type: 'OBJECTIVE_TERM', code: 'RESOURCE_COST', value: 100 },
+      { type: 'OBJECTIVE_TERM', code: 'WAITING_TIME', value: 0 },
+    ],
+    ...extra,
+  })
+  return {
+    1552: {
+      run: { id: 61, status: 'OPTIMAL', outcome: 'SOLVED', reason_code: null },
+      recommendation_id: 42,
+      version: 'rec42-1',
+      version_no: 2,
+      status: 'PENDING_REVIEW',
+      source: 'AI',
+      purpose: 'INITIAL',
+      binding_constraints: [],
+      options: [
+        option(
+          31,
+          1,
+          { id: 1, code: 'A-01' },
+          '2026-12-13T05:00:00.000000Z',
+          '2026-12-13T13:00:00.000000Z',
+        ),
+        option(
+          32,
+          2,
+          { id: 2, code: 'A-02' },
+          '2026-12-13T06:00:00.000000Z',
+          '2026-12-13T14:30:00.000000Z',
+          {
+            pilot: null,
+            tugs: [{ id: 3 }],
+            service_time_p90_hours: null,
+            delay_risk: null,
+            rationale: null,
+          },
+        ),
+      ],
+      versions: [
+        {
+          recommendation_id: 42,
+          version_no: 2,
+          status: 'PENDING_REVIEW',
+          source: 'AI',
+          purpose: 'INITIAL',
+          generated_at: '2026-12-12T11:15:00.000000Z',
+        },
+        {
+          recommendation_id: 41,
+          version_no: 1,
+          status: 'REPLACED',
+          source: 'AI',
+          purpose: 'INITIAL',
+          generated_at: '2026-12-12T10:40:00.000000Z',
+        },
+      ],
+    },
+  }
+}
