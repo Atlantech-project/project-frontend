@@ -13,12 +13,14 @@ const pt = {
   mask: { class: 'bg-overlay/33 p-4' },
   root: {
     class:
-      'flex w-full max-w-[560px] flex-col gap-5 rounded-card border border-edge bg-card p-6 text-fg shadow-dialog',
+      'flex max-h-full w-full max-w-[560px] flex-col gap-5 rounded-card border border-edge bg-card p-6 text-fg shadow-dialog',
   },
-  header: { class: 'flex items-start justify-between gap-4' },
+  header: { class: 'flex shrink-0 items-start justify-between gap-4' },
   title: { class: 'type-h3 text-fg' },
-  content: { class: 'flex flex-col gap-4 type-body-m text-fg' },
-  footer: { class: 'flex justify-end gap-3' },
+  // A long body (a list of tugs, pilots ...) scrolls inside, so the title and buttons stay on screen.
+  // The 4px inset keeps focus rings from being cut at the scroll edge.
+  content: { class: '-m-1 flex min-h-0 flex-col gap-4 overflow-y-auto p-1 type-body-m text-fg' },
+  footer: { class: 'flex shrink-0 justify-end gap-3' },
   // Opens with a short fade and lift instead of appearing at once (none when motion is reduced).
   transition: {
     enterFromClass: 'opacity-0 scale-95',
