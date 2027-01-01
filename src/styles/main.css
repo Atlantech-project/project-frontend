@@ -50,7 +50,8 @@ tbody tr {
   transition: background-color 0.12s ease-out;
 }
 
-tbody tr:hover {
+/* Grids where a row is not a record (the yard stack map) opt out with .atl-grid. */
+table:not(.atl-grid) tbody tr:hover {
   background-color: color-mix(in srgb, var(--color-subtle) 60%, transparent);
 }
 
