@@ -295,9 +295,14 @@ function usersHandlers() {
         const text = query.get('q').toLowerCase()
         rows = rows.filter((u) => [u.name, u.username].some((v) => v.toLowerCase().includes(text)))
       }
+      // Role and terminal are those of the active role.
+      let shown = rows.map((u) => apiUserOf(u))
+      if (query.get('role')) shown = shown.filter((u) => u.active_role?.role === query.get('role'))
+      if (query.get('terminal_id'))
+        shown = shown.filter((u) => u.active_role?.terminal_id === Number(query.get('terminal_id')))
       return HttpResponse.json({
-        data: rows.slice((page - 1) * perPage, page * perPage).map((u) => apiUserOf(u)),
-        meta: { page, per_page: perPage, total: rows.length },
+        data: shown.slice((page - 1) * perPage, page * perPage),
+        meta: { page, per_page: perPage, total: shown.length },
       })
     }),
 
