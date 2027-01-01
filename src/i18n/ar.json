@@ -2218,7 +2218,8 @@
       "confirmBody": "{name} ← {tug}. باقي الربط كما هو.",
       "moveBody": "{name} ينتقل من {from} إلى {tug}؛ و{from} تصبح متاحة.",
       "save": "تأكيد الربط",
-      "done": "تم ربط {name} بـ {tug}."
+      "done": "تم ربط {name} بـ {tug}.",
+      "current": "مربوطة حاليًا"
     },
     "unlink": {
       "open": "فصل",

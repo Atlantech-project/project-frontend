@@ -172,9 +172,11 @@ const linkChoices = computed(() =>
       free: !other && tug.status !== 'INACTIVE',
       note: other
         ? t('tugMasters.link.taken', { name: tug.tug_master.name })
-        : tug.status === 'INACTIVE'
-          ? t('tugMasters.link.inactive')
-          : t(`status.${tug.status}`),
+        : tug.id === linkTarget.value?.tugboat?.id
+          ? t('tugMasters.link.current')
+          : tug.status === 'INACTIVE'
+            ? t('tugMasters.link.inactive')
+            : t(`status.${tug.status}`),
     }
   }),
 )

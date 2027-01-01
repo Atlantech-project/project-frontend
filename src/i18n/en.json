@@ -2218,7 +2218,8 @@
       "confirmBody": "{name} → {tug}. Other links stay as they are.",
       "moveBody": "{name} moves from {from} to {tug}; {from} becomes free.",
       "save": "Confirm link",
-      "done": "{name} is linked to {tug}."
+      "done": "{name} is linked to {tug}.",
+      "current": "Linked now"
     },
     "unlink": {
       "open": "Unlink",
