@@ -39,7 +39,7 @@ const tones = {
       <div
         v-for="item in items"
         :key="item.id"
-        class="pointer-events-auto flex items-start gap-3 rounded-card border bg-card p-3 text-fg shadow-dropdown"
+        class="pointer-events-auto flex items-center gap-3 rounded-card border bg-card p-3 text-fg shadow-dropdown"
         :class="tones[item.tone]?.box"
         data-test="toast"
       >
@@ -50,7 +50,7 @@ const tones = {
         >
           <AppIcon :name="tones[item.tone]?.icon ?? 'check'" :size="14" />
         </span>
-        <div class="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
           <p v-if="item.title" class="type-strong-m text-fg">{{ item.title }}</p>
           <p class="type-body-s text-fg-secondary">{{ item.message }}</p>
         </div>
