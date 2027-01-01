@@ -1,9 +1,75 @@
 // GENERATED from contracts/port-api.yaml by scripts/api-types.mjs. Do not edit by hand:
 // change the contract file and run `pnpm api:types`. Types are JSDoc only (no TypeScript).
 
-export const API_VERSION = '1.30.0'
+export const API_VERSION = '1.43.0'
 
 // ---- Schemas ----
+
+/**
+ * @typedef {object} SyncEvent
+ * @property {string} client_event_id
+ * @property {'STATUS_UPDATE' | 'ACKNOWLEDGE'} type
+ * @property {{ plan_component_id?: number, new_status?: 'STARTED' | 'DONE', notification_id?: number }} payload `{plan_component_id, new_status}` for STATUS_UPDATE, `{notification_id}` for ACKNOWLEDGE.
+ * @property {string} reported_at
+ * @property {string} client_sent_at
+ * @property {'MOBILE' | 'TABLET'} sync_source
+ */
+
+/**
+ * @typedef {object} SyncEventResult
+ * @property {string} client_event_id
+ * @property {'APPLIED' | 'DUPLICATE' | 'REJECTED'} result
+ * @property {'PLAN_CANCELLED' | 'ILLEGAL_TRANSITION' | 'NOT_ASSIGNED' | 'NOT_FOUND' | 'INVALID_EVENT'} [reason_code]
+ * @property {{ status: 'ASSIGNED' | 'STARTED' | 'DONE', version: string }} [current] With `ILLEGAL_TRANSITION` only, the stored state of the task.
+ */
+
+/**
+ * @typedef {object} SyncEventHistory
+ * @property {string} client_event_id
+ * @property {string | null} type
+ * @property {Record<string, unknown> | null} payload
+ * @property {'APPLIED' | 'DUPLICATE' | 'REJECTED'} result
+ * @property {string | null} reason_code
+ * @property {string} reported_at
+ * @property {string} received_at
+ * @property {string | null} sync_source
+ * @property {{ id: number, component_type: string, vessel: { id?: number, name?: string, imo_number?: string | null }, berth: { id?: number, code?: string } | null, terminal: { id?: number, name?: string } | null } | null} task
+ */
+
+/**
+ * @typedef {object} SyncChanges
+ * @property {Array<SyncTask>} tasks
+ * @property {Array<SyncNotification>} notifications
+ * @property {Array<{ entity: 'plan_component', id: number }>} removed
+ * @property {string} sync_token Opaque. Store it only after saving the answer.
+ */
+
+/**
+ * @typedef {object} SyncTask
+ * @property {number} id
+ * @property {string} version
+ * @property {'PILOT' | 'TUG' | 'TERMINAL_OPS'} component_type
+ * @property {'ASSIGNED' | 'STARTED' | 'DONE'} status
+ * @property {string} planned_start
+ * @property {string} planned_end
+ * @property {'CONFIRMED' | 'CANCELLED' | 'COMPLETED'} plan_status
+ * @property {'UPDATED' | 'OVERRIDDEN' | 'CANCELLED' | null} system_label
+ * @property {{ id: number, name: string, imo_number: string | null }} vessel
+ * @property {{ id: number, code: string } | null} berth
+ * @property {{ id: number, name: string } | null} terminal
+ * @property {Array<{ id: number, name: string }>} tugboats
+ * @property {{ id: number, name: string } | null} pilot
+ */
+
+/**
+ * @typedef {object} SyncNotification
+ * @property {number} id
+ * @property {string} type
+ * @property {{ type: string, id: number }} related_entity
+ * @property {'SENT' | 'FAILED' | 'ACKNOWLEDGED'} status
+ * @property {string} sent_at
+ * @property {string | null} acknowledged_at
+ */
 
 /**
  * ISO 8601 in UTC with microseconds on output; input must carry Z or an offset.
@@ -19,7 +85,7 @@ export const API_VERSION = '1.30.0'
 
 /**
  * Stable error code (CT-01 error-codes.md); never changes once CT-01 is approved.
- * @typedef {'VALIDATION_FAILED' | 'VERSION_CONFLICT' | 'UNAUTHENTICATED' | 'SESSION_EXPIRED' | 'FORBIDDEN' | 'NOT_FOUND' | 'METHOD_NOT_ALLOWED' | 'ACCOUNT_DISABLED' | 'PASSWORD_CHANGE_REQUIRED' | 'DEVICE_REVOKED' | 'APP_UPDATE_REQUIRED' | 'LICENSE_READ_ONLY' | 'PLAN_LIMIT_EXCEEDED' | 'TOO_MANY_ATTEMPTS' | 'IDEMPOTENCY_KEY_REUSED' | 'SERVICE_UNAVAILABLE' | 'SERVER_ERROR' | 'BAD_REQUEST' | 'CONFLICT'} ErrorCode
+ * @typedef {'VALIDATION_FAILED' | 'VERSION_CONFLICT' | 'UNAUTHENTICATED' | 'SESSION_EXPIRED' | 'FORBIDDEN' | 'NOT_FOUND' | 'METHOD_NOT_ALLOWED' | 'ACCOUNT_DISABLED' | 'PASSWORD_CHANGE_REQUIRED' | 'DEVICE_REVOKED' | 'APP_UPDATE_REQUIRED' | 'LICENSE_READ_ONLY' | 'PLAN_LIMIT_EXCEEDED' | 'TOO_MANY_ATTEMPTS' | 'IDEMPOTENCY_KEY_REUSED' | 'SERVICE_UNAVAILABLE' | 'SERVER_ERROR' | 'BAD_REQUEST' | 'CONFLICT' | 'RESOURCE_UNAVAILABLE'} ErrorCode
  */
 export const ERROR_CODES = Object.freeze([
   'VALIDATION_FAILED',
@@ -41,6 +107,7 @@ export const ERROR_CODES = Object.freeze([
   'SERVER_ERROR',
   'BAD_REQUEST',
   'CONFLICT',
+  'RESOURCE_UNAVAILABLE',
 ])
 
 /**
@@ -62,6 +129,11 @@ export const ERROR_CODES = Object.freeze([
 /**
  * 409 VERSION_CONFLICT; `current` is the stored record's id and version token.
  * @typedef {Problem & { current: { id: number, version: DateTime } }} VersionConflictProblem
+ */
+
+/**
+ * 409 RESOURCE_UNAVAILABLE; `resources` lists every berth, tug or pilot that is not available. `id` is `berths.id`, `tugboats.id` or the pilot's `users.id`. The vessel that holds it is never named.
+ * @typedef {Problem & { resources: Array<{ type: 'BERTH' | 'TUG' | 'PILOT', id: number }> }} ResourceUnavailableProblem
  */
 
 /**
@@ -98,7 +170,7 @@ export const ERROR_CODES = Object.freeze([
  */
 
 /**
- * Public port information (CT-04 v1.1).
+ * Public port information (CT-04 v1.3).
  * @typedef {object} SystemInfo
  * @property {string} port_id `port_profiles.public_id`.
  * @property {string | null} port_code UN/LOCODE; may be null.
@@ -106,6 +178,13 @@ export const ERROR_CODES = Object.freeze([
  * @property {'SETUP' | 'FULL' | 'READ_ONLY'} license_mode Always `FULL` until the licence work (DEC-54).
  * @property {number | null} token_warning_days_left Always null until the licence work (DEC-54).
  * @property {string} min_app_version The oldest mobile app version the port accepts (`x.y.z`); older apps get 426.
+ * @property {{ key: string, scheme: 'ws' | 'wss', port: number } | null} realtime The mobile WebSocket (CT-06), on the same host as the API: `{scheme}://{API host}:{port}/app/{key}`. Null when this server has no live updates.
+ */
+
+/**
+ * @typedef {object} ChannelAuthRequest
+ * @property {string} socket_id The connection id from `pusher:connection_established`.
+ * @property {string} channel_name The caller's own channel.
  */
 
 /**
@@ -290,6 +369,38 @@ export const CAPABILITY_UNITS = Object.freeze([
  * @property {string} code
  * @property {string} name
  * @property {CapabilityUnit} unit
+ */
+
+/**
+ * @typedef {object} YardTask
+ * @property {number} id The plan component, the same id as on the supervisor's tablet (CT-07).
+ * @property {string} version
+ * @property {'UNASSIGNED' | 'ASSIGNED' | 'STARTED' | 'DONE'} status
+ * @property {{ id: number, name: string }} vessel
+ * @property {{ id: number, code: string } | null} berth
+ * @property {DateTime} planned_start
+ * @property {DateTime} planned_end
+ * @property {number} berthing_request_id
+ * @property {number} operational_plan_id
+ * @property {{ id: number, name: string, is_available: boolean } | null} supervisor Null when nobody is assigned.
+ * @property {{ id: number, name: string } | null} assigned_by The officer who chose the supervisor. Null with a `supervisor` means the system assigned them from the shifts.
+ * @property {string | null} assigned_at
+ * @property {'UNASSIGNED' | 'SUPERVISOR_UNAVAILABLE' | 'SHIFT_ENDED' | null} attention Why an open task needs the officer. More values may be added; treat an unknown one as "needs attention".
+ */
+
+/**
+ * @typedef {object} TerminalSupervisor
+ * @property {number} id
+ * @property {string} name
+ * @property {boolean} is_active Always true; only active supervisors are listed.
+ * @property {number} open_tasks How many open yard tasks this supervisor has now.
+ * @property {boolean} on_shift Whether the roster has them on shift at `at`.
+ */
+
+/**
+ * @typedef {object} AssignSupervisorRequest
+ * @property {number} supervisor_user_id
+ * @property {Array<{ id: number, version: string }>} tasks Each task once.
  */
 
 /**
@@ -578,6 +689,22 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  */
 
 /**
+ * @typedef {object} ConfirmEntryWindowRequest
+ * @property {number} window_id A window of the proposal, from `part1-result`.
+ * @property {string} version The proposal's `version`, from `part1-result`.
+ */
+
+/**
+ * The latest Part 1 run of a berthing request (P4-J1, CT-20).
+ * @typedef {object} Part1Result
+ * @property {{ id: number, status: 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED' | 'REPLACED', outcome: 'WINDOWS_FOUND' | 'NO_FEASIBLE_WINDOW' | 'ENV_DATA_UNAVAILABLE' | null, finished_at: DateTime | null }} run
+ * @property {{ id: number, version: string, status: 'PROPOSED' | 'CONFIRMED' | 'REPLACED' | 'REJECTED', peak_congestion_score: number | null, confirmed_window_id: number | null } | null} proposal
+ * @property {Array<{ id: number, window_start: DateTime, window_end: DateTime, confidence: number | null }>} windows By `window_start`.
+ * @property {Array<{ period_start: DateTime, period_end: DateTime, limiting_constraint: { id: number, code: string } }>} blocked_periods By `period_start`.
+ * @property {Array<{ kind: 'FORECAST' | 'TIDE', source: string, provider_rank: 'PRIMARY' | 'SECONDARY' | 'MANUAL' | null, pulled_at: DateTime, data_stale: boolean }>} data_sources Empty without a proposal; otherwise one `FORECAST` and one `TIDE` entry. The age is the time since `pulled_at`.
+ */
+
+/**
  * The answer to customs approval (P3-I7).
  * @typedef {BerthingRequest & { part1_run: { id: number, status: 'QUEUED', queued_at: DateTime } }} CustomsApprovalAccepted
  */
@@ -634,6 +761,73 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
  * @property {'ERROR' | 'WARNING'} severity
  * @property {string | null} segment_ref
  * @property {string} message The parser's English text, shown as it is.
+ */
+
+/**
+ * @typedef {object} ConfirmPlanRequest
+ * @property {string} version The `version` of the recommendation last read, not of the berthing request.
+ * @property {number} recommendation_option_id
+ */
+
+/**
+ * One row of the plans list (P-39). The components are not included.
+ * @typedef {object} OperationalPlanSummary
+ * @property {number} id
+ * @property {DateTime} version
+ * @property {'CONFIRMED' | 'CANCELLED' | 'COMPLETED'} status
+ * @property {{ id: number, status: BerthingRequestStatus, carrier_voyage_number: string | null }} berthing_request
+ * @property {{ id: number, imo_number: string, name: string }} vessel
+ * @property {{ id: number, code: string, name: string }} terminal
+ * @property {{ id: number, code: string, name: string | null } | null} berth
+ * @property {DateTime | null} planned_start Planned start of the time at the berth.
+ * @property {DateTime | null} planned_end
+ * @property {{ id: number, name: string }} confirmed_by
+ * @property {DateTime} confirmed_at
+ */
+
+/**
+ * A confirmed plan with one component per booked resource (P4-L1, FR-PL-03).
+ * @typedef {object} OperationalPlan
+ * @property {number} id
+ * @property {DateTime} version
+ * @property {'CONFIRMED' | 'CANCELLED' | 'COMPLETED'} status
+ * @property {number} berthing_request_id
+ * @property {number} recommendation_id
+ * @property {number} recommendation_option_id
+ * @property {number} confirmed_by The user who confirmed it.
+ * @property {DateTime} confirmed_at
+ * @property {Array<{ id: number, component_type: 'BERTH' | 'PILOT' | 'TUG' | 'TERMINAL_OPS', berth_id: number | null, tugboat_id: number | null, terminal_id: number | null, planned_start: DateTime, planned_end: DateTime, reservation_state: 'RESERVED' | 'RELEASED' | 'CONSUMED' }>} components
+ */
+
+/**
+ * @typedef {object} RegenerateRecommendationRequest
+ * @property {string | null} version The `version` of the recommendation last read, not of the berthing request. Null when the request has no recommendation yet.
+ * @property {string | null} [context_note] Kept in the logs of the solve only. It does not change the result.
+ */
+
+/**
+ * @typedef {object} RecommendationRegenerationAccepted
+ * @property {true} accepted
+ */
+
+/**
+ * 409 VERSION_CONFLICT; `current` is the current recommendation, with nulls when the request has none.
+ * @typedef {Problem & { current: { id: number | null, version: string | null } }} RecommendationVersionConflictProblem
+ */
+
+/**
+ * One recommendation version of a berthing request with the latest solve (P4-K2, CT-20).
+ * @typedef {object} Recommendation
+ * @property {{ id: number, status: 'QUEUED' | 'RUNNING' | 'OPTIMAL' | 'FEASIBLE' | 'INFEASIBLE' | 'ERROR', outcome: 'SOLVED' | 'FIFO_FALLBACK' | 'NO_FEASIBLE_PLAN' | 'NOT_SOLVED' | 'GENERATION_FAILED' | null, reason_code: string | null }} run
+ * @property {number | null} recommendation_id
+ * @property {string | null} version The CT-01 version token.
+ * @property {number | null} version_no Number of the version within its request, from 1. Not sent back in writes.
+ * @property {'PENDING_REVIEW' | 'CONFIRMED' | 'REJECTED' | 'INVALIDATED' | 'REPLACED' | 'MODIFIED_BY_STAFF' | null} status
+ * @property {'AI' | 'FIFO' | null} source `FIFO` is the fallback after a solver technical failure.
+ * @property {'INITIAL' | 'DELAY_REPLAN' | null} purpose
+ * @property {Array<{ kind: string, constraint_type_code: string, detail: string }>} binding_constraints Why the latest solve found no plan for this request (CT-10); otherwise empty.
+ * @property {Array<{ id: number, rank: number, berth: { id: number, code: string }, planned_start: DateTime, planned_end: DateTime, pilot: { id: number } | null, tugs: Array<{ id: number }>, service_time_method: 'FORMULA' | 'ML', service_time_p50_hours: number, service_time_p90_hours: number | null, delay_risk: number | null, objective_score: number | null, rationale: string | null, factors: Array<{ type: 'CONSTRAINT' | 'OBJECTIVE_TERM', code: string, value: number | null }> }>} options By `rank`.
+ * @property {Array<{ recommendation_id: number, version_no: number, status: 'PENDING_REVIEW' | 'CONFIRMED' | 'REJECTED' | 'INVALIDATED' | 'REPLACED' | 'MODIFIED_BY_STAFF', source: 'AI' | 'FIFO', purpose: 'INITIAL' | 'DELAY_REPLAN', generated_at: DateTime }>} versions Every version of the request, newest first.
  */
 
 /**
@@ -704,6 +898,12 @@ export const BERTHING_REQUEST_STATUSS = Object.freeze([
 /**
  * @typedef {object} BerthingRequestVersion
  * @property {string} version The `version` last read.
+ */
+
+/**
+ * @typedef {object} EntryWindowReason
+ * @property {string} version The `version` of the proposal in the Part 1 result.
+ * @property {string} reason
  */
 
 /**
@@ -1202,10 +1402,62 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  */
 
 /**
+ * Body of POST /broadcasting/auth.
+ * @typedef {ChannelAuthRequest} AuthorizeMobileChannelBody
+ */
+
+/**
+ * Answer of POST /broadcasting/auth (200).
+ * @typedef {object} AuthorizeMobileChannelResponse
+ * @property {string} auth The Reverb key and the signature, joined by a colon.
+ */
+
+/**
+ * Query of GET /sync/changes.
+ * @typedef {object} SyncChangesQuery
+ * @property {string} [since] The `sync_token` of the last saved answer. An unreadable one is 422; call again without it.
+ */
+
+/**
+ * Answer of GET /sync/changes (200).
+ * @typedef {SyncChanges} SyncChangesResponse
+ */
+
+/**
+ * Body of POST /sync/events.
+ * @typedef {object} SendSyncEventsBody
+ * @property {Array<SyncEvent>} events
+ */
+
+/**
+ * Answer of POST /sync/events (200).
+ * @typedef {object} SendSyncEventsResponse
+ * @property {Array<SyncEventResult>} results
+ */
+
+/**
+ * Query of GET /sync/events.
+ * @typedef {object} ListSyncEventsQuery
+ * @property {string} from
+ * @property {string} to
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ */
+
+/**
+ * Answer of GET /sync/events (200).
+ * @typedef {object} ListSyncEventsResponse
+ * @property {Array<SyncEventHistory>} data
+ * @property {PageMeta} meta
+ */
+
+/**
  * Query of GET /users.
  * @typedef {object} UsersListQuery
  * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
  * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {'PORT_GM' | 'PORT_STAFF' | 'MARINE_SAFETY_OFFICER' | 'PILOTAGE_MANAGER' | 'PILOTAGE_OFFICER' | 'MARINE_PILOT' | 'TUG_MANAGER' | 'TUG_OFFICER' | 'TUG_MASTER' | 'TERMINAL_ADMIN' | 'TERMINAL_OFFICER' | 'TERMINAL_SUPERVISOR'} [role]
+ * @property {number} [terminal_id] Users whose active role belongs to this terminal. A terminal without users is an empty page.
  * @property {boolean} [is_active]
  * @property {string} [q]
  */
@@ -1490,6 +1742,77 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  * @typedef {object} CargoTypesListResponse
  * @property {Array<CargoType>} data
  * @property {PageMeta} meta
+ */
+
+/**
+ * Query of GET /terminals/{terminal}/operations-tasks.
+ * @typedef {object} TerminalOperationsTasksListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {'open' | 'done'} [state]
+ * @property {number} [supervisor_user_id]
+ * @property {0 | 1} [unassigned] `1` for the tasks with nobody on them, `0` for the others.
+ */
+
+/**
+ * Answer of GET /terminals/{terminal}/operations-tasks (200).
+ * @typedef {object} TerminalOperationsTasksListResponse
+ * @property {Array<YardTask>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Query of GET /terminals/{terminal}/supervisors.
+ * @typedef {object} TerminalSupervisorsListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {DateTime} [at] The time that `on_shift` is about; now when left out. For a ship that comes later, its `planned_start`.
+ */
+
+/**
+ * Answer of GET /terminals/{terminal}/supervisors (200).
+ * @typedef {object} TerminalSupervisorsListResponse
+ * @property {Array<TerminalSupervisor>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Body of POST /terminals/{terminal}/supervisor-assignments.
+ * @typedef {AssignSupervisorRequest} TerminalSupervisorAssignmentsCreateBody
+ */
+
+/**
+ * Answer of POST /terminals/{terminal}/supervisor-assignments (200).
+ * @typedef {object} TerminalSupervisorAssignmentsCreateResponse
+ * @property {Array<YardTask>} data
+ */
+
+/**
+ * Query of GET /terminals/{terminal}/supervisor-schedules.
+ * @typedef {object} TerminalSupervisorSchedulesListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {string} from First port-local date, `YYYY-MM-DD`.
+ * @property {string} to Last port-local date, on or after `from`, less than 62 days later.
+ * @property {number} [user_id]
+ * @property {number} [port_shift_id]
+ */
+
+/**
+ * Answer of GET /terminals/{terminal}/supervisor-schedules (200).
+ * @typedef {object} TerminalSupervisorSchedulesListResponse
+ * @property {Array<ShiftScheduleEntry>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Body of POST /terminals/{terminal}/supervisor-schedules.
+ * @typedef {CreateShiftScheduleRequest} TerminalSupervisorSchedulesCreateBody
+ */
+
+/**
+ * Answer of POST /terminals/{terminal}/supervisor-schedules (201).
+ * @typedef {CreatedShiftScheduleEntries} TerminalSupervisorSchedulesCreateResponse
  */
 
 /**
@@ -2130,6 +2453,17 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  */
 
 /**
+ * Body of POST /berthing-requests/{berthingRequest}/departure.
+ * @typedef {object} BerthingRequestsDepartureBody
+ * @property {string} version
+ */
+
+/**
+ * Answer of POST /berthing-requests/{berthingRequest}/departure (200).
+ * @typedef {BerthingRequest} BerthingRequestsDepartureResponse
+ */
+
+/**
  * Query of GET /baplie-files.
  * @typedef {object} BaplieFilesListQuery
  * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
@@ -2425,6 +2759,41 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  */
 
 /**
+ * Answer of GET /berthing-requests/{berthingRequest}/part1-result (200).
+ * @typedef {Part1Result} BerthingRequestPart1ResultResponse
+ */
+
+/**
+ * Body of POST /entry-window-proposals/{entryWindowProposal}/reject.
+ * @typedef {EntryWindowReason} EntryWindowProposalsRejectBody
+ */
+
+/**
+ * Answer of POST /entry-window-proposals/{entryWindowProposal}/reject (200).
+ * @typedef {Part1Result} EntryWindowProposalsRejectResponse
+ */
+
+/**
+ * Body of POST /berthing-requests/{berthingRequest}/recompute-windows.
+ * @typedef {BerthingRequestVersion} BerthingRequestRecomputeWindowsBody
+ */
+
+/**
+ * Answer of POST /berthing-requests/{berthingRequest}/recompute-windows (202).
+ * @typedef {CustomsApprovalAccepted} BerthingRequestRecomputeWindowsResponse
+ */
+
+/**
+ * Body of POST /berthing-requests/{berthingRequest}/reopen-window.
+ * @typedef {BerthingRequestReason} BerthingRequestReopenWindowBody
+ */
+
+/**
+ * Answer of POST /berthing-requests/{berthingRequest}/reopen-window (202).
+ * @typedef {CustomsApprovalAccepted} BerthingRequestReopenWindowResponse
+ */
+
+/**
  * Query of GET /berthing-requests/{berthingRequest}/containers.
  * @typedef {object} BerthingRequestContainersQuery
  * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
@@ -2438,6 +2807,67 @@ export const PILOT_RANKS = Object.freeze(['FIRST', 'SECOND', 'THIRD'])
  * @typedef {object} BerthingRequestContainersResponse
  * @property {Array<ManifestContainer>} data
  * @property {PageMeta} meta
+ */
+
+/**
+ * Query of GET /berthing-requests/{berthingRequest}/recommendation.
+ * @typedef {object} BerthingRequestRecommendationQuery
+ * @property {number} [version_no]
+ */
+
+/**
+ * Answer of GET /berthing-requests/{berthingRequest}/recommendation (200).
+ * @typedef {Recommendation} BerthingRequestRecommendationResponse
+ */
+
+/**
+ * Query of GET /operational-plans.
+ * @typedef {object} OperationalPlansListQuery
+ * @property {number} [page] Page number, from 1. A page past the end returns 200 with empty data; out of range is 422.
+ * @property {number} [per_page] Items per page. Out of range is 422 (never clamped).
+ * @property {'CONFIRMED' | 'CANCELLED' | 'COMPLETED'} [status]
+ * @property {number} [terminal_id]
+ * @property {number} [vessel_id]
+ * @property {string} [q]
+ * @property {DateTime} [planned_from]
+ * @property {DateTime} [planned_to]
+ */
+
+/**
+ * Answer of GET /operational-plans (200).
+ * @typedef {object} OperationalPlansListResponse
+ * @property {Array<OperationalPlanSummary>} data
+ * @property {PageMeta} meta
+ */
+
+/**
+ * Body of POST /berthing-requests/{berthingRequest}/recommendation/confirm.
+ * @typedef {ConfirmPlanRequest} BerthingRequestRecommendationConfirmBody
+ */
+
+/**
+ * Answer of POST /berthing-requests/{berthingRequest}/recommendation/confirm (200).
+ * @typedef {OperationalPlan} BerthingRequestRecommendationConfirmResponse
+ */
+
+/**
+ * Body of POST /berthing-requests/{berthingRequest}/recommendation/regenerate.
+ * @typedef {RegenerateRecommendationRequest} BerthingRequestRecommendationRegenerateBody
+ */
+
+/**
+ * Answer of POST /berthing-requests/{berthingRequest}/recommendation/regenerate (202).
+ * @typedef {RecommendationRegenerationAccepted} BerthingRequestRecommendationRegenerateResponse
+ */
+
+/**
+ * Body of POST /entry-window-proposals/{entryWindowProposal}/confirm.
+ * @typedef {ConfirmEntryWindowRequest} EntryWindowProposalsConfirmBody
+ */
+
+/**
+ * Answer of POST /entry-window-proposals/{entryWindowProposal}/confirm (200).
+ * @typedef {BerthingRequest} EntryWindowProposalsConfirmResponse
  */
 
 /**
@@ -2458,6 +2888,10 @@ export const OPERATIONS = Object.freeze({
   authLogout: { method: 'POST', path: '/auth/logout' },
   auditLogsList: { method: 'GET', path: '/audit-logs' },
   eventsStream: { method: 'GET', path: '/events' },
+  authorizeMobileChannel: { method: 'POST', path: '/broadcasting/auth' },
+  syncChanges: { method: 'GET', path: '/sync/changes' },
+  sendSyncEvents: { method: 'POST', path: '/sync/events' },
+  listSyncEvents: { method: 'GET', path: '/sync/events' },
   usersList: { method: 'GET', path: '/users' },
   usersCreate: { method: 'POST', path: '/users' },
   usersShow: { method: 'GET', path: '/users/{user}' },
@@ -2486,6 +2920,24 @@ export const OPERATIONS = Object.freeze({
   capabilityTypesList: { method: 'GET', path: '/capability-types' },
   vesselTypesList: { method: 'GET', path: '/vessel-types' },
   cargoTypesList: { method: 'GET', path: '/cargo-types' },
+  terminalOperationsTasksList: { method: 'GET', path: '/terminals/{terminal}/operations-tasks' },
+  terminalSupervisorsList: { method: 'GET', path: '/terminals/{terminal}/supervisors' },
+  terminalSupervisorAssignmentsCreate: {
+    method: 'POST',
+    path: '/terminals/{terminal}/supervisor-assignments',
+  },
+  terminalSupervisorSchedulesList: {
+    method: 'GET',
+    path: '/terminals/{terminal}/supervisor-schedules',
+  },
+  terminalSupervisorSchedulesCreate: {
+    method: 'POST',
+    path: '/terminals/{terminal}/supervisor-schedules',
+  },
+  terminalSupervisorSchedulesDelete: {
+    method: 'DELETE',
+    path: '/terminals/{terminal}/supervisor-schedules/{supervisorSchedule}',
+  },
   terminalEquipmentList: { method: 'GET', path: '/terminals/{terminal}/equipment' },
   terminalEquipmentCreate: { method: 'POST', path: '/terminals/{terminal}/equipment' },
   terminalEquipmentShow: { method: 'GET', path: '/terminals/{terminal}/equipment/{equipment}' },
@@ -2560,6 +3012,10 @@ export const OPERATIONS = Object.freeze({
   },
   berthingRequestsReject: { method: 'POST', path: '/berthing-requests/{berthingRequest}/reject' },
   berthingRequestsCancel: { method: 'POST', path: '/berthing-requests/{berthingRequest}/cancel' },
+  berthingRequestsDeparture: {
+    method: 'POST',
+    path: '/berthing-requests/{berthingRequest}/departure',
+  },
   baplieFilesList: { method: 'GET', path: '/baplie-files' },
   baplieFilesUpload: { method: 'POST', path: '/baplie-files' },
   systemInfo: { method: 'GET', path: '/system/info' },
@@ -2604,9 +3060,42 @@ export const OPERATIONS = Object.freeze({
   },
   baplieFilesShow: { method: 'GET', path: '/baplie-files/{baplieFile}' },
   baplieFilesIssues: { method: 'GET', path: '/baplie-files/{baplieFile}/issues' },
+  berthingRequestPart1Result: {
+    method: 'GET',
+    path: '/berthing-requests/{berthingRequest}/part1-result',
+  },
+  entryWindowProposalsReject: {
+    method: 'POST',
+    path: '/entry-window-proposals/{entryWindowProposal}/reject',
+  },
+  berthingRequestRecomputeWindows: {
+    method: 'POST',
+    path: '/berthing-requests/{berthingRequest}/recompute-windows',
+  },
+  berthingRequestReopenWindow: {
+    method: 'POST',
+    path: '/berthing-requests/{berthingRequest}/reopen-window',
+  },
   berthingRequestContainers: {
     method: 'GET',
     path: '/berthing-requests/{berthingRequest}/containers',
+  },
+  berthingRequestRecommendation: {
+    method: 'GET',
+    path: '/berthing-requests/{berthingRequest}/recommendation',
+  },
+  operationalPlansList: { method: 'GET', path: '/operational-plans' },
+  berthingRequestRecommendationConfirm: {
+    method: 'POST',
+    path: '/berthing-requests/{berthingRequest}/recommendation/confirm',
+  },
+  berthingRequestRecommendationRegenerate: {
+    method: 'POST',
+    path: '/berthing-requests/{berthingRequest}/recommendation/regenerate',
+  },
+  entryWindowProposalsConfirm: {
+    method: 'POST',
+    path: '/entry-window-proposals/{entryWindowProposal}/confirm',
   },
   baplieFilesWithdraw: { method: 'POST', path: '/baplie-files/{baplieFile}/withdraw' },
 })

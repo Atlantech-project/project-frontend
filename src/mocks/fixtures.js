@@ -8,6 +8,7 @@ export const PORT = Object.freeze({
   license_mode: 'FULL',
   token_warning_days_left: null,
   min_app_version: '1.0.0',
+  realtime: null,
 })
 
 // Seeded-style accounts (backend DemoUserSeeder): every one starts on a one-time password.
@@ -966,5 +967,209 @@ export function seedStoredVessels() {
       flag_state: 'EG',
       version: 'v90-1',
     },
+  ]
+}
+
+// P-37 entry windows (FE-057): the latest Part 1 result per request id (port-api.yaml
+// Part1Result). Coastal Horizon (1552, Customs approved) has two safe windows around a wind block.
+export function seedPart1Results() {
+  return {
+    1552: {
+      run: {
+        id: 82,
+        status: 'DONE',
+        outcome: 'WINDOWS_FOUND',
+        finished_at: '2026-12-12T10:02:14.000000Z',
+      },
+      proposal: {
+        id: 56,
+        version: 'ewp56-1',
+        status: 'PROPOSED',
+        peak_congestion_score: 0.41,
+        confirmed_window_id: null,
+      },
+      windows: [
+        {
+          id: 38,
+          window_start: '2026-12-13T04:00:00.000000Z',
+          window_end: '2026-12-13T09:00:00.000000Z',
+          confidence: 0.87,
+        },
+        {
+          id: 37,
+          window_start: '2026-12-13T13:00:00.000000Z',
+          window_end: '2026-12-13T16:00:00.000000Z',
+          confidence: null,
+        },
+      ],
+      blocked_periods: [
+        {
+          period_start: '2026-12-13T09:00:00.000000Z',
+          period_end: '2026-12-13T13:00:00.000000Z',
+          limiting_constraint: { id: 1, code: 'MAX_WIND_KN' },
+        },
+      ],
+      data_sources: [
+        {
+          kind: 'FORECAST',
+          source: 'Open-Meteo',
+          provider_rank: 'SECONDARY',
+          pulled_at: '2026-12-12T10:00:00.000000Z',
+          data_stale: true,
+        },
+        {
+          kind: 'TIDE',
+          source: 'TIDE-2026-A',
+          provider_rank: null,
+          pulled_at: '2026-12-12T00:00:00.000000Z',
+          data_stale: false,
+        },
+      ],
+    },
+  }
+}
+
+// P-38 recommendations (FE-059): the current version per request id (port-api.yaml
+// Recommendation). For Coastal Horizon (1552): version 2 with two options, the second without a
+// pilot; version 1 was replaced.
+export function seedRecommendations() {
+  const option = (id, rank, berth, start, end, extra = {}) => ({
+    id,
+    rank,
+    berth,
+    planned_start: start,
+    planned_end: end,
+    pilot: { id: 21 },
+    tugs: [{ id: 1 }, { id: 2 }],
+    service_time_method: 'FORMULA',
+    service_time_p50_hours: 8,
+    service_time_p90_hours: 10.5,
+    delay_risk: 0.1,
+    objective_score: 100,
+    rationale: 'Earliest berth in the entry window, with no waiting.',
+    factors: [
+      { type: 'OBJECTIVE_TERM', code: 'RESOURCE_COST', value: 100 },
+      { type: 'OBJECTIVE_TERM', code: 'WAITING_TIME', value: 0 },
+    ],
+    ...extra,
+  })
+  return {
+    1552: {
+      run: { id: 61, status: 'OPTIMAL', outcome: 'SOLVED', reason_code: null },
+      recommendation_id: 42,
+      version: 'rec42-1',
+      version_no: 2,
+      status: 'PENDING_REVIEW',
+      source: 'AI',
+      purpose: 'INITIAL',
+      binding_constraints: [],
+      options: [
+        option(
+          31,
+          1,
+          { id: 1, code: 'A-01' },
+          '2026-12-13T05:00:00.000000Z',
+          '2026-12-13T13:00:00.000000Z',
+        ),
+        option(
+          32,
+          2,
+          { id: 2, code: 'A-02' },
+          '2026-12-13T06:00:00.000000Z',
+          '2026-12-13T14:30:00.000000Z',
+          {
+            pilot: null,
+            tugs: [{ id: 3 }],
+            service_time_p90_hours: null,
+            delay_risk: null,
+            rationale: null,
+          },
+        ),
+      ],
+      versions: [
+        {
+          recommendation_id: 42,
+          version_no: 2,
+          status: 'PENDING_REVIEW',
+          source: 'AI',
+          purpose: 'INITIAL',
+          generated_at: '2026-12-12T11:15:00.000000Z',
+        },
+        {
+          recommendation_id: 41,
+          version_no: 1,
+          status: 'REPLACED',
+          source: 'AI',
+          purpose: 'INITIAL',
+          generated_at: '2026-12-12T10:40:00.000000Z',
+        },
+      ],
+    },
+  }
+}
+
+// P-39 operational plans (FE-062), the last confirmed first, as GET /operational-plans answers
+// (OperationalPlanSummary). Terminal 1 is Terminal A, 2 is Terminal B.
+export function seedPlans() {
+  const plan = (id, status, request, vessel, terminal, berth, start, end, confirmedAt) => ({
+    id,
+    version: `2026-12-${String(10 + (id % 10)).padStart(2, '0')}T08:00:00.000000Z`,
+    status,
+    berthing_request: request,
+    vessel,
+    terminal,
+    berth,
+    planned_start: start,
+    planned_end: end,
+    confirmed_by: { id: 2, name: 'Port Staff' },
+    confirmed_at: confirmedAt,
+  })
+  const termA = { id: 1, code: 'CT-A', name: 'Terminal A' }
+  const termB = { id: 2, code: 'CT-B', name: 'Terminal B' }
+  return [
+    plan(
+      43,
+      'CONFIRMED',
+      { id: 1556, status: 'PLAN_CONFIRMED', carrier_voyage_number: '220N' },
+      { id: 81, imo_number: '9074729', name: 'Nile Pearl' },
+      termA,
+      { id: 1, code: 'A-01', name: 'Quay A1' },
+      '2027-01-02T06:00:00.000000Z',
+      '2027-01-02T14:00:00.000000Z',
+      '2026-12-31T21:00:00.000000Z',
+    ),
+    plan(
+      42,
+      'CONFIRMED',
+      { id: 1557, status: 'PLAN_CONFIRMED', carrier_voyage_number: '221N' },
+      { id: 82, imo_number: '9321483', name: 'Lotus Wave' },
+      termB,
+      { id: 3, code: 'B-01', name: null },
+      '2027-01-01T20:00:00.000000Z',
+      '2027-01-02T04:00:00.000000Z',
+      '2026-12-31T18:30:00.000000Z',
+    ),
+    plan(
+      41,
+      'COMPLETED',
+      { id: 1550, status: 'COMPLETED', carrier_voyage_number: 'V1550E' },
+      { id: 77, imo_number: '9312341', name: 'Delta Hope' },
+      termA,
+      { id: 2, code: 'A-02', name: null },
+      '2026-12-02T06:00:00.000000Z',
+      '2026-12-02T18:00:00.000000Z',
+      '2026-11-30T12:00:00.000000Z',
+    ),
+    plan(
+      40,
+      'CANCELLED',
+      { id: 1549, status: 'CANCELLED', carrier_voyage_number: null },
+      { id: 79, imo_number: '9839430', name: 'Nile Star' },
+      termA,
+      null,
+      null,
+      null,
+      '2026-11-28T09:15:00.000000Z',
+    ),
   ]
 }

@@ -11,10 +11,12 @@ const FIGMA_ICONS = `home dashboard bell file package clipboard calendar alert w
   layoutgrid wrench card filelock key ship layers badge plans license devices request sparkles
   shield plus upload save refresh trash arrowleft arrowright arrowup arrowdown external check x
   pencil login search eye ban`.split(/\s+/)
+// Added in the same style where the design has none: clock (time fields).
+const ADDED_ICONS = ['clock']
 
 describe('app icon set (FE-018)', () => {
-  it('has every icon of the Figma design, and nothing else', () => {
-    expect([...ICON_NAMES].sort()).toEqual([...FIGMA_ICONS].sort())
+  it('has every icon of the Figma design, and only the listed additions', () => {
+    expect([...ICON_NAMES].sort()).toEqual([...FIGMA_ICONS, ...ADDED_ICONS].sort())
   })
 
   it.each(ICON_NAMES)('%s is drawn on a 16 or 20 grid', (name) => {

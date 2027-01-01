@@ -201,7 +201,11 @@ const deactivate = useDeactivate({ onDone: (saved) => fill({ ...user.value, ...s
   <div class="flex flex-col gap-3">
     <nav class="flex flex-col gap-2" :aria-label="t('users.details.breadcrumb')">
       <p class="type-body-m text-fg">{{ t('users.title') }} / {{ t('users.details.title') }}</p>
-      <RouterLink :to="{ name: 'users' }" class="type-body-m text-fg-link hover:underline">
+      <RouterLink
+        :to="{ name: 'users' }"
+        class="inline-flex w-fit items-center gap-1.5 type-body-m text-fg-link hover:underline"
+      >
+        <AppIcon name="arrowleft" class="rtl:rotate-180" />
         {{ t('users.details.back') }}
       </RouterLink>
     </nav>

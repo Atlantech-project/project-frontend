@@ -49,6 +49,8 @@ describe('actionsFor', () => {
     expect(actionsFor({ status: 'NEEDS_REVISION', submitted_by: 9 }, staff)).toEqual(['cancel'])
     expect(actionsFor({ status: 'PRELIMINARY_APPROVED' }, staff)).toEqual(['customs-approval'])
     expect(actionsFor({ status: 'CUSTOMS_APPROVED' }, staff)).toEqual([])
+    expect(actionsFor({ status: 'PLAN_CONFIRMED' }, staff)).toEqual(['departure'])
+    expect(actionsFor({ status: 'COMPLETED' }, staff)).toEqual([])
     expect(actionsFor({ status: 'SUBMITTED' }, { id: 1, role: 'PORT_GM' })).toEqual([])
   })
 
@@ -185,6 +187,36 @@ describe('P-36 Berthing Request Details', () => {
     await flushPromises()
     await flushPromises()
     expect(wrapper.text()).toContain('This action is not allowed while the berthing request')
+  })
+
+  it('records the departure of a vessel after one more question', async () => {
+    Object.assign(stored(1552), { status: 'PLAN_CONFIRMED' })
+    const { wrapper } = await openRequest(1552)
+    expect(wrapper.text()).toContain('Departure')
+    expect(wrapper.text()).toContain('When the vessel has left, record its departure.')
+    await button(wrapper, 'Vessel departed').trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain('Record the departure for request 1552?')
+    expect(document.body.querySelector('#decision-reason')).toBeNull()
+    expect(stored(1552).status).toBe('PLAN_CONFIRMED')
+    bodyButton('Vessel departed', { last: true }).click()
+    await flushPromises()
+    await flushPromises()
+    expect(stored(1552).status).toBe('COMPLETED')
+    expect(wrapper.text()).toContain('The vessel has departed and the request is completed.')
+    expect(button(wrapper, 'Vessel departed')).toBeUndefined()
+  })
+
+  it('explains a departure refused while a task is open', async () => {
+    Object.assign(stored(1552), { status: 'PLAN_CONFIRMED', openTasks: 'yard_open' })
+    const { wrapper } = await openRequest(1552)
+    await button(wrapper, 'Vessel departed').trigger('click')
+    await flushPromises()
+    bodyButton('Vessel departed', { last: true }).click()
+    await flushPromises()
+    await flushPromises()
+    expect(wrapper.text()).toContain('the yard work of this container ship is not finished')
+    expect(stored(1552).status).toBe('PLAN_CONFIRMED')
   })
 
   it('shows a missing request', async () => {

@@ -95,14 +95,28 @@ Settings are read at start-up from `public/config.json`, not built into the bund
 - A lost session (401/419) sends the user back to sign-in with the reason.
 - Lists answer `{ data, meta: { page, per_page, total } }`.
 
-## 8. Git and releases
+## 8. Production build (FE-115)
+
+The `Dockerfile` builds the app and serves it with NGINX (`deploy/nginx.conf.template`). The app and the API share one origin: `/api` and `/sanctum` go to the Port API, every other path loads the app, and the live-update stream is not buffered.
+
+```
+docker build -t atlantech-web .
+docker run -d -p 8080:80 -e API_UPSTREAM=http://host.docker.internal:8000 --add-host=host.docker.internal:host-gateway atlantech-web
+```
+
+- `API_UPSTREAM` is where the Port API listens, as seen from the container.
+- Add the app's host (for example `localhost:8080`) to the backend's `SANCTUM_STATEFUL_DOMAINS`, or sign-in fails.
+- To change settings without a rebuild, mount a `config.json` over `/usr/share/nginx/html/config.json`.
+- `SHA256SUMS` in the build lists a checksum per file: `sha256sum -c SHA256SUMS` in the web root checks that the server runs this exact build. CI builds and checks the image on every PR.
+
+## 9. Git and releases
 
 - One branch per feature (`feature/FE-xxx-...`), reused for follow-ups on that feature, deleted after merge. Small doc fixes don't get their own branch.
 - PRs go into `develop`. CI must be green.
 - Releases: `develop` → `release` → `main`, each by PR, at the end of a sprint.
 - At the end of each sprint, one summary file `docs/sprint-N.md`.
 
-## 9. Conventions
+## 10. Conventions
 
 - JavaScript only (no TypeScript). Vue 3 `<script setup>`.
 - Role codes are the database names (`PORT_GM`, `PORT_STAFF`, `TERMINAL_ADMIN`, ...), see `src/app/roles.js`.

@@ -172,7 +172,11 @@ const numberInputs = [
         {{ t('berths.title') }} /
         {{ isNew ? t('berths.form.newTitle') : (berth?.code ?? '') }}
       </p>
-      <RouterLink :to="{ name: 'berths' }" class="type-body-m text-fg-link hover:underline">
+      <RouterLink
+        :to="{ name: 'berths' }"
+        class="inline-flex w-fit items-center gap-1.5 type-body-m text-fg-link hover:underline"
+      >
+        <AppIcon name="arrowleft" class="rtl:rotate-180" />
         {{ t('berths.form.back') }}
       </RouterLink>
     </nav>
@@ -277,7 +281,7 @@ const numberInputs = [
               <input
                 :id="`berth-terminal-${terminal.id}`"
                 type="checkbox"
-                class="size-4 accent-brand"
+                class="size-4"
                 :checked="form.terminal_ids.includes(terminal.id)"
                 :disabled="readOnly || !terminal.selectable"
                 @change="toggleTerminal(terminal.id, $event.target.checked)"

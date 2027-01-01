@@ -215,6 +215,28 @@ export const routes = [
     component: () => import('@/features/berthing/RequestDetailsPage.vue'),
   },
   {
+    path: '/berthing/requests/:id(\\d+)/entry-window',
+    name: 'berthing-entry-window',
+    meta: {
+      layout: 'app',
+      pageId: 'P-37',
+      titleKey: 'entryWindow.title',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/EntryWindowPage.vue'),
+  },
+  {
+    path: '/berthing/requests/:id(\\d+)/recommendation',
+    name: 'berthing-recommendation',
+    meta: {
+      layout: 'app',
+      pageId: 'P-38',
+      titleKey: 'recommendation.title',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/RecommendationPage.vue'),
+  },
+  {
     path: '/berthing/baplie',
     name: 'baplie-files',
     meta: {
@@ -235,6 +257,17 @@ export const routes = [
       roles: [ROLES.PORT_STAFF],
     },
     component: () => import('@/features/berthing/VesselCargoPage.vue'),
+  },
+  {
+    path: '/plans',
+    name: 'plans',
+    meta: {
+      layout: 'app',
+      pageId: 'P-39',
+      titleKey: 'plans.title',
+      roles: [ROLES.PORT_STAFF, ROLES.PORT_GM, ROLES.TERMINAL_ADMIN, ROLES.TERMINAL_OFFICER],
+    },
+    component: () => import('@/features/plans/PlansPage.vue'),
   },
   {
     path: '/tugs/fleet',
