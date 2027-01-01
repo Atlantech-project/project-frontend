@@ -226,6 +226,17 @@ export const routes = [
     component: () => import('@/features/berthing/EntryWindowPage.vue'),
   },
   {
+    path: '/berthing/requests/:id(\\d+)/recommendation',
+    name: 'berthing-recommendation',
+    meta: {
+      layout: 'app',
+      pageId: 'P-38',
+      titleKey: 'recommendation.title',
+      roles: [ROLES.PORT_STAFF],
+    },
+    component: () => import('@/features/berthing/RecommendationPage.vue'),
+  },
+  {
     path: '/berthing/baplie',
     name: 'baplie-files',
     meta: {

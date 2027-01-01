@@ -28,6 +28,7 @@ import {
   lastChangeTo,
 } from './requests'
 import { REVIEW_STATUSES } from './entryWindow'
+import { RECOMMENDATION_STATUSES } from './recommendation'
 import { useRequestLabels } from './useRequestLabels'
 
 const i18n = useI18n()
@@ -65,6 +66,11 @@ const canEdit = computed(
 )
 const canReviewWindows = computed(
   () => REVIEW_STATUSES.includes(request.value?.status) && router.hasRoute('berthing-entry-window'),
+)
+const canReviewRecommendation = computed(
+  () =>
+    RECOMMENDATION_STATUSES.includes(request.value?.status) &&
+    router.hasRoute('berthing-recommendation'),
 )
 const isCreator = computed(() => request.value?.submitted_by === session.user?.id)
 
@@ -299,6 +305,14 @@ const actionButton = {
             >
               <AppIcon name="calendar" />
               {{ t('requestDetails.reviewWindows') }}
+            </RouterLink>
+            <RouterLink
+              v-if="canReviewRecommendation"
+              :to="{ name: 'berthing-recommendation', params: { id: request.id } }"
+              class="inline-flex h-10 items-center gap-1.5 px-2 type-label-m text-fg-link hover:underline"
+            >
+              <AppIcon name="sparkles" />
+              {{ t('requestDetails.reviewRecommendation') }}
             </RouterLink>
             <AtlButton
               v-if="canEdit"
