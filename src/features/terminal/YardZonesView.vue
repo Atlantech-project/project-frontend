@@ -551,7 +551,7 @@ const percent = (capacity) => {
             <label
               v-for="c in imdgClasses ?? []"
               :key="c.code"
-              class="flex cursor-pointer items-start gap-2 rounded-control border px-3 py-2 type-body-s text-fg transition-colors"
+              class="flex cursor-pointer items-center gap-2 rounded-control border px-3 py-2 type-body-s text-fg transition-colors"
               :class="
                 zoneDialog.form.imdg_classes.includes(c.code)
                   ? 'border-brand-secondary bg-brand-tint'
@@ -560,7 +560,7 @@ const percent = (capacity) => {
             >
               <input
                 type="checkbox"
-                class="mt-0.5 shrink-0"
+                class="shrink-0"
                 :value="c.code"
                 :checked="zoneDialog.form.imdg_classes.includes(c.code)"
                 :data-imdg="c.code"
