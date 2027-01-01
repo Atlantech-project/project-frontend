@@ -467,6 +467,7 @@ const percent = (capacity) => {
     <!-- Zone -->
     <AtlDialog
       v-model:visible="zoneDialog.open.value"
+      wide
       :title="
         zoneDialog.target.value
           ? t('yard.zones.editTitle', { code: zoneDialog.target.value.code })
@@ -551,19 +552,23 @@ const percent = (capacity) => {
             <label
               v-for="c in imdgClasses ?? []"
               :key="c.code"
-              class="flex items-center gap-2 type-body-s text-fg"
+              class="flex cursor-pointer items-center gap-2 rounded-control border px-3 py-2 type-body-s text-fg transition-colors"
+              :class="
+                zoneDialog.form.imdg_classes.includes(c.code)
+                  ? 'border-brand-secondary bg-brand-tint'
+                  : 'border-edge bg-card hover:border-edge-strong'
+              "
             >
               <input
                 type="checkbox"
-                class="size-4"
+                class="shrink-0"
                 :value="c.code"
                 :checked="zoneDialog.form.imdg_classes.includes(c.code)"
                 :data-imdg="c.code"
                 @change="toggleClass(c.code)"
               />
-              <span
-                ><bdi dir="ltr">{{ c.code }}</bdi> · {{ c.name }}</span
-              >
+              <bdi dir="ltr" class="w-7 shrink-0 type-strong-s tabular-nums">{{ c.code }}</bdi>
+              <span class="min-w-0 flex-1">{{ c.name }}</span>
             </label>
           </div>
           <p
