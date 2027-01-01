@@ -43,9 +43,34 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # FE-115: a checksum for every file, so the demo server can check it runs this exact build.
+      - name: Checksums
+        working-directory: dist
+        run: find . -type f ! -name SHA256SUMS -exec sha256sum {} + | sort -k2 > SHA256SUMS
+
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist
           retention-days: 7
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # FE-115: the image the demo server runs (built here, not pushed anywhere).
+      - name: Build the image
+        run: docker build -t atlantech-web .
+
+      - name: Serve the app and route the API
+        run: |
+          docker run -d --name web -p 8080:80 -e API_UPSTREAM=http://127.0.0.1:9 atlantech-web
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8080/config.json > /dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:8080/ | grep -q '<div id="app">'
+          curl -fs http://127.0.0.1:8080/berthing/requests/7 | grep -q '<div id="app">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/v1/system/info)" = 502
+          docker exec web sh -c 'cd /usr/share/nginx/html && sha256sum -c -s SHA256SUMS'

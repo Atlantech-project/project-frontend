@@ -1,0 +1,68 @@
+# Port web dashboard behind NGINX (FE-115). One origin for the app and the API, so the Sanctum
+# session cookie and the XSRF token work as in dev (CT-03): /api and /sanctum go to the Port API,
+# everything else is the built app. ${API_UPSTREAM} is filled in when the container starts.
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    charset utf-8;
+
+    # BAPLIE uploads go through here to the API (its own limit is 20 MB).
+    client_max_body_size 20m;
+
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Live updates (CT-05): no buffering, and a read timeout above the API's 15 s ping.
+    location = /api/v1/events {
+        proxy_pass ${API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 60s;
+    }
+
+    location ~ ^/(api|sanctum)/ {
+        proxy_pass ${API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # File names carry a content hash: cache them for a year.
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
+    # Read at every start (FE-011) and the entry page: never cached, so a new build shows at once.
+    location = /config.json {
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
+    # The app's own routes (/berthing/requests/7 ...) all load index.html.
+    location / {
+        add_header Cache-Control "no-cache" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        try_files $uri $uri/ /index.html;
+    }
+
+    location ~ /\.(?!well-known) {
+        deny all;
+    }
+}
