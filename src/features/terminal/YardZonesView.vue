@@ -467,6 +467,7 @@ const percent = (capacity) => {
     <!-- Zone -->
     <AtlDialog
       v-model:visible="zoneDialog.open.value"
+      wide
       :title="
         zoneDialog.target.value
           ? t('yard.zones.editTitle', { code: zoneDialog.target.value.code })
