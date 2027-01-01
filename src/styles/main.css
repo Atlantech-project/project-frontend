@@ -50,7 +50,8 @@ tbody tr {
   transition: background-color 0.12s ease-out;
 }
 
-tbody tr:hover {
+/* Grids where a row is not a record (the yard stack map) opt out with .atl-grid. */
+table:not(.atl-grid) tbody tr:hover {
   background-color: color-mix(in srgb, var(--color-subtle) 60%, transparent);
 }
 
@@ -89,4 +90,66 @@ tbody tr:hover {
 
 ::-webkit-scrollbar-thumb:hover {
   background-color: var(--atl-scroll-thumb-hover);
+}
+
+/* Check boxes and radio buttons in the brand look, the same in every browser (instead of the
+   system's dark boxes): a white box with a grey edge; when chosen, navy with a white tick or dot. */
+@layer base {
+  input:is([type='checkbox'], [type='radio']) {
+    appearance: none;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    border: 1.5px solid var(--color-edge-strong);
+    background: var(--color-card) center / 100% no-repeat border-box;
+    cursor: pointer;
+    transition:
+      background-color 0.12s ease-out,
+      border-color 0.12s ease-out;
+  }
+
+  input[type='checkbox'] {
+    border-radius: 4px;
+  }
+
+  input[type='radio'] {
+    border-radius: 9999px;
+  }
+
+  input:is([type='checkbox'], [type='radio']):hover:not(:disabled) {
+    border-color: var(--color-brand);
+  }
+
+  input[type='checkbox']:checked {
+    border-color: var(--color-brand);
+    background-color: var(--color-brand);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.8 7.7 7.2 10.1 11.6 5.3'/%3E%3C/svg%3E");
+  }
+
+  input[type='radio']:checked {
+    border-color: var(--color-brand);
+    background-image: radial-gradient(circle, var(--color-brand) 0 3.5px, transparent 4px);
+    background-size: 100%;
+  }
+
+  input:is([type='checkbox'], [type='radio']):focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+
+  input:is([type='checkbox'], [type='radio']):disabled {
+    cursor: not-allowed;
+    border-color: var(--color-edge);
+    background-color: var(--color-subtle);
+  }
+
+  input[type='checkbox']:checked:disabled {
+    border-color: var(--color-fg-disabled);
+    background-color: var(--color-fg-disabled);
+  }
+
+  input[type='radio']:checked:disabled {
+    background-image: radial-gradient(circle, var(--color-fg-disabled) 0 3.5px, transparent 4px);
+  }
 }

@@ -37,44 +37,31 @@ export const needsTerminal = (role) => TERMINAL_ROLES.includes(role)
 // Account status filter: '' all, 'active', 'inactive'.
 export const STATUS_FILTERS = Object.freeze(['', 'active', 'inactive'])
 
-// Query for GET /users from the filter form. Empty filters are left out.
-export function userParams({ q, status, page }) {
+// Query for GET /users from the filter form. Empty filters are left out. Role and terminal are
+// those of the user's current (active) role.
+export function userParams({ q, status, role, terminal, page }) {
   const params = { page, per_page: PAGE_SIZE }
   const text = q?.trim()
   if (text) params.q = text
   if (status === 'active') params.is_active = 1
   if (status === 'inactive') params.is_active = 0
+  if (role) params.role = role
+  if (terminal) params.terminal_id = Number(terminal)
   return params
 }
 
-// The API has no role or terminal filter on GET /users, so with a role chosen the page loads every user
-// that matches the other filters, 100 a page (the API's largest page), and keeps the users
-// whose current role matches.
+// Every user that matches the filters, 100 a page (the API's largest page); the audit log's
+// user picker needs them all.
 export const MAX_PAGE_SIZE = 100
 
-export async function listAllUsers({ q, status }) {
-  const params = userParams({ q, status, page: 1 })
+export async function listAllUsers(filters) {
+  const params = userParams({ ...filters, page: 1 })
   const rows = []
   for (let page = 1; ; page++) {
     const { items, meta } = await users.list({ ...params, page, per_page: MAX_PAGE_SIZE })
     rows.push(...items)
     if (!items.length || rows.length >= (meta?.total ?? 0)) return rows
   }
-}
-
-export const withRole = (rows, role) => rows.filter((user) => user.active_role?.role === role)
-
-// No terminal filter on GET /users either: the same full list, keeping the users whose current
-// role belongs to that terminal (only the three terminal roles carry a terminal_id).
-export const withTerminal = (rows, terminalId) =>
-  rows.filter((user) => user.active_role?.terminal_id === Number(terminalId))
-
-// Role and terminal filters, each applied only when chosen.
-export function inBrowser(rows, { role, terminal }) {
-  let result = rows
-  if (role) result = withRole(result, role)
-  if (terminal) result = withTerminal(result, terminal)
-  return result
 }
 
 // Username rule of CreateUserRequest: 3 to 50 of a-z, 0-9, dot, underscore, dash.

@@ -146,6 +146,19 @@ describe('P-46 Tug Master Management', () => {
     expect(db.tugboats.find((t) => t.id === 3).tug_master.user_id).toBe(44)
   })
 
+  it('marks the tug linked now when changing it, and keeps confirm off until another is chosen', async () => {
+    const { wrapper } = await mountAt('/tugs/masters')
+    await ready(wrapper)
+    await rowButton(wrapper, 42, 'Change Tug').trigger('click')
+    await settle()
+    const label = [...document.body.querySelectorAll('input[name="link-tug"]')]
+      .map((input) => input.closest('label'))
+      .find((l) => l.textContent.includes('Damietta 2'))
+    expect(label.textContent).toContain('Linked now')
+    expect(label.querySelector('input').checked).toBe(true)
+    expect(bodyButton('Confirm link').disabled).toBe(true)
+  })
+
   it('shows the API refusal when the tug was taken meanwhile', async () => {
     const { wrapper } = await mountAt('/tugs/masters')
     await ready(wrapper)

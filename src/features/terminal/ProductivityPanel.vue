@@ -75,9 +75,11 @@ const chosenType = () =>
 const dateOf = (iso) => {
   if (!iso) return null
   const [y, m, d] = iso.split('-').map(Number)
-  return new Intl.DateTimeFormat(i18n.locale.value, { dateStyle: 'medium' }).format(
-    new Date(y, m - 1, d),
-  )
+  return new Intl.DateTimeFormat(i18n.locale.value, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(y, m - 1, d))
 }
 const STATE_BADGE = { CURRENT: 'ACTIVE', UPCOMING: 'UPCOMING', ENDED: 'EXPIRED' }
 

@@ -19,6 +19,7 @@ import { useToast } from '@/composables/useToast'
 import { resourceKeys } from '@/composables/useResource'
 import { useSessionStore } from '@/stores/session'
 import {
+  CONFIRM_ACTIONS,
   EDITABLE_STATUSES,
   REASON_ACTIONS,
   REASON_MAX,
@@ -27,6 +28,8 @@ import {
   decide,
   lastChangeTo,
 } from './requests'
+import { REVIEW_STATUSES } from './entryWindow'
+import { RECOMMENDATION_STATUSES } from './recommendation'
 import { useRequestLabels } from './useRequestLabels'
 
 const i18n = useI18n()
@@ -62,6 +65,15 @@ const canEdit = computed(
     EDITABLE_STATUSES.includes(request.value?.status) &&
     router.hasRoute('berthing-request-edit'),
 )
+const canReviewWindows = computed(
+  () => REVIEW_STATUSES.includes(request.value?.status) && router.hasRoute('berthing-entry-window'),
+)
+const canReviewRecommendation = computed(
+  () =>
+    RECOMMENDATION_STATUSES.includes(request.value?.status) &&
+    router.hasRoute('berthing-recommendation'),
+)
+const afterPlan = computed(() => ['PLAN_CONFIRMED', 'COMPLETED'].includes(request.value?.status))
 const isCreator = computed(() => request.value?.submitted_by === session.user?.id)
 
 const history = computed(() => request.value?.status_history ?? [])
@@ -84,13 +96,16 @@ const reloading = ref(false)
 
 // Return, Reject and Cancel ask for a reason first.
 const reasonFor = ref(null)
+// Departure asks once more, without a reason.
+const confirmFor = ref(null)
 const reason = ref('')
 const reasonError = ref('')
 
 function start(action) {
   actionError.value = ''
   manifestBlocked.value = false
-  if (REASON_ACTIONS.includes(action)) {
+  if (CONFIRM_ACTIONS.includes(action)) confirmFor.value = action
+  else if (REASON_ACTIONS.includes(action)) {
     reason.value = ''
     reasonError.value = ''
     reasonFor.value = action
@@ -115,6 +130,7 @@ async function run(action, text) {
     queryClient.setQueryData(keys.detail(id.value), saved)
     queryClient.invalidateQueries({ queryKey: keys.lists })
     reasonFor.value = null
+    confirmFor.value = null
     if (run) calculating.value = true
     toast.success(t(`requestDetails.done.${action}`, { id: saved.id }))
   } catch (err) {
@@ -126,6 +142,7 @@ async function run(action, text) {
 
 function refused(err) {
   const problem = toApiError(err)
+  confirmFor.value = null
   if (problem.code === 'VERSION_CONFLICT') {
     reasonFor.value = null
     conflict.value = true
@@ -175,6 +192,7 @@ watch(id, () => {
 
 const panelTitle = computed(() => {
   const status = request.value?.status
+  if (['PLAN_CONFIRMED', 'COMPLETED'].includes(status)) return t('requestDetails.departure.title')
   if (['PRELIMINARY_APPROVED', 'CUSTOMS_APPROVED'].includes(status) || customs.value)
     return t('requestDetails.customs.title')
   return t('requestDetails.decision.title')
@@ -228,6 +246,7 @@ const actionButton = {
   resubmit: { icon: 'arrowup', variant: 'primary' },
   return: { icon: 'arrowleft', variant: 'secondary' },
   reject: { icon: 'x', variant: 'secondary' },
+  departure: { icon: 'ship', variant: 'primary' },
 }
 </script>
 
@@ -287,6 +306,22 @@ const actionButton = {
             >
               <AppIcon name="file" />
               {{ t('requestDetails.baplieFiles') }}
+            </RouterLink>
+            <RouterLink
+              v-if="canReviewWindows"
+              :to="{ name: 'berthing-entry-window', params: { id: request.id } }"
+              class="inline-flex h-10 items-center gap-1.5 px-2 type-label-m text-fg-link hover:underline"
+            >
+              <AppIcon name="calendar" />
+              {{ t('requestDetails.reviewWindows') }}
+            </RouterLink>
+            <RouterLink
+              v-if="canReviewRecommendation"
+              :to="{ name: 'berthing-recommendation', params: { id: request.id } }"
+              class="inline-flex h-10 items-center gap-1.5 px-2 type-label-m text-fg-link hover:underline"
+            >
+              <AppIcon name="sparkles" />
+              {{ t('requestDetails.reviewRecommendation') }}
             </RouterLink>
             <AtlButton
               v-if="canEdit"
@@ -439,7 +474,7 @@ const actionButton = {
         <section class="flex flex-col gap-3 rounded-control border border-edge bg-subtle p-5">
           <h3 class="type-h3 text-fg">{{ panelTitle }}</h3>
 
-          <template v-if="customs">
+          <template v-if="customs && !afterPlan">
             <p class="type-body-s text-fg">
               {{
                 t('requestDetails.customs.recorded', {
@@ -547,6 +582,29 @@ const actionButton = {
         />
         <AtlButton type="submit" form="reason-form" :loading="busy != null">
           {{ reasonFor ? t(`requestDetails.actions.${reasonFor}`) : '' }}
+        </AtlButton>
+      </template>
+    </AtlDialog>
+
+    <!-- Departure: one more question, no reason -->
+    <AtlDialog
+      :visible="confirmFor != null"
+      :title="
+        confirmFor ? t(`requestDetails.confirm.${confirmFor}.title`, { id: request?.id }) : ''
+      "
+      @update:visible="(open) => !open && (confirmFor = null)"
+    >
+      <p class="type-body-m text-fg">
+        {{ confirmFor ? t(`requestDetails.confirm.${confirmFor}.body`) : '' }}
+      </p>
+      <template #footer>
+        <AtlButton
+          variant="secondary"
+          :label="t('requestDetails.reason.back')"
+          @click="confirmFor = null"
+        />
+        <AtlButton :loading="busy != null" @click="run(confirmFor)">
+          {{ confirmFor ? t(`requestDetails.actions.${confirmFor}`) : '' }}
         </AtlButton>
       </template>
     </AtlDialog>

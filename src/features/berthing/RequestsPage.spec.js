@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
+import { pickDate } from '@/mocks/date'
 import { flushPromises } from '@vue/test-utils'
 import { http, HttpResponse } from 'msw'
 import { db, problem } from '@/mocks/handlers'
@@ -106,7 +107,7 @@ describe('P-34 Berthing Requests', () => {
 
   it('says when no request matches and clears the filters', async () => {
     const { wrapper } = await openPage()
-    await wrapper.find('#requests-eta-from').setValue('2027-01-01')
+    await pickDate(wrapper, '#requests-eta-from', '2027-01-01')
     await flushPromises()
     await vi.waitFor(() => expect(wrapper.text()).toContain('No requests match these filters'))
     const clear = wrapper.findAll('button').find((b) => b.text() === 'Clear filters')
@@ -117,8 +118,8 @@ describe('P-34 Berthing Requests', () => {
 
   it('warns about a backwards ETA range', async () => {
     const { wrapper } = await openPage()
-    await wrapper.find('#requests-eta-from').setValue('2026-12-14')
-    await wrapper.find('#requests-eta-to').setValue('2026-12-13')
+    await pickDate(wrapper, '#requests-eta-from', '2026-12-14')
+    await pickDate(wrapper, '#requests-eta-to', '2026-12-13')
     await flushPromises()
     expect(wrapper.text()).toContain('The end date is before the start date.')
     expect(rows(wrapper)).toHaveLength(6)

@@ -30,6 +30,9 @@ import {
   seedCargoTypes,
   seedStoredVessels,
   seedBerthingRequests,
+  seedPart1Results,
+  seedRecommendations,
+  seedPlans,
   seedUsers,
   seedConstraintTypes,
   seedSafetyConstraints,
@@ -63,6 +66,11 @@ export const db = {
   yardRunning: false,
   storedVessels: [],
   berthingRequests: [],
+  part1Results: {},
+  recommendations: {},
+  plans: [],
+  reviewed: [],
+  regenerations: [],
   baplieFiles: [],
   baplieIssues: {},
   manifest: {},
@@ -93,6 +101,11 @@ export function resetMockDb() {
   db.yardRunning = false
   db.storedVessels = seedStoredVessels()
   db.berthingRequests = seedBerthingRequests()
+  db.part1Results = seedPart1Results()
+  db.recommendations = seedRecommendations()
+  db.plans = seedPlans()
+  db.reviewed = []
+  db.regenerations = []
   db.baplieFiles = seedBaplieFiles()
   db.baplieIssues = seedBaplieIssues()
   db.manifest = seedManifest()
@@ -217,6 +230,9 @@ export const handlers = [
   ...productivityHandlers(),
   ...yardHandlers(),
   ...requestFormHandlers(),
+  ...entryWindowHandlers(),
+  ...recommendationHandlers(),
+  ...planHandlers(),
   ...berthingRequestsHandlers(),
   ...baplieHandlers(),
   ...vesselCargoHandlers(),
@@ -279,9 +295,14 @@ function usersHandlers() {
         const text = query.get('q').toLowerCase()
         rows = rows.filter((u) => [u.name, u.username].some((v) => v.toLowerCase().includes(text)))
       }
+      // Role and terminal are those of the active role.
+      let shown = rows.map((u) => apiUserOf(u))
+      if (query.get('role')) shown = shown.filter((u) => u.active_role?.role === query.get('role'))
+      if (query.get('terminal_id'))
+        shown = shown.filter((u) => u.active_role?.terminal_id === Number(query.get('terminal_id')))
       return HttpResponse.json({
-        data: rows.slice((page - 1) * perPage, page * perPage).map((u) => apiUserOf(u)),
-        meta: { page, per_page: perPage, total: rows.length },
+        data: shown.slice((page - 1) * perPage, page * perPage),
+        meta: { page, per_page: perPage, total: shown.length },
       })
     }),
 
@@ -1225,7 +1246,22 @@ function berthingRequestsHandlers() {
         return problem(422, 'VALIDATION_FAILED', {
           errors: { manifest: ['errors.berthing_requests.manifest_incomplete'] },
         })
+      if (params.action === 'departure' && found.openTasks)
+        return problem(409, 'CONFLICT', {
+          message_key: `errors.berthing_requests.${found.openTasks}`,
+        })
       const changedAt = new Date().toISOString()
+      if (params.action === 'reopen-window' && found.planConfirmed)
+        return problem(409, 'CONFLICT', { message_key: 'errors.entry_windows.plan_confirmed' })
+      // Recompute keeps the status (and its version); a new QUEUED run replaces the result.
+      if (move.part1) {
+        db.part1Results[found.id] = queuedPart1(found.id)
+        if (params.action === 'recompute-windows')
+          return HttpResponse.json(
+            { ...found, part1_run: { id: 900 + found.id, status: 'QUEUED', queued_at: changedAt } },
+            { status: 202 },
+          )
+      }
       found.status_history = [
         ...found.status_history,
         {
@@ -1239,7 +1275,7 @@ function berthingRequestsHandlers() {
       found.status = move.to
       const [, n = '1'] = found.version.split('-')
       found.version = `br${found.id}-${Number(n) + 1}`
-      if (params.action !== 'customs-approval') return HttpResponse.json(found)
+      if (params.action !== 'customs-approval' && !move.part1) return HttpResponse.json(found)
       return HttpResponse.json(
         { ...found, part1_run: { id: 900 + found.id, status: 'QUEUED', queued_at: changedAt } },
         { status: 202 },
@@ -1248,13 +1284,299 @@ function berthingRequestsHandlers() {
   ]
 }
 
-const REQUEST_MOVES = {
+export const REQUEST_MOVES = {
   'preliminary-approval': { from: ['SUBMITTED'], to: 'PRELIMINARY_APPROVED' },
   return: { from: ['SUBMITTED'], to: 'NEEDS_REVISION', reason: true },
   reject: { from: ['SUBMITTED'], to: 'REJECTED', reason: true },
   resubmit: { from: ['NEEDS_REVISION'], to: 'SUBMITTED' },
   cancel: { from: ['SUBMITTED', 'NEEDS_REVISION'], to: 'CANCELLED', reason: true },
   'customs-approval': { from: ['PRELIMINARY_APPROVED'], to: 'CUSTOMS_APPROVED' },
+  // P-36 departure: refused while a task of the plan is open (`openTasks` on the request).
+  departure: { from: ['PLAN_CONFIRMED'], to: 'COMPLETED' },
+  // P-37 (FE-057): both answer 202 with a new QUEUED Part 1 run.
+  'recompute-windows': { from: ['CUSTOMS_APPROVED'], to: 'CUSTOMS_APPROVED', part1: true },
+  'reopen-window': {
+    from: ['ENTRY_WINDOW_CONFIRMED', 'RECOMMENDATION_GENERATED'],
+    to: 'CUSTOMS_APPROVED',
+    reason: true,
+    part1: true,
+  },
+}
+
+const queuedPart1 = (requestId) => ({
+  run: { id: 900 + requestId, status: 'QUEUED', outcome: null, finished_at: null },
+  proposal: null,
+  windows: [],
+  blocked_periods: [],
+  data_sources: [],
+})
+
+// P-39 operational plans (FE-062): every office role reads them; a terminal role gets only its
+// terminal's plans and 403 for another terminal. Filters as in the contract.
+const PLAN_READERS = ['PORT_GM', 'PORT_STAFF', 'TERMINAL_ADMIN', 'TERMINAL_OFFICER']
+function planHandlers() {
+  return [
+    http.get(`${API}/operational-plans`, ({ request }) => {
+      const me = currentUser()
+      if (!me) return problem(401, 'UNAUTHENTICATED')
+      if (!PLAN_READERS.includes(me.role)) return problem(403, 'FORBIDDEN')
+      const url = new URL(request.url)
+      const get = (k) => url.searchParams.get(k)
+      const scoped = me.role.startsWith('TERMINAL_') ? me.terminal_ids : null
+      if (scoped && get('terminal_id') && !scoped.includes(Number(get('terminal_id'))))
+        return problem(403, 'FORBIDDEN')
+      const from = get('planned_from')
+      const to = get('planned_to')
+      if (from && to && to < from)
+        return problem(422, 'VALIDATION_FAILED', { errors: { planned_to: ['validation.invalid'] } })
+      const q = get('q')?.toLowerCase()
+      const rows = db.plans.filter(
+        (p) =>
+          (!scoped || scoped.includes(p.terminal.id)) &&
+          (!get('status') || p.status === get('status')) &&
+          (!get('terminal_id') || p.terminal.id === Number(get('terminal_id'))) &&
+          (!get('vessel_id') || p.vessel.id === Number(get('vessel_id'))) &&
+          (!q || p.vessel.imo_number.startsWith(q) || p.vessel.name.toLowerCase().includes(q)) &&
+          (!from || (p.planned_end && p.planned_end >= from)) &&
+          (!to || (p.planned_start && p.planned_start <= to)),
+      )
+      const page = Number(get('page') ?? 1)
+      const perPage = Number(get('per_page') ?? 25)
+      return HttpResponse.json({
+        data: rows.slice((page - 1) * perPage, page * perPage),
+        meta: { page, per_page: perPage, total: rows.length },
+      })
+    }),
+  ]
+}
+
+// P-38 recommendations (FE-059, FE-061). Each GET of the current version records a review
+// (db.reviewed holds `${userId}:${recommendationId}`); confirm needs one. `takenResources` on a
+// recommendation stands for a berth, tug or pilot booked meanwhile (409 RESOURCE_UNAVAILABLE).
+function recommendationHandlers() {
+  const staff = () => {
+    const me = currentUser()
+    if (!me) return [null, problem(401, 'UNAUTHENTICATED')]
+    if (me.role !== 'PORT_STAFF') return [null, problem(403, 'FORBIDDEN')]
+    return [me, null]
+  }
+  const bumpRequest = (request, to, me) => {
+    request.status_history = [
+      ...request.status_history,
+      {
+        from_status: request.status,
+        to_status: to,
+        changed_at: new Date().toISOString(),
+        note: null,
+        changed_by: { id: me.id, name: me.name },
+      },
+    ]
+    request.status = to
+    const [, n = '1'] = request.version.split('-')
+    request.version = `br${request.id}-${Number(n) + 1}`
+  }
+  return [
+    http.get(`${API}/berthing-requests/:id/recommendation`, ({ params, request: req }) => {
+      const [me, denied] = staff()
+      if (denied) return denied
+      const rec = db.recommendations[Number(params.id)]
+      if (!rec) return problem(404, 'NOT_FOUND')
+      const wanted = new URL(req.url).searchParams.get('version_no')
+      if (wanted && Number(wanted) !== rec.version_no) {
+        const older = rec.versions.find((v) => v.version_no === Number(wanted))
+        if (!older) return problem(404, 'NOT_FOUND')
+        return HttpResponse.json({
+          ...rec,
+          recommendation_id: older.recommendation_id,
+          version: `rec${older.recommendation_id}-1`,
+          version_no: older.version_no,
+          status: older.status,
+        })
+      }
+      if (rec.recommendation_id) db.reviewed.push(`${me.id}:${rec.recommendation_id}`)
+      return HttpResponse.json(rec)
+    }),
+    http.post(
+      `${API}/berthing-requests/:id/recommendation/regenerate`,
+      async ({ params, request: req }) => {
+        const [, denied] = staff()
+        if (denied) return denied
+        const request = db.berthingRequests.find((r) => r.id === Number(params.id))
+        if (!request) return problem(404, 'NOT_FOUND')
+        const rec = db.recommendations[request.id]
+        const body = await req.json().catch(() => ({}))
+        if ((body.version ?? null) !== (rec?.version ?? null))
+          return problem(409, 'VERSION_CONFLICT', { current: { version: rec?.version ?? null } })
+        if (request.status === 'PLAN_CONFIRMED')
+          return problem(409, 'CONFLICT', { message_key: 'errors.recommendations.plan_confirmed' })
+        if (!['ENTRY_WINDOW_CONFIRMED', 'RECOMMENDATION_GENERATED'].includes(request.status))
+          return problem(409, 'CONFLICT', {
+            message_key: 'errors.berthing_requests.illegal_transition',
+          })
+        if (db.regenerations.includes(request.id))
+          return problem(409, 'CONFLICT', {
+            message_key: 'errors.recommendations.regeneration_pending',
+          })
+        db.regenerations.push(request.id)
+        return HttpResponse.json({ accepted: true }, { status: 202 })
+      },
+    ),
+    http.post(
+      `${API}/berthing-requests/:id/recommendation/confirm`,
+      async ({ params, request: req }) => {
+        const [me, denied] = staff()
+        if (denied) return denied
+        const request = db.berthingRequests.find((r) => r.id === Number(params.id))
+        const rec = request && db.recommendations[request.id]
+        if (!rec) return problem(404, 'NOT_FOUND')
+        const body = await req.json().catch(() => ({}))
+        if (body.version !== rec.version)
+          return problem(409, 'VERSION_CONFLICT', { current: { version: rec.version } })
+        if (request.status === 'PLAN_CONFIRMED')
+          return problem(409, 'CONFLICT', { message_key: 'errors.recommendations.plan_confirmed' })
+        if (request.status !== 'RECOMMENDATION_GENERATED')
+          return problem(409, 'CONFLICT', {
+            message_key: 'errors.berthing_requests.illegal_transition',
+          })
+        if (!db.reviewed.includes(`${me.id}:${rec.recommendation_id}`))
+          return problem(409, 'CONFLICT', { message_key: 'errors.recommendations.not_reviewed' })
+        const option = rec.options.find((o) => o.id === body.recommendation_option_id)
+        if (!option)
+          return problem(422, 'VALIDATION_FAILED', {
+            errors: {
+              recommendation_option_id: ['errors.recommendations.option_not_in_version'],
+            },
+          })
+        if (!option.pilot)
+          return problem(409, 'CONFLICT', {
+            message_key: 'errors.recommendations.option_incomplete',
+          })
+        if (rec.takenResources)
+          return problem(409, 'RESOURCE_UNAVAILABLE', { resources: rec.takenResources })
+        rec.status = 'CONFIRMED'
+        rec.versions[0].status = 'CONFIRMED'
+        bumpRequest(request, 'PLAN_CONFIRMED', me)
+        const part = (pid, type, extra) => ({
+          id: pid,
+          component_type: type,
+          berth_id: null,
+          tugboat_id: null,
+          terminal_id: null,
+          planned_start: option.planned_start,
+          planned_end: option.planned_end,
+          reservation_state: 'RESERVED',
+          ...extra,
+        })
+        return HttpResponse.json({
+          id: 3,
+          version: 'plan3-1',
+          status: 'CONFIRMED',
+          berthing_request_id: request.id,
+          recommendation_id: rec.recommendation_id,
+          recommendation_option_id: option.id,
+          confirmed_by: me.id,
+          confirmed_at: new Date().toISOString(),
+          components: [
+            part(8, 'BERTH', { berth_id: option.berth.id }),
+            part(9, 'PILOT'),
+            ...option.tugs.map((tug, i) => part(10 + i, 'TUG', { tugboat_id: tug.id })),
+          ],
+        })
+      },
+    ),
+  ]
+}
+
+// P-37 entry windows (FE-057): the latest Part 1 result, and the decision on its proposal. Each
+// write checks the version of the proposal; `forecastOutdated` on a result stands for a newer
+// forecast having arrived since (409 forecast_outdated).
+function entryWindowHandlers() {
+  const staffOnly = () => {
+    const me = currentUser()
+    if (!me) return problem(401, 'UNAUTHENTICATED')
+    if (me.role !== 'PORT_STAFF') return problem(403, 'FORBIDDEN')
+    return null
+  }
+  const findProposal = (proposalId) => {
+    const entry = Object.entries(db.part1Results).find(
+      ([, r]) => r.proposal?.id === Number(proposalId),
+    )
+    if (!entry) return {}
+    const request = db.berthingRequests.find((r) => r.id === Number(entry[0]))
+    return { result: entry[1], request }
+  }
+  const refusal = (result, request, body) => {
+    if (body.version !== result.proposal.version)
+      return problem(409, 'VERSION_CONFLICT', {
+        current: { id: result.proposal.id, version: result.proposal.version },
+      })
+    if (request.status !== 'CUSTOMS_APPROVED')
+      return problem(409, 'CONFLICT', {
+        message_key: 'errors.berthing_requests.illegal_transition',
+      })
+    if (result.proposal.status !== 'PROPOSED')
+      return problem(409, 'CONFLICT', { message_key: 'errors.entry_windows.not_open' })
+    return null
+  }
+  const bumpProposal = (proposal) => {
+    const [, n = '1'] = proposal.version.split('-')
+    proposal.version = `ewp${proposal.id}-${Number(n) + 1}`
+  }
+  return [
+    http.get(`${API}/berthing-requests/:id/part1-result`, ({ params }) => {
+      const denied = staffOnly()
+      if (denied) return denied
+      const result = db.part1Results[Number(params.id)]
+      return result ? HttpResponse.json(result) : problem(404, 'NOT_FOUND')
+    }),
+    http.post(`${API}/entry-window-proposals/:id/confirm`, async ({ params, request: req }) => {
+      const denied = staffOnly()
+      if (denied) return denied
+      const { result, request } = findProposal(params.id)
+      if (!result) return problem(404, 'NOT_FOUND')
+      const body = await req.json().catch(() => ({}))
+      const refused = refusal(result, request, body)
+      if (refused) return refused
+      if (!result.windows.some((w) => w.id === body.window_id))
+        return problem(422, 'VALIDATION_FAILED', {
+          errors: { window_id: ['validation.exists'] },
+        })
+      if (result.forecastOutdated)
+        return problem(409, 'CONFLICT', { message_key: 'errors.entry_windows.forecast_outdated' })
+      const me = currentUser()
+      result.proposal.status = 'CONFIRMED'
+      result.proposal.confirmed_window_id = body.window_id
+      bumpProposal(result.proposal)
+      request.status_history = [
+        ...request.status_history,
+        {
+          from_status: request.status,
+          to_status: 'ENTRY_WINDOW_CONFIRMED',
+          changed_at: new Date().toISOString(),
+          note: null,
+          changed_by: { id: me.id, name: me.name },
+        },
+      ]
+      request.status = 'ENTRY_WINDOW_CONFIRMED'
+      const [, n = '1'] = request.version.split('-')
+      request.version = `br${request.id}-${Number(n) + 1}`
+      return HttpResponse.json(request)
+    }),
+    http.post(`${API}/entry-window-proposals/:id/reject`, async ({ params, request: req }) => {
+      const denied = staffOnly()
+      if (denied) return denied
+      const { result, request } = findProposal(params.id)
+      if (!result) return problem(404, 'NOT_FOUND')
+      const body = await req.json().catch(() => ({}))
+      const refused = refusal(result, request, body)
+      if (refused) return refused
+      if (!String(body.reason ?? '').trim())
+        return problem(422, 'VALIDATION_FAILED', { errors: { reason: ['validation.required'] } })
+      result.proposal.status = 'REJECTED'
+      bumpProposal(result.proposal)
+      return HttpResponse.json(result)
+    }),
+  ]
 }
 
 // /tugboats (FE-068). The Tug Manager changes the fleet; any signed-in user reads it. BUSY is the

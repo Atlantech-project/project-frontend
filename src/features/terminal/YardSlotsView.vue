@@ -230,7 +230,7 @@ const cellLabel = (s) =>
           class="overflow-x-auto border-t border-edge p-4"
           :class="{ 'opacity-60': slots.isFetching.value }"
         >
-          <table class="border-separate border-spacing-1" dir="ltr">
+          <table class="atl-grid border-separate border-spacing-1" dir="ltr">
             <caption class="sr-only">
               {{
                 t('yard.slots.mapTitle')
