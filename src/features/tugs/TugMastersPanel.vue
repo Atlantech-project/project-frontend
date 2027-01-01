@@ -579,7 +579,7 @@ const rowButton =
             name="link-tug"
             :value="choice.tug.id"
             :disabled="!choice.free"
-            class="mt-1 accent-brand"
+            class="mt-1"
           />
           <span>
             <span class="block type-strong-s text-fg">{{ choice.tug.name }}</span>

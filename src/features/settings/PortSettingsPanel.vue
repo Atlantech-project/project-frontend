@@ -217,7 +217,7 @@ const textClass = (s) => inputClasses({ invalid: !!errors.value[s.setting_key] }
               :id="inputId(setting)"
               v-model="form[setting.setting_key]"
               type="checkbox"
-              class="size-4 accent-brand"
+              class="size-4"
               :disabled="readOnly"
             />
             {{ t(form[setting.setting_key] ? 'settings.on' : 'settings.off') }}

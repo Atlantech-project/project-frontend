@@ -555,7 +555,7 @@ const percent = (capacity) => {
             >
               <input
                 type="checkbox"
-                class="size-4 accent-brand"
+                class="size-4"
                 :value="c.code"
                 :checked="zoneDialog.form.imdg_classes.includes(c.code)"
                 :data-imdg="c.code"
