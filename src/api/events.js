@@ -6,7 +6,8 @@
 const REQUESTS = '/berthing-requests'
 
 export const EVENT_MAP = Object.freeze({
-  REQUEST_STATUS_CHANGED: () => [REQUESTS],
+  // A departure completes the plan too (P-39).
+  REQUEST_STATUS_CHANGED: () => [REQUESTS, '/operational-plans'],
   BAPLIE_PARSED: () => ['/baplie-files', REQUESTS],
   ENTRY_WINDOW_READY: () => [REQUESTS, '/entry-window-proposals'],
   RECOMMENDATION_READY: () => [REQUESTS, '/recommendations'],

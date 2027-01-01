@@ -1107,3 +1107,69 @@ export function seedRecommendations() {
     },
   }
 }
+
+// P-39 operational plans (FE-062), the last confirmed first, as GET /operational-plans answers
+// (OperationalPlanSummary). Terminal 1 is Terminal A, 2 is Terminal B.
+export function seedPlans() {
+  const plan = (id, status, request, vessel, terminal, berth, start, end, confirmedAt) => ({
+    id,
+    version: `2026-12-${String(10 + (id % 10)).padStart(2, '0')}T08:00:00.000000Z`,
+    status,
+    berthing_request: request,
+    vessel,
+    terminal,
+    berth,
+    planned_start: start,
+    planned_end: end,
+    confirmed_by: { id: 2, name: 'Port Staff' },
+    confirmed_at: confirmedAt,
+  })
+  const termA = { id: 1, code: 'CT-A', name: 'Terminal A' }
+  const termB = { id: 2, code: 'CT-B', name: 'Terminal B' }
+  return [
+    plan(
+      43,
+      'CONFIRMED',
+      { id: 1556, status: 'PLAN_CONFIRMED', carrier_voyage_number: '220N' },
+      { id: 81, imo_number: '9074729', name: 'Nile Pearl' },
+      termA,
+      { id: 1, code: 'A-01', name: 'Quay A1' },
+      '2027-01-02T06:00:00.000000Z',
+      '2027-01-02T14:00:00.000000Z',
+      '2026-12-31T21:00:00.000000Z',
+    ),
+    plan(
+      42,
+      'CONFIRMED',
+      { id: 1557, status: 'PLAN_CONFIRMED', carrier_voyage_number: '221N' },
+      { id: 82, imo_number: '9321483', name: 'Lotus Wave' },
+      termB,
+      { id: 3, code: 'B-01', name: null },
+      '2027-01-01T20:00:00.000000Z',
+      '2027-01-02T04:00:00.000000Z',
+      '2026-12-31T18:30:00.000000Z',
+    ),
+    plan(
+      41,
+      'COMPLETED',
+      { id: 1550, status: 'COMPLETED', carrier_voyage_number: 'V1550E' },
+      { id: 77, imo_number: '9312341', name: 'Delta Hope' },
+      termA,
+      { id: 2, code: 'A-02', name: null },
+      '2026-12-02T06:00:00.000000Z',
+      '2026-12-02T18:00:00.000000Z',
+      '2026-11-30T12:00:00.000000Z',
+    ),
+    plan(
+      40,
+      'CANCELLED',
+      { id: 1549, status: 'CANCELLED', carrier_voyage_number: null },
+      { id: 79, imo_number: '9839430', name: 'Nile Star' },
+      termA,
+      null,
+      null,
+      null,
+      '2026-11-28T09:15:00.000000Z',
+    ),
+  ]
+}

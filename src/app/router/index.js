@@ -259,6 +259,17 @@ export const routes = [
     component: () => import('@/features/berthing/VesselCargoPage.vue'),
   },
   {
+    path: '/plans',
+    name: 'plans',
+    meta: {
+      layout: 'app',
+      pageId: 'P-39',
+      titleKey: 'plans.title',
+      roles: [ROLES.PORT_STAFF, ROLES.PORT_GM, ROLES.TERMINAL_ADMIN, ROLES.TERMINAL_OFFICER],
+    },
+    component: () => import('@/features/plans/PlansPage.vue'),
+  },
+  {
     path: '/tugs/fleet',
     name: 'tug-fleet',
     meta: {
