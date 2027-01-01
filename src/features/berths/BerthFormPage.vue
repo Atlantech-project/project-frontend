@@ -172,7 +172,11 @@ const numberInputs = [
         {{ t('berths.title') }} /
         {{ isNew ? t('berths.form.newTitle') : (berth?.code ?? '') }}
       </p>
-      <RouterLink :to="{ name: 'berths' }" class="type-body-m text-fg-link hover:underline">
+      <RouterLink
+        :to="{ name: 'berths' }"
+        class="inline-flex w-fit items-center gap-1.5 type-body-m text-fg-link hover:underline"
+      >
+        <AppIcon name="arrowleft" class="rtl:rotate-180" />
         {{ t('berths.form.back') }}
       </RouterLink>
     </nav>
