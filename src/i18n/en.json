@@ -1776,7 +1776,9 @@
       "PRELIMINARY_APPROVED": "Preliminary approval is recorded. Record customs approval once customs has cleared the call: the entry windows are then calculated.",
       "other": "No decision is open in this status.",
       "creatorOnly": "Only the person who created the request can resubmit it.",
-      "readOnly": "Read-only: decisions are recorded by Port Authority Staff."
+      "readOnly": "Read-only: decisions are recorded by Port Authority Staff.",
+      "PLAN_CONFIRMED": "The plan is confirmed. When the vessel has left, record its departure. The system refuses while a pilot, tug or yard task of the plan is still open.",
+      "COMPLETED": "The vessel has departed and the request is completed."
     },
     "customs": {
       "title": "Customs approval",
@@ -1800,7 +1802,8 @@
       "reject": "Reject",
       "resubmit": "Resubmit",
       "cancel": "Cancel request",
-      "customs-approval": "Record customs approval"
+      "customs-approval": "Record customs approval",
+      "departure": "Vessel departed"
     },
     "done": {
       "preliminary-approval": "Request {id} was preliminarily approved.",
@@ -1808,7 +1811,8 @@
       "reject": "Request {id} was rejected.",
       "resubmit": "Request {id} was resubmitted.",
       "cancel": "Request {id} was cancelled.",
-      "customs-approval": "Customs approval was recorded for request {id}."
+      "customs-approval": "Customs approval was recorded for request {id}.",
+      "departure": "The departure was recorded. Request {id} is completed."
     },
     "reason": {
       "label": "Reason",
@@ -1829,7 +1833,16 @@
     },
     "baplieFiles": "BAPLIE files",
     "reviewWindows": "Review entry windows",
-    "reviewRecommendation": "Review recommendation"
+    "reviewRecommendation": "Review recommendation",
+    "confirm": {
+      "departure": {
+        "title": "Record the departure for request {id}?",
+        "body": "This completes the request and its plan. It cannot be undone."
+      }
+    },
+    "departure": {
+      "title": "Departure"
+    }
   },
   "baplie": {
     "title": "BAPLIE files",

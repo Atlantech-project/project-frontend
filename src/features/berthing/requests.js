@@ -48,6 +48,8 @@ export function isFiltered(filters) {
 // All answer the request with its new version and status_history; customs approval answers 202
 // with the queued Part 1 run as well.
 export const REASON_ACTIONS = Object.freeze(['return', 'reject', 'cancel'])
+// Asked once more in a dialog, without a reason: departure cannot be undone.
+export const CONFIRM_ACTIONS = Object.freeze(['departure'])
 export const REASON_MAX = 500
 
 export async function decide(id, action, { version, reason } = {}) {
@@ -67,6 +69,9 @@ export function actionsFor(request, user) {
       return [...(request.submitted_by === user.id ? ['resubmit'] : []), 'cancel']
     case 'PRELIMINARY_APPROVED':
       return ['customs-approval']
+    // The server refuses while a task of the plan is open (tasks_open, yard_open).
+    case 'PLAN_CONFIRMED':
+      return ['departure']
     default:
       return []
   }
