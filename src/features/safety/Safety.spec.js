@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
+import { pickDate } from '@/mocks/date'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -226,7 +227,7 @@ describe('P-59 Safety Constraints', () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain(en.safety.form.inForceTitle))
     expect(document.querySelector('#constraint-value').disabled).toBe(true)
     expect(selectDisabled(w, '#constraint-type')).toBe(true)
-    set('#constraint-to', later(10))
+    await pickDate(w, '#constraint-to', later(10))
     bodyButton(en.safety.form.save).click()
     await vi.waitFor(() => expect(toastText()).toContain('constraint saved'))
     expect(db.safetyConstraints.find((c) => c.id === 2).version).toBe('s2-2')

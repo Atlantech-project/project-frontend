@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
+import { pickDate } from '@/mocks/date'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -210,14 +211,14 @@ describe('P-62 Operational Settings', () => {
     }
     set('#shift-code', 'EVE')
     set('#shift-name', 'Evening')
-    set('#shift-start', '20:00')
-    set('#shift-end', '23:00')
+    await pickDate(w, '#shift-start', '20:00')
+    await pickDate(w, '#shift-end', '23:00')
     bodyButton(en.settings.shifts.form.save).click()
     await vi.waitFor(() =>
       expect(document.body.textContent).toContain(en.errors.port_shifts.overlap),
     )
-    set('#shift-start', '22:00')
-    set('#shift-end', '04:00')
+    await pickDate(w, '#shift-start', '22:00')
+    await pickDate(w, '#shift-end', '04:00')
     bodyButton(en.settings.shifts.form.save).click()
     await vi.waitFor(() => expect(toastText()).toContain('Shift Evening saved.'))
     expect(db.portShifts.at(-1)).toMatchObject({ code: 'EVE', ends_next_day: true })

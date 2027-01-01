@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
+import { pickDate } from '@/mocks/date'
 import { flushPromises } from '@vue/test-utils'
 import { db } from '@/mocks/handlers'
 import { choose, selectOptions } from '@/mocks/select'
@@ -78,7 +79,7 @@ describe('P-48 Productivity profiles tab', () => {
       .trigger('click')
     await settle()
     set('#profile-rate', '29')
-    set('#profile-from', '2027-03-01')
+    await pickDate(wrapper, '#profile-from', '2027-03-01')
     await settle()
     bodyButton('Add Profile').click()
     await settle()
@@ -92,7 +93,7 @@ describe('P-48 Productivity profiles tab', () => {
     const wrapper = await openTab()
     await wrapper.find('[data-profile="3"] button').trigger('click')
     await settle()
-    set('#profile-to', '2027-06-30')
+    await pickDate(wrapper, '#profile-to', '2027-06-30')
     await settle()
     bodyButton('Save Profile').click()
     await settle()
@@ -105,7 +106,7 @@ describe('P-48 Productivity profiles tab', () => {
     await settle()
     set('#profile-rate', '31.25')
     set('#profile-overhead', '80')
-    set('#profile-from', '2027-07-01')
+    await pickDate(wrapper, '#profile-from', '2027-07-01')
     await settle()
     bodyButton('Add Profile').click()
     await settle()
@@ -131,7 +132,7 @@ describe('P-48 Productivity profiles tab', () => {
     await choose(wrapper, '#profile-vessel-type', 3)
     set('#profile-rate', '18')
     set('#profile-overhead', '60')
-    set('#profile-from', '2027-01-01')
+    await pickDate(wrapper, '#profile-from', '2027-01-01')
     await settle()
     bodyButton('Add Profile').click()
     await settle()
